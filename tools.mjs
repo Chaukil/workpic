@@ -1019,9 +1019,11 @@ test('battle stats, RPS and automatic turn timeline are deterministic for both v
 test('ten guardians keep unique mechanics and give one percent to generated affinities and subtract one percent from countered affinities',()=>{
  const relationships=[
   ['water','metal','generates'],
-  ['wood','fire','generates'],
+  ['fire','wood','generates'],
+  ['wood','water','generates'],
+  ['wood','qilin','overcomes'],
   ['metal','wood','overcomes'],
-  ['wood','water','overcomes'],
+
   ['water','fire','overcomes'],
   ['fire','metal','overcomes'],
  ];
@@ -1038,7 +1040,7 @@ test('ten guardians keep unique mechanics and give one percent to generated affi
  assert.equal(petBattleSpirit('earth'),null);
  assert.equal(petBattleSpirit('sphinx'),null);
  const stats={attack:30,magic:20,defense:10,health:40};
- const boosted=petBattleEffectiveStats({element:'wood',stats},{element:'fire'});
+ const boosted=petBattleEffectiveStats({element:'wood',stats},{element:'water'});
  assert.deepEqual(boosted,{attack:30.3,magic:20.2,defense:10.1,health:40.4});
  assert.equal(petBattleEffectiveStats({element:'metal',stats},{element:'wood'}),stats);
  assert.deepEqual(petBattleEffectiveStats({element:'wood',stats},{element:'metal'}),{attack:29.7,magic:19.8,defense:9.9,health:39.6});
@@ -1117,7 +1119,7 @@ test('guardian combat effects, durations and visible statuses follow the selecte
  assert.equal(fireTurn.burnTurns,2);
  assert.ok(fireTurn.burnApplied>=phoenix.maxHp[1]*.046,'Chu Tước starts with ultimate burn');
  assert.equal(fireTurn.statuses[1].burning,true,'burn is displayed on the affected pet');
- assert.equal(phoenix.turns.find(turn=>turn.index>fireTurn.index&&turn.attacker==='b'&&turn.burnDamage>0).burnDamage,Number((phoenix.maxHp[1]*.04765).toFixed(2)),'first ultimate tick combines ultimate burn with one passive stack');
+ assert.equal(phoenix.turns.find(turn=>turn.index>fireTurn.index&&turn.attacker==='b'&&turn.burnDamage>0).burnDamage,Number((phoenix.maxHp[1]*.04674).toFixed(2)),'first ultimate tick combines ultimate burn with one passive stack');
 
  const turtle=battle('water','metal'),turtleTurn=turtle.turns.find(turn=>turn.special==='water');
  assert.ok(turtleTurn.shielded);
@@ -1180,13 +1182,13 @@ test('guardian combat effects, durations and visible statuses follow the selecte
  assert.equal(petBattleSkill({form:{kind:'dino'},level:30,branch:'dino'},'metal',true).label,'Hổ Gầm Trời');
 });
 
-test('four-element relationships resolve across every unique matchup',()=>{
+test('five elements resolve resolve across every unique matchup',()=>{
  const profiles=[
   {attack:10,magic:10,defense:20,physicalReduction:10,magicReduction:10,dodge:10,luck:10,health:20},
   {attack:33,magic:5,defense:14,physicalReduction:5,magicReduction:14,dodge:5,luck:5,health:19},
   {attack:5,magic:33,defense:14,physicalReduction:14,magicReduction:5,dodge:5,luck:5,health:19}
  ];
- const elements=['wood','fire','water','metal'];
+ const elements=['wood','fire','water','metal','centaur'];
  for(let x=0;x<elements.length;x++)for(let y=x+1;y<elements.length;y++){
   for(let i=0;i<profiles.length;i++){
    const players=[

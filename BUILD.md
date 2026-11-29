@@ -243,7 +243,8 @@ This is not server-authoritative anti-cheat.
 
 ### Pet Control Center permissions
 
-The control center updates `attendancePet` in the selected member's profile.
+The control center updates `attendancePet` for care and `petBotDailyBattles`
+for extra attempts of any difficulty, including Siêu khó.
 In [Firestore Rules](https://console.firebase.google.com/project/workpic-eb555/firestore/rules),
 add this rule inside the existing `match /users/{userId}` block and publish.
 Replace `ADMIN_AUTH_UID` with the Firebase Authentication UID for
@@ -255,6 +256,11 @@ allow update: if request.auth != null
   && request.auth.uid == "ADMIN_AUTH_UID"
   && request.resource.data.attendancePet is map
   && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['attendancePet']);
+
+allow update: if request.auth != null
+  && request.auth.uid == "ADMIN_AUTH_UID"
+  && request.resource.data.petBotDailyBattles is map
+  && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['petBotDailyBattles']);
 ```
 
 ### Firestore-only pet mode
@@ -339,6 +345,12 @@ service cloud.firestore {
         && request.resource.data.attendancePet is map
         && request.resource.data.diff(resource.data).affectedKeys()
           .hasOnly(['attendancePet']);
+
+      allow update: if request.auth != null
+        && request.auth.uid == "M5ZnmEC8JdYbSFHN6K5rjK5YMQw1"
+        && request.resource.data.petBotDailyBattles is map
+        && request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly(['petBotDailyBattles']);
     }
 
     match /petProfiles/{uid} {

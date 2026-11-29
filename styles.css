@@ -16042,14 +16042,14 @@ body.theme-dark .pet-power-badge { border-color:#fbbf2480; background:linear-gra
 .pet-battle-arena {
     display:grid; grid-template-columns:minmax(0,1fr) 45px minmax(0,1fr); align-items:center;
     gap:10px; padding:18px; border:1px solid #557183; border-radius:18px;
-    isolation:isolate; overflow:hidden; color-scheme:dark; color:#eaf6ff;
+    isolation:isolate; overflow:visible; color-scheme:dark; color:#eaf6ff;
     background:
         radial-gradient(ellipse at 24% 12%,#297a9b57,transparent 50%),
         radial-gradient(ellipse at 76% 12%,#a55a3a45,transparent 48%),
         linear-gradient(180deg,#142335,#0b1424 58%,#172634 80%,#080f1a);
 }
 .pet-battle-arena::before {
-    content:''; position:absolute; z-index:-1; inset:54% 0 0; pointer-events:none;
+    content:''; position:absolute; z-index:-1; inset:54% 0 0; pointer-events:none; border-radius:inherit;
     background:repeating-linear-gradient(90deg,transparent 0 51px,#8ecbe51a 52px 53px),
         repeating-linear-gradient(0deg,transparent 0 23px,#8ecbe522 24px 25px);
     transform:perspective(270px) rotateX(49deg) scale(1.4); transform-origin:center top;
@@ -16057,6 +16057,13 @@ body.theme-dark .pet-power-badge { border-color:#fbbf2480; background:linear-gra
 }
 .pet-battle-arena .pet-battle-model { background:none; }
 .pet-battle-arena .pet-battle-model canvas { filter:none; }
+.pet-battle-arena .has-divine-glow > span:first-child::before {
+    content:''; position:absolute; inset:-10% -12%; pointer-events:none; z-index:-1;
+    background:radial-gradient(ellipse at 50% 48%,color-mix(in srgb,var(--divine-glow) 43%,transparent),transparent 65%);
+    animation:pet-divine-battle-glow 2.4s ease-in-out infinite alternate;
+}
+@keyframes pet-divine-battle-glow { from { opacity:.58; } to { opacity:1; } }
+@media(prefers-reduced-motion:reduce) { .pet-battle-arena .has-divine-glow > span:first-child::before { animation:none; } }
 .pet-battle-arena .pet-battle-side > small { color:#aebfd0; }
 .pet-battle-arena .pet-battle-side > progress {
     width:100%; height:10px; overflow:hidden; border:0; border-radius:10px;
@@ -16125,7 +16132,7 @@ body.theme-dark .pet-power-badge { border-color:#fbbf2480; background:linear-gra
     z-index:0;
     top:68%;
     left:50%;
-    width:min(170%, 520px);
+    width:min(118%, 420px);
     aspect-ratio:1;
     border-radius:50%;
     color:var(--pet-battle-element-color);
@@ -16190,6 +16197,7 @@ body.theme-dark .pet-power-badge { border-color:#fbbf2480; background:linear-gra
 .pet-battle-rps-reveal.is-revealing { box-shadow:inset 0 0 35px #e3bb6125; animation:pet-rps-reveal .6s ease-out; }
 @keyframes pet-rps-reveal { from { transform:scale(.94); opacity:.2; } to { transform:scale(1); opacity:1; } }
 .pet-battle-arena { position:relative; }
+.pet-battle-cast i { margin-inline-end:.45em; font-size:1.13em; color:#ffd88a; }
 .pet-battle-skill { --skill-color:#67e8f9; position:absolute; inset:0; pointer-events:none; color:var(--skill-color); overflow:hidden; z-index:3; }
 .pet-battle-skill.is-special { background:radial-gradient(ellipse at 50% 50%,color-mix(in srgb,var(--skill-color) 25%,transparent),transparent 66%); }
 .pet-battle-skill.is-special::before,.pet-battle-skill.is-special::after { content:""; position:absolute; left:50%; top:48%; width:min(48vw,280px); aspect-ratio:1; border:2px solid color-mix(in srgb,var(--skill-color) 85%,white); border-radius:50%; box-shadow:0 0 18px var(--skill-color),inset 0 0 18px color-mix(in srgb,var(--skill-color) 35%,transparent); animation:pet-spirit-seal 1.35s ease-out both; }
