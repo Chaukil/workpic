@@ -51,8 +51,8 @@ console.log(`Deploy dist/: index.html (${((await stat('dist/index.html')).size /
 
     "test": async () => {
 const helperSource = fs.readFileSync('app.js', 'utf8').replace(/\r\n/g,'\n').split('// BEGIN SHARED HELPERS\n')[1].split('// END SHARED HELPERS')[0];
-const helperModule = helperSource + '\nexport { convertWorkHoursRows, resolveApiUrl, vietnameseLunar, dateKey, monthPair, holidaysForYear, personalEventOccurs, checklistFromText, compareScheduleEntries, reconcileChildren, reconcileMarkup, createScheduleCache, jobColorStyle, advanceStormWater, scoopStormWater, loadStormWater, saveStormWater, attendancePetDay, newAttendancePet, attendancePetView, transitionAttendancePet, adjustAdminPet, attendancePetMotion, attendancePetTravelBounds, attendancePetCatalog, attendancePetScale, ATTENDANCE_PET_BRANCHES, normalizePetNickname, attendancePetRecords, attendancePetSelected, attendancePetHouseholdDay, transitionPetHousehold, attendancePetWeight, attendancePetActivityTime, buildPetComparison, unchangedPetAdminAction, petBattleBudget, petBattleStats, petBattleMaxHp, petBattlePower, petBattleRps, petBattleSimulation, petBattlePlayback, petBattleChangeWeight, petBattleFighter, petBattleClaimAmount, petBattleSettleXp, petBattleCompletePet, petBattleMatchup,  petBattleEffectiveStats, makePetBattleBot, petBattleSpirit, petBattleSkill, petBattleCommitment };';
-const { convertWorkHoursRows, resolveApiUrl, vietnameseLunar, dateKey, monthPair, holidaysForYear, personalEventOccurs, checklistFromText, compareScheduleEntries, reconcileChildren, reconcileMarkup, createScheduleCache, jobColorStyle, advanceStormWater, scoopStormWater, loadStormWater, saveStormWater, attendancePetDay, newAttendancePet, attendancePetView, transitionAttendancePet, adjustAdminPet, attendancePetMotion, attendancePetTravelBounds, attendancePetCatalog, attendancePetScale, ATTENDANCE_PET_BRANCHES, normalizePetNickname, attendancePetRecords, attendancePetSelected, attendancePetHouseholdDay, transitionPetHousehold, attendancePetWeight, attendancePetActivityTime, buildPetComparison, unchangedPetAdminAction, petBattleBudget, petBattleStats, petBattleMaxHp, petBattlePower, petBattleRps, petBattleSimulation, petBattlePlayback, petBattleChangeWeight, petBattleFighter, petBattleClaimAmount, petBattleSettleXp, petBattleCompletePet, petBattleMatchup,  petBattleEffectiveStats, makePetBattleBot, petBattleSpirit, petBattleSkill, petBattleCommitment } = await import('data:text/javascript;base64,' + Buffer.from(helperModule).toString('base64'));
+const helperModule = helperSource + '\nexport { convertWorkHoursRows, resolveApiUrl, vietnameseLunar, dateKey, monthPair, holidaysForYear, personalEventOccurs, checklistFromText, compareScheduleEntries, reconcileChildren, reconcileMarkup, createScheduleCache, jobColorStyle, advanceStormWater, scoopStormWater, loadStormWater, saveStormWater, attendancePetDay, newAttendancePet, attendancePetView, transitionAttendancePet, adjustAdminPet, attendancePetMotion, attendancePetTravelBounds, attendancePetCatalog, attendancePetScale, ATTENDANCE_PET_BRANCHES, normalizePetNickname, attendancePetRecords, attendancePetSelected, attendancePetHouseholdDay, transitionPetHousehold, attendancePetWeight, attendancePetActivityTime, buildPetComparison, unchangedPetAdminAction, petBattleBudget, petBattleStats, petBattleMaxHp, petBattlePower, petBattleRps, petBattleSimulation, petBattlePlayback, petBattleChangeWeight, petBattleFighter, petBattleClaimAmount, petBattleSettleXp, petBattleCompletePet, petBattleMatchup,  petBattleEffectiveStats, makePetBattleBot, petBattleSpirit, petBattleSkill, petGuardianAscension, petUltimateTuning, petBattleCommitment };';
+const { convertWorkHoursRows, resolveApiUrl, vietnameseLunar, dateKey, monthPair, holidaysForYear, personalEventOccurs, checklistFromText, compareScheduleEntries, reconcileChildren, reconcileMarkup, createScheduleCache, jobColorStyle, advanceStormWater, scoopStormWater, loadStormWater, saveStormWater, attendancePetDay, newAttendancePet, attendancePetView, transitionAttendancePet, adjustAdminPet, attendancePetMotion, attendancePetTravelBounds, attendancePetCatalog, attendancePetScale, ATTENDANCE_PET_BRANCHES, normalizePetNickname, attendancePetRecords, attendancePetSelected, attendancePetHouseholdDay, transitionPetHousehold, attendancePetWeight, attendancePetActivityTime, buildPetComparison, unchangedPetAdminAction, petBattleBudget, petBattleStats, petBattleMaxHp, petBattlePower, petBattleRps, petBattleSimulation, petBattlePlayback, petBattleChangeWeight, petBattleFighter, petBattleClaimAmount, petBattleSettleXp, petBattleCompletePet, petBattleMatchup,  petBattleEffectiveStats, makePetBattleBot, petBattleSpirit, petBattleSkill, petGuardianAscension, petUltimateTuning, petBattleCommitment } = await import('data:text/javascript;base64,' + Buffer.from(helperModule).toString('base64'));
 
 
 
@@ -1065,11 +1065,11 @@ test('all ten selectable guardians have unique, accurately described abilities',
  }
 });
 
-test('same-level guardian round robin measures ultimate balance',()=>{
+test('same-level guardian round robin checks balance before ascension',()=>{
  const keys=['wood','fire','water','metal','kitsune','pixiu','griffin','cerberus','centaur','qilin'];
  const fields=['attack','magic','defense','magicReduction','physicalReduction','dodge','luck','health'];
  const builds=[[13,13,13,13,12,12,12,12],[29,5,12,10,10,11,11,12],[5,29,12,10,10,11,11,12],[11,11,16,12,12,14,8,16]];
- for(const level of [1,15,30]){
+ for(const level of [1,15]){
   const scores=Object.fromEntries(keys.map(key=>[key,0]));
   for(const [i,a] of keys.entries())for(const b of keys.slice(i+1))for(const [build,points] of builds.entries()){
    const stats=Object.fromEntries(fields.map((key,j)=>[key,Math.floor(points[j]*petBattleBudget(level)/100)]));
@@ -1083,6 +1083,16 @@ test('same-level guardian round robin measures ultimate balance',()=>{
   const rates=Object.fromEntries(keys.map(key=>[key,+(scores[key]/864*100).toFixed(2)]));
   for(const [guardian,rate] of Object.entries(rates))
    assert.ok(rate>=45&&rate<=55,`${guardian} at level ${level} scored ${rate}%`);
+ }
+});
+
+test('level 30 boosts guardian effects once, including levels beyond 30',()=>{
+ for(const level of [1,15,29])assert.equal(petGuardianAscension(level),1);
+ for(const level of [30,31,100])assert.equal(petGuardianAscension(level),1.5);
+ for(const element of ['wood','fire','water','metal','kitsune','pixiu','griffin','cerberus','centaur','qilin']){
+  assert.equal(petUltimateTuning(element,30),petUltimateTuning(element,31));
+  const endpoint=petUltimateTuning(element,29)+(petUltimateTuning(element,29)-petUltimateTuning(element,28));
+  assert.ok(Math.abs(petUltimateTuning(element,30)-endpoint*1.5)<1e-10);
  }
 });
 
