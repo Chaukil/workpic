@@ -1079,7 +1079,8 @@ test('same-level guardian round robin measures ultimate balance',()=>{
    }
   }
   const rates=Object.fromEntries(keys.map(key=>[key,+(scores[key]/864*100).toFixed(2)]));
-  console.log('Guardian balance level '+level+' '+JSON.stringify(rates));
+  for(const [guardian,rate] of Object.entries(rates))
+   assert.ok(rate>=45&&rate<=55,`${guardian} at level ${level} scored ${rate}%`);
  }
 });
 
@@ -1114,9 +1115,9 @@ test('guardian combat effects, durations and visible statuses follow the selecte
 
  const phoenix=battle('fire','metal'),fireTurn=phoenix.turns.find(turn=>turn.special==='fire');
  assert.equal(fireTurn.burnTurns,2);
- assert.ok(fireTurn.burnApplied>=phoenix.maxHp[1]*.04,'Chu Tước starts with four-percent max-HP burn');
+ assert.ok(fireTurn.burnApplied>=phoenix.maxHp[1]*.046,'Chu Tước starts with ultimate burn');
  assert.equal(fireTurn.statuses[1].burning,true,'burn is displayed on the affected pet');
- assert.equal(phoenix.turns.find(turn=>turn.index>fireTurn.index&&turn.attacker==='b'&&turn.burnDamage>0).burnDamage,Number((phoenix.maxHp[1]*.043).toFixed(2)),'first ultimate tick combines four-percent ultimate burn with one passive stack');
+ assert.equal(phoenix.turns.find(turn=>turn.index>fireTurn.index&&turn.attacker==='b'&&turn.burnDamage>0).burnDamage,Number((phoenix.maxHp[1]*.04765).toFixed(2)),'first ultimate tick combines ultimate burn with one passive stack');
 
  const turtle=battle('water','metal'),turtleTurn=turtle.turns.find(turn=>turn.special==='water');
  assert.ok(turtleTurn.shielded);
@@ -1132,7 +1133,7 @@ test('guardian combat effects, durations and visible statuses follow the selecte
  const tigerHit=tigerNextTurns.find(turn=>!turn.dodged);
  assert.ok(tigerHit);
  const basePhysical=(5+stats.attack*2)*100/(100+stats.defense*.99)*100/(100+stats.physicalReduction*.99*2);
- assert.ok(Math.abs(tigerHit.physical/basePhysical-2.4)<.00001,'ultimate multiplies the default critical damage by 1.6');
+ assert.ok(Math.abs(tigerHit.physical/basePhysical-1.64625)<.00001,'ultimate multiplies the default critical damage for the current level');
  const fox=battle('kitsune','wood'),foxUltimate=fox.turns.find(turn=>turn.special==='kitsune');
  assert.equal(foxUltimate.statuses[0].evasion,true,'Cửu Vĩ Hồ shows its active evasion');
  let healedDuringUltimate=false,dodgedOutsideUltimate=false;
@@ -1161,7 +1162,7 @@ test('guardian combat effects, durations and visible statuses follow the selecte
  const lowArmor=petBattleSimulation([
   {...fighter('a','griffin'),stats:fragile},{...fighter('b','wood'),stats:fragile}
  ],'a').turns.filter(turn=>turn.attacker==='a');
- assert.deepEqual(lowArmor.slice(3,7).map(turn=>turn.damage),[33,37,37,33]);
+ assert.deepEqual(lowArmor.slice(3,7).map(turn=>turn.damage),[33,41,41,33]);
  const cerberus=battle('cerberus','wood'),cerberusUlt=cerberus.turns.find(turn=>turn.special==='cerberus');
  assert.equal(cerberusUlt.hits.length,2,'Cerberus ultimate resolves as two individual bites');
  assert.equal(cerberusUlt.statuses[1].healingBlocked,true,'Cerberus reduces the target healing');

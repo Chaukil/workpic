@@ -727,21 +727,21 @@ const PET_BATTLE_ELEMENTS = new Map([
     ['qilin', {label:'Thổ · Kỳ Lân', icon:'🦄', color:'#c084fc', affinity:'earth'}],
 ]);
 const PET_BATTLE_SPIRITS={
-    wood:{name:'Thanh Long',move:'Long Vũ Tái Sinh',icon:'bi-heart-pulse',passive:'+3% HP tối đa.',ultimate:'Hồi 6% HP tối đa ngay, rồi hồi 3% mỗi lượt trong 2 lượt tiếp theo.',color:'#48e0ad',motion:'slam',effect:'wave',ability:'heal'},
-    fire:{name:'Chu Tước',move:'Liệt Diễm Tam Thức',icon:'bi-fire',passive:'Đòn trúng gây Thiêu Đốt 0,3% HP tối đa mỗi lượt trong 2 lượt. Đòn trúng làm mới thời gian.',ultimate:'Thiêu Đốt lần lượt 4% và 3% HP tối đa trong 2 lượt, cộng dồn với nội tại.',color:'#ff633d',motion:'dive',effect:'fire',ability:'burn'},
-    water:{name:'Huyền Vũ',move:'Huyền Giáp Hộ Thân',icon:'bi-shield-shaded',passive:'Giảm 6% sát thương nhận.',ultimate:'Trong 2 lượt đối thủ tấn công, chặn đòn gây sát thương kế tiếp tối đa bằng 10% HP tối đa. Phần vượt vẫn gây sát thương.',color:'#48c9ee',motion:'shield',effect:'wave',ability:'shield'},
-    metal:{name:'Bạch Hổ',move:'Hổ Gầm Trời',icon:'bi-crosshair',passive:'Tăng 12 điểm phần trăm chí mạng; yếu trước né tránh và khiên.',ultimate:'Trong 2 lượt đánh tiếp theo, đòn trúng chắc chắn chí mạng. Nhân thêm ×1,6 lên hệ số mặc định ×1,5, thành ×2,4.',color:'#f5d477',motion:'claw',effect:'claw',ability:'critical'},
-    kitsune:{name:'Cửu Vĩ Hồ',move:'Cửu Ảnh Mê Tung',icon:'bi-eye',passive:'Có 8% né đòn. Mỗi lần bị trúng tăng thêm 2,5 điểm phần trăm né (tối đa cộng thêm 30%).',ultimate:'Tăng né thêm 20 điểm phần trăm trong 2 lượt đối thủ tấn công. Né thành công hồi 2% HP tối đa và xóa Thiêu Đốt.',color:'#fb7185',motion:'dive',effect:'wind',ability:'evasion'},
-    pixiu:{name:'Tỳ Hưu',move:'Tích Lũy Chiêu Tài',icon:'bi-coin',passive:'Tích trữ 25% sát thương gây ra, tối đa bằng 16% HP tối đa của bản thân.',ultimate:'Giải phóng toàn bộ sát thương đã tích trữ thành sát thương cộng thêm; phần này không thể chí mạng.',color:'#f5c451',motion:'shield',effect:'wave',ability:'charge'},
-    griffin:{name:'Griffin',move:'Thiên Ưng Liệt Trảo',icon:'bi-wind',passive:'Tăng 15% sát thương gây ra.',ultimate:'Giảm 55% Phòng thủ của đối thủ (ít nhất 10 điểm) trong 2 đòn đánh tiếp theo. Phòng thủ có thể xuống âm và làm tăng sát thương nhận.',color:'#c4a878',motion:'dive',effect:'wind',ability:'pierce'},
-    cerberus:{name:'Cerberus',move:'Tam Đầu U Minh Viêm',icon:'bi-emoji-angry',passive:'Đòn trúng làm giảm 35% hiệu quả hồi máu của đối thủ trong 3 lượt.',ultimate:'Cắn 2 lần, mỗi lần gây 65% sát thương đòn thường. Từng cú cắn được tính riêng.',color:'#8b83f6',motion:'bite',effect:'fire',ability:'hellfire'},
-    centaur:{name:'Nhân Mã',move:'Thiên Mã Hộ Thể',icon:'bi-shield-plus',passive:'Giảm 4% sát thương nhận; khi HP dưới 50%, tổng giảm sát thương tăng lên 6%.',ultimate:'Tạo khiên bằng 8% HP tối đa trong 2 lượt, giảm thêm 8% sát thương nhận khi khiên còn. Khi khiên vỡ, hồi 2% HP tối đa.',color:'#d9a441',motion:'slam',effect:'wave',ability:'guardian-shield'},
-    qilin:{name:'Kỳ Lân',move:'Lân Giáp Phản Chấn',icon:'bi-arrow-repeat',passive:'Phản lại 14% sát thương thực nhận lên đối thủ; sát thương phản không thể chí mạng.',ultimate:'Trong 2 lượt đối thủ tấn công, phản 30% sát thương thực nhận và hồi 1% HP tối đa khi nhận đòn chí mạng.',color:'#c084fc',motion:'slam',effect:'wave',ability:'reflection'},
+    wood:{name:'Thanh Long',move:'Long Vũ Tái Sinh',icon:'bi-heart-pulse',passive:'+3% HP tối đa.',ultimate:'Hồi HP ngay và hồi thêm trong hai lượt kế tiếp.',color:'#48e0ad',motion:'slam',effect:'wave',ability:'heal'},
+    fire:{name:'Chu Tước',move:'Liệt Diễm Tam Thức',icon:'bi-fire',passive:'Đòn trúng gây Thiêu Đốt 0,15% HP tối đa mỗi lượt trong 2 lượt. Đòn trúng làm mới thời gian.',ultimate:'Thiêu Đốt hai lượt, cộng dồn với nội tại.',color:'#ff633d',motion:'dive',effect:'fire',ability:'burn'},
+    water:{name:'Huyền Vũ',move:'Huyền Giáp Hộ Thân',icon:'bi-shield-shaded',passive:'Giảm 6% sát thương nhận.',ultimate:'Trong hai lượt đối thủ tấn công, chặn một đòn đến giới hạn khiên.',color:'#48c9ee',motion:'shield',effect:'wave',ability:'shield'},
+    metal:{name:'Bạch Hổ',move:'Hổ Gầm Trời',icon:'bi-crosshair',passive:'Tăng 12 điểm phần trăm chí mạng; yếu trước né tránh và khiên.',ultimate:'Hai đòn trúng tiếp theo chắc chắn chí mạng với hệ số tăng thêm.',color:'#f5d477',motion:'claw',effect:'claw',ability:'critical'},
+    kitsune:{name:'Cửu Vĩ Hồ',move:'Cửu Ảnh Mê Tung',icon:'bi-eye',passive:'Có 8% né đòn. Mỗi lần bị trúng tăng thêm 2,5 điểm phần trăm né (tối đa cộng thêm 30%).',ultimate:'Trong hai lượt đối thủ tấn công, tăng né. Né thành công hồi HP và xóa Thiêu Đốt.',color:'#fb7185',motion:'dive',effect:'wind',ability:'evasion'},
+    pixiu:{name:'Tỳ Hưu',move:'Tích Lũy Chiêu Tài',icon:'bi-coin',passive:'Tích trữ 25% sát thương gây ra, tối đa bằng 16% HP tối đa của bản thân.',ultimate:'Giải phóng lượng sát thương tích trữ. Phần cộng thêm không chí mạng.',color:'#f5c451',motion:'shield',effect:'wave',ability:'charge'},
+    griffin:{name:'Griffin',move:'Thiên Ưng Liệt Trảo',icon:'bi-wind',passive:'Tăng 15% sát thương gây ra.',ultimate:'Phá giáp trong hai đòn tiếp theo. Phòng thủ có thể xuống âm.',color:'#c4a878',motion:'dive',effect:'wind',ability:'pierce'},
+    cerberus:{name:'Cerberus',move:'Tam Đầu U Minh Viêm',icon:'bi-emoji-angry',passive:'Đòn trúng làm giảm 35% hiệu quả hồi máu của đối thủ trong 3 lượt.',ultimate:'Cắn hai lần. Mỗi cú tính né và chí mạng riêng.',color:'#8b83f6',motion:'bite',effect:'fire',ability:'hellfire'},
+    centaur:{name:'Nhân Mã',move:'Thiên Mã Hộ Thể',icon:'bi-shield-plus',passive:'Giảm 4% sát thương nhận; khi HP dưới 50%, tổng giảm sát thương tăng lên 6%.',ultimate:'Tạo khiên trong hai lượt, giảm thêm 8% sát thương nhận khi khiên còn. Hồi HP khi khiên vỡ.',color:'#d9a441',motion:'slam',effect:'wave',ability:'guardian-shield'},
+    qilin:{name:'Kỳ Lân',move:'Lân Giáp Phản Chấn',icon:'bi-arrow-repeat',passive:'Phản lại 14% sát thương thực nhận lên đối thủ; sát thương phản không thể chí mạng.',ultimate:'Tăng phản sát thương trong hai lượt đối thủ tấn công. Hồi 1% HP tối đa khi nhận chí mạng trong thời gian đó.',color:'#c084fc',motion:'slam',effect:'wave',ability:'reflection'},
 };
 function petBattleSpirit(element){return PET_BATTLE_SPIRITS[element]||null;}
 const PET_ULTIMATE_TUNING={
-    wood:[1,1,1],fire:[1,1,1],water:[1,1,1],metal:[1,1,1],kitsune:[1,1,1],
-    pixiu:[1,1,1],griffin:[1,1,1],cerberus:[1,1,1],centaur:[1,1,1],qilin:[1,1,1]
+    wood:[2.08,1.46,.81],fire:[3.55,2.34,1.17],water:[.58,.45,.78],metal:[.65,.95,1.59],kitsune:[.84,.98,.99],
+    pixiu:[.85,1.06,1.24],griffin:[1.08,1.54,2.00],cerberus:[.93,1.00,1.13],centaur:[1.24,.89,.51],qilin:[.38,.53,.60]
 };
 function petUltimateTuning(element,level){
     const values=PET_ULTIMATE_TUNING[element];
@@ -749,6 +749,22 @@ function petUltimateTuning(element,level){
     const cap=Math.min(30,Math.max(1,Number(level)||1));
     const index=cap<=15?0:1,fraction=index===0?(cap-1)/14:(cap-15)/15;
     return values[index]+(values[index+1]-values[index])*fraction;
+}
+function petUltimateDetail(element,level){
+    const factor=petUltimateTuning(element,level);
+    const fmt=value=>Number(value.toFixed(2)).toLocaleString('vi-VN');
+    return ({
+        wood:()=>`Hồi ${fmt(1.9*factor)}% HP tối đa ngay, rồi ${fmt(.7*factor)}% mỗi lượt.`,
+        fire:()=>`Đốt lần lượt ${fmt(1.3*factor)}% và ${fmt(.9*factor)}% HP tối đa.`,
+        water:()=>`Chặn tối đa ${fmt(10*factor)}% HP tối đa.`,
+        metal:()=>`Đòn chí mạng gây ×${fmt(1.5*(1+.15*factor))} sát thương.`,
+        kitsune:()=>`Tăng ${fmt(20*factor)} điểm phần trăm né và hồi ${fmt(.8*factor)}% HP tối đa mỗi lần né.`,
+        pixiu:()=>`Giải phóng ×${fmt(1.76*factor)} lượng tích trữ, tối đa 25% HP bản thân.`,
+        griffin:()=>`Giảm ${fmt(75*factor)}% Phòng thủ hoặc ít nhất ${fmt(18*factor)} điểm. Phòng thủ thấp nhất là −65.`,
+        cerberus:()=>`Mỗi cú cắn gây ${fmt(112*factor)}% sát thương đòn thường.`,
+        centaur:()=>`Khiên bằng ${fmt(3.5*factor)}% HP tối đa. Khi vỡ, hồi ${fmt(.6*factor)}% HP tối đa.`,
+        qilin:()=>`Phản ${fmt(14+41*factor)}% sát thương thực nhận.`
+    })[element]?.()||'';
 }
 function petBattleCounters(source,target){
     return source?.overcomes===target||
@@ -866,8 +882,8 @@ function petBattleSimulation(players,firstUid,matchId=''){
         if(rival==='centaur'&&target.shieldHp>0)damageReduction*=.92;
         damage=petBattleNumber(damage*damageReduction);
         if(element==='pixiu'&&damage>0){
-            const released=special?self.storedDamage:0;
-            self.storedDamage=special?0:Math.min(maxHp[attacker]*.25,self.storedDamage+damage*.44*ultimate);
+            const released=special?Math.min(maxHp[attacker]*.25,self.storedDamage*1.76*ultimate):0;
+            self.storedDamage=special?0:Math.min(maxHp[attacker]*.16,self.storedDamage+damage*.25);
             if(special&&landed)damage=petBattleNumber(damage+released);
         }
         let blocked=0,absorbed=0,shieldBroken=false;
@@ -10729,7 +10745,8 @@ function initPetAdminPanel() {
             const difficulty=document.getElementById('petAdminBotDifficulty').value;
             const amount=document.getElementById('petAdminBotAmount');
             const status=document.getElementById('petAdminStatus');
-            if(!item||!['easy','medium','hard'].includes(difficulty)||!amount.reportValidity())return;
+            const label={easy:'Dễ',medium:'Trung bình',hard:'Khó',extreme:'Siêu khó'}[difficulty];
+            if(!item||!label||!amount.reportValidity())return;
             const count=amount.valueAsNumber,button=event.currentTarget,uid=auth.currentUser.uid;
             petAdminBusy=true;button.disabled=true;
             try{
@@ -10739,11 +10756,11 @@ function initPetAdminPanel() {
                     const snapshot=await tx.get(item.ref);
                     if(snapshot.data()?.uid!==item.uid)throw new Error('Hồ sơ đã thay đổi.');
                     const day=todayKey(),saved=snapshot.data().petBotDailyBattles;
-                    const usage=saved?.day===day?saved:{day,easy:0,medium:0,hard:0};
+                    const usage=saved?.day===day?saved:{day,easy:0,medium:0,hard:0,extreme:0};
                     const bonus={...usage.bonus,[difficulty]:(Number(usage.bonus?.[difficulty])||0)+count};
                     tx.update(item.ref,{petBotDailyBattles:{...usage,bonus}});
                 },{maxAttempts:3});
-                status.textContent=`Đã cộng ${count} lượt Bot ${{easy:'Dễ',medium:'Trung bình',hard:'Khó'}[difficulty]} cho ${item.name} hôm nay.`;
+                status.textContent=`Đã cộng ${count} lượt Bot ${label} cho ${item.name} hôm nay.`;
             }catch(error){status.textContent=error.code==='permission-denied'?'Firestore chưa cho phép admin cập nhật lượt Bot của thành viên này.':petQuotaErrorText(error)||error.message;}
             finally{petAdminBusy=false;button.disabled=false;}
         });
@@ -11716,13 +11733,19 @@ const PetBattleGame=(()=>{
         }
     }
     function dismissed(){try{const ids=JSON.parse(localStorage.getItem('workpic-battle-dismissed:'+state.uid)||'[]');return Array.isArray(ids)?ids:[];}catch{return [];}}
-    function closeBattleRoom(m){
+    function closeBattleRoom(m,replayBot=false){
         try{localStorage.setItem('workpic-battle-dismissed:'+state.uid,JSON.stringify([...new Set([...dismissed(),m.id])].slice(-200)));}catch{state.message='Không lưu được danh sách trận đã kết thúc trên máy này.';render();return;}
         if(m.bot){try{localStorage.removeItem(`workpic-bot-pending:${state.uid}`);}catch{}}
         if(!state.own?.petBattleLocks?.[m.id]){
             state.subs.get(m.id)?.();state.subs.delete(m.id);state.matches.delete(m.id);
         }
-        state.active='';state.listKey='';disposeModels();el('petBattleExitDialog').close();el('petBattleDialog').close();openLobby();
+        state.active='';state.listKey='';disposeModels();el('petBattleExitDialog').close();
+        if(replayBot){
+            open('',true);
+            el('petBattleDialog').scrollTop=0;
+            return;
+        }
+        el('petBattleDialog').close();openLobby();
     }
     function finishRoom(){
         const m=match();
@@ -11933,7 +11956,7 @@ const PetBattleGame=(()=>{
         el('petBattleSpiritName').textContent=spirit?.name||'Chọn hộ mệnh để xem kỹ năng';
         el('petBattleSpiritPassive').textContent=spirit?.passive||'Chọn một thần thú bên trên.';
         el('petBattleSpiritMove').textContent=spirit?.move||'Tuyệt chiêu';
-        el('petBattleSpiritUltimate').textContent=spirit?.ultimate||'Kỹ năng đặc biệt kích hoạt ở đòn đánh thứ 4.';
+        el('petBattleSpiritUltimate').textContent=spirit?spirit.ultimate+' '+petUltimateDetail(element,attendancePetView(attendancePetSelected(attendancePetData,el('petBattlePet').value)).level):'Kỹ năng đặc biệt kích hoạt ở đòn đánh thứ 4.';
         el('petBattleSpiritIcon').firstElementChild.className=`bi ${spirit?.icon||'bi-stars'}`;
         info.classList.toggle('has-spirit',!!spirit);
         const currentMatch=match(),humanMatch=!!currentMatch&&!currentMatch.bot;
@@ -12458,8 +12481,9 @@ const PetBattleGame=(()=>{
         el('petBattleCycleGuest').hidden=!incoming;
         el('petBattleCancel').hidden=!(m?.status==='invited'&&m.challengerUid===state.uid);
         const terminal=!!m&&(['finished','cancelled','rejected','expired'].includes(m.status)||petBattlePlayback(m).finished);
-        const rematchAvailable=terminal&&!PET_CLOUD_ENABLED&&!m.bot&&!m.departedBy&&(m.status==='finished'||m.status==='fighting');
-        const rematchReady=rematchAvailable&&m.status==='finished'&&m.participantUids.every(uid=>m.claims?.[uid]);
+        const rematchAvailable=terminal&&(m.bot||!PET_CLOUD_ENABLED&&!m.departedBy)&&(m.status==='finished'||m.status==='fighting');
+        const rematchReady=rematchAvailable&&m.status==='finished'&&
+            (m.bot?m.claims?.[state.uid]:m.participantUids.every(uid=>m.claims?.[uid]));
         for(const id of ['petBattleRematch','petBattleExitRematch']){
             const button=el(id);
             button.hidden=!rematchAvailable;
@@ -12510,7 +12534,7 @@ const PetBattleGame=(()=>{
             el('petBattlePhase').textContent={invited:'Đang chờ đối thủ chấp nhận',rps:`Oẳn tù tì · Vòng ${m.rpsRound+1}`,fighting:play.finished?'Trận đấu đã kết thúc':play.count?`Lượt ${play.count}/${m.turns.length}`:'Chuẩn bị giao đấu…',finished:'Trận đấu đã kết thúc',cancelled:'Lời mời đã hủy',rejected:'Đối thủ đã từ chối',expired:'Hết thời gian'}[m.status];
         }
         el('petBattlePot').textContent=m.bot
-            ?`Bot ${({easy:'Dễ',medium:'Trung bình',hard:'Khó'})[m.botDifficulty]||''} · Thắng +${petWeightLabel(m.stakeGrams)} và +1 EXP`
+            ?`Bot ${({easy:'Dễ',medium:'Trung bình',hard:'Khó',extreme:'Siêu khó'})[m.botDifficulty]||''} · Thắng +${petWeightLabel(m.stakeGrams)} và +1 EXP`
             :`Mỗi bên ${petWeightLabel(m.stakeGrams)} · Quỹ ${petWeightLabel(m.stakeGrams*2)}`;
         for(let i=0;i<2;i++){
             const p=m.players[i],guest=i===1?guestView:null;
@@ -12701,7 +12725,12 @@ const PetBattleGame=(()=>{
         el('petBattleStay').addEventListener('click',()=>el('petBattleExitDialog').close());
         el('petBattleExitConfirm').addEventListener('click',finishRoom);
         for(const id of ['petBattleRematch','petBattleExitRematch'])
-            el(id).addEventListener('click',()=>mutate('rematch'));
+            el(id).addEventListener('click',()=>{
+                const room=match();
+                if(!room||state.busy)return;
+                if(!room.bot){void mutate('rematch');return;}
+                if(room.status==='finished'&&room.claims?.[state.uid])closeBattleRoom(room,true);
+            });
         el('petBattleNew').addEventListener('click',()=>{
             const id=el('petBattleMatches').value;
             if(id==='bot:new'){open('',true);return;}

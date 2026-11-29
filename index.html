@@ -1500,7 +1500,7 @@ Hệ thống tự nhận diện cột theo tên header, không cần đúng th�
                         <fieldset class="pet-admin-bot">
                             <legend>Lượt Bot cộng thêm hôm nay</legend>
                             <div class="pet-admin-bot-fields">
-                            <div><label for="petAdminBotDifficulty">Độ khó</label><select id="petAdminBotDifficulty" class="form-select"><option value="easy">Dễ</option><option value="medium">Trung bình</option><option value="hard">Khó</option></select></div>
+                            <div><label for="petAdminBotDifficulty">Độ khó</label><select id="petAdminBotDifficulty" class="form-select"><option value="easy">Dễ</option><option value="medium">Trung bình</option><option value="hard">Khó</option><option value="extreme">Siêu khó</option></select></div>
                             <div><label for="petAdminBotAmount">Số lượt</label><input id="petAdminBotAmount" type="number" class="form-control" min="1" max="100" step="1" value="1" required></div>
                             <button type="button" id="petAdminBotGrant" class="btn btn-outline-primary">Cộng lượt</button>
                             </div>
@@ -2275,18 +2275,18 @@ Thứ 6 hàng tuần gửi báo cáo cho sếp."></textarea>
                 <h6><i class="bi bi-stars" aria-hidden="true"></i> Thần thú và chỉ số</h6>
                 <ul class="attendance-pet-tips">
                     <li><strong>Mỗi thần thú tung tuyệt chiêu ở đòn thứ 4</strong><span>Đánh thường 3 lần rồi kích hoạt kỹ năng; nhịp kỹ năng được tính riêng cho mỗi bên.</span></li>
-                    <li><strong>Thanh Long · Long Vũ Tái Sinh</strong><span>+3% HP tối đa. Hồi 6% HP tối đa ngay, rồi hồi 3% mỗi lượt trong 2 lượt tiếp theo.</span></li>
-                    <li><strong>Chu Tước · Liệt Diễm Tam Thức</strong><span>Đòn trúng gây Thiêu Đốt 0,3% HP tối đa mỗi lượt trong 2 lượt. Đòn trúng làm mới thời gian. Thiêu Đốt lần lượt 4% và 3% HP tối đa trong 2 lượt, cộng dồn với nội tại.</span></li>
-                    <li><strong>Huyền Vũ · Huyền Giáp Hộ Thân</strong><span>Giảm 6% sát thương nhận. Trong 2 lượt đối thủ tấn công, chặn đòn gây sát thương kế tiếp tối đa bằng 10% HP tối đa. Phần vượt vẫn gây sát thương.</span></li>
-                    <li><strong>Bạch Hổ · Hổ Gầm Trời</strong><span>Tăng 12 điểm phần trăm chí mạng; yếu trước né tránh và khiên. Trong 2 lượt đánh tiếp theo, đòn trúng chắc chắn chí mạng. Nhân thêm ×1,6 lên hệ số mặc định ×1,5, thành ×2,4.</span></li>
-                    <li><strong>Cửu Vĩ Hồ · Cửu Ảnh Mê Tung</strong><span>Có 8% né đòn. Mỗi lần bị trúng tăng thêm 2,5 điểm phần trăm né (tối đa cộng thêm 30%). Tăng né thêm 20 điểm phần trăm trong 2 lượt đối thủ tấn công. Né thành công hồi 2% HP tối đa và xóa Thiêu Đốt.</span></li>
-                    <li><strong>Tỳ Hưu · Tích Lũy Chiêu Tài</strong><span>Tích trữ 25% sát thương gây ra, tối đa bằng 16% HP tối đa. Tuyệt chiêu giải phóng lượng tích trữ thành sát thương cộng thêm không thể chí mạng.</span></li>
-                    <li><strong>Griffin · Thiên Ưng Liệt Trảo</strong><span>Nội tại tăng 15% sát thương. Tuyệt chiêu giảm 55% Phòng thủ đối thủ (ít nhất 10 điểm) trong 2 đòn đánh tiếp theo. Phòng thủ có thể xuống âm và làm tăng sát thương nhận.</span></li>
-                    <li><strong>Cerberus · Tam Đầu U Minh Viêm</strong><span>Đòn trúng làm giảm 35% hiệu quả hồi máu của đối thủ trong 3 lượt. Cắn 2 lần, mỗi lần gây 65% sát thương đòn thường. Từng cú cắn được tính riêng.</span></li>
-                    <li><strong>Nhân Mã · Thiên Mã Hộ Thể</strong><span>Giảm 4% sát thương nhận, tăng thành 6% khi HP dưới 50%. Tuyệt chiêu tạo khiên 8% HP tối đa trong 2 lượt, giảm thêm 8% sát thương nhận; khi khiên vỡ hồi 2% HP tối đa.</span></li>
-                    <li><strong>Kỳ Lân · Lân Giáp Phản Chấn</strong><span>Phản lại 14% sát thương thực nhận lên đối thủ; sát thương phản không thể chí mạng. Trong 2 lượt đối thủ tấn công, phản 30% sát thương thực nhận và hồi 1% HP tối đa khi nhận đòn chí mạng.</span></li>
+                    <li><strong>Thanh Long · Long Vũ Tái Sinh</strong><span>+3% HP tối đa. Hồi HP ngay và hồi thêm trong hai lượt kế tiếp.</span></li>
+                    <li><strong>Chu Tước · Liệt Diễm Tam Thức</strong><span>Đòn trúng gây Thiêu Đốt 0,15% HP tối đa mỗi lượt trong 2 lượt. Đòn trúng làm mới thời gian. Thiêu Đốt hai lượt, cộng dồn với nội tại.</span></li>
+                    <li><strong>Huyền Vũ · Huyền Giáp Hộ Thân</strong><span>Giảm 6% sát thương nhận. Trong hai lượt đối thủ tấn công, chặn một đòn đến giới hạn khiên.</span></li>
+                    <li><strong>Bạch Hổ · Hổ Gầm Trời</strong><span>Tăng 12 điểm phần trăm chí mạng; yếu trước né tránh và khiên. Hai đòn trúng tiếp theo chắc chắn chí mạng với hệ số tăng thêm.</span></li>
+                    <li><strong>Cửu Vĩ Hồ · Cửu Ảnh Mê Tung</strong><span>Có 8% né đòn. Mỗi lần bị trúng tăng thêm 2,5 điểm phần trăm né (tối đa cộng thêm 30%). Trong hai lượt đối thủ tấn công, tăng né. Né thành công hồi HP và xóa Thiêu Đốt.</span></li>
+                    <li><strong>Tỳ Hưu · Tích Lũy Chiêu Tài</strong><span>Tích trữ 25% sát thương gây ra, tối đa bằng 16% HP tối đa của bản thân. Giải phóng lượng sát thương tích trữ. Phần cộng thêm không chí mạng.</span></li>
+                    <li><strong>Griffin · Thiên Ưng Liệt Trảo</strong><span>Tăng 15% sát thương gây ra. Phá giáp trong hai đòn tiếp theo. Phòng thủ có thể xuống âm.</span></li>
+                    <li><strong>Cerberus · Tam Đầu U Minh Viêm</strong><span>Đòn trúng làm giảm 35% hiệu quả hồi máu của đối thủ trong 3 lượt. Cắn hai lần. Mỗi cú tính né và chí mạng riêng.</span></li>
+                    <li><strong>Nhân Mã · Thiên Mã Hộ Thể</strong><span>Giảm 4% sát thương nhận; khi HP dưới 50%, tổng giảm sát thương tăng lên 6%. Tạo khiên trong hai lượt, giảm thêm 8% sát thương nhận khi khiên còn. Hồi HP khi khiên vỡ.</span></li>
+                    <li><strong>Kỳ Lân · Lân Giáp Phản Chấn</strong><span>Phản lại 14% sát thương thực nhận lên đối thủ; sát thương phản không thể chí mạng. Tăng phản sát thương trong hai lượt đối thủ tấn công. Hồi 1% HP tối đa khi nhận chí mạng trong thời gian đó.</span></li>
                     <li><strong>Tương sinh và tương khắc</strong><span>Kim sinh Thủy, Hỏa sinh Mộc và Thổ, Thổ sinh Kim. Mộc khắc Thủy và Thổ, Thủy khắc Hỏa, Hỏa khắc Kim, Kim khắc Mộc, Thổ khắc Thủy. Nhân Mã và Kỳ Lân thuộc Thổ. Bên được tương sinh nhận +1% toàn bộ chỉ số. Bên bị khắc chịu −1% toàn bộ chỉ số.</span></li>
-                    <li><strong>Cân bằng hộ mệnh</strong><span>Sát thương trực tiếp có hệ số riêng theo hộ mệnh và cấp thú cưng. Các tỷ lệ hồi máu, Thiêu Đốt và hiệu ứng kỹ năng giữ nguyên như mô tả phía trên.</span></li>
+                    <li><strong>Cân bằng hộ mệnh</strong><span>Cường độ tuyệt chiêu thay đổi theo cấp. Chọn hộ mệnh trong phòng đấu để xem thông số theo cấp hiện tại.</span></li>
                     <li><strong>Điểm phân bổ theo cấp</strong><span>Cấp 1 có 100 điểm. Từ cấp 2 đến 9, mỗi cấp thêm 1 điểm; từ cấp 10 đến 30, mỗi cấp thêm 2 điểm. Từ cấp 31, mỗi cấp thêm 1 điểm. Cấp 30 là hình thái cuối; cấp tiếp tục tăng nhưng thú không tiến hóa thành hình thái khác.</span></li>
                     <li><strong>Sát thương vật lý</strong><span>Sát thương gốc = 5 + 2 × điểm vật lý của bên đánh.</span></li>
                     <li><strong>Sát thương phép</strong><span>Sát thương gốc = 2 × điểm phép của bên đánh.</span></li>
@@ -2553,7 +2553,7 @@ Thứ 6 hàng tuần gửi báo cáo cho sếp."></textarea>
     <div class="noel-room-decor" aria-hidden="true"><svg class="noel-ribbon-tree" viewBox="0 0 120 184"><use href="#noel-ribbon-tree"/></svg><svg class="noel-golden-deer" viewBox="0 0 150 156"><use href="#noel-golden-deer"/></svg></div>
     <div class="noel-fairy-lights noel-global-lights" aria-hidden="true"><svg viewBox="0 0 280 98" focusable="false"><use href="#noel-wire-strand"/></svg><svg viewBox="0 0 280 98" focusable="false"><use href="#noel-wire-strand"/></svg><svg viewBox="0 0 280 98" focusable="false"><use href="#noel-wire-strand"/></svg><svg viewBox="0 0 280 98" focusable="false"><use href="#noel-wire-strand"/></svg><svg viewBox="0 0 280 98" focusable="false"><use href="#noel-wire-strand"/></svg><svg viewBox="0 0 280 98" focusable="false"><use href="#noel-wire-strand"/></svg><svg viewBox="0 0 280 98" focusable="false"><use href="#noel-wire-strand"/></svg><svg viewBox="0 0 280 98" focusable="false"><use href="#noel-wire-strand"/></svg></div>
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
-    <script type="module" src="app.js?v=20261128-guardian-balance"></script>
+    <script type="module" src="app.js?v=20261129-bot-rematch"></script>
 </body>
 
 </html>
