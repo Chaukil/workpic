@@ -15,12 +15,14 @@ const helpers = await import('data:text/javascript;base64,' + Buffer.from(shared
     export { ATTENDANCE_PET_BRANCHES, attendancePetActivityTime, attendancePetRecords,
         attendancePetView, buildPetComparison, transitionPetHousehold, petBattleFighter,
         petBattleChangeWeight, petBattlePower, petBattleBudget, petBattleSimulation, petBattleTime,
-        petBattleSettleXp, petBattleCompletePet, petBattleHistoryFighters, makePetBattleBot, PET_BATTLE_STEP_MS };
+        petBattleSettleXp, petBattleCompletePet, petBattleHistoryFighters, makePetBattleBot,
+        petBotBattleUsage, petBotSpendTurn, PET_BATTLE_STEP_MS };
 `).toString('base64'));
 const { ATTENDANCE_PET_BRANCHES, attendancePetActivityTime, attendancePetRecords,
     attendancePetView, buildPetComparison, transitionPetHousehold, petBattleFighter,
     petBattleChangeWeight, petBattlePower, petBattleBudget, petBattleSimulation, petBattleTime,
-    petBattleSettleXp, petBattleCompletePet, petBattleHistoryFighters, makePetBattleBot, PET_BATTLE_STEP_MS } = helpers;
+    petBattleSettleXp, petBattleCompletePet, petBattleHistoryFighters, makePetBattleBot,
+    petBotBattleUsage, petBotSpendTurn, PET_BATTLE_STEP_MS } = helpers;
 
 initializeApp();
 const db = getFirestore();
@@ -33,7 +35,6 @@ const legacy = db.collection('users');
 const directory = db.collection('userDirectory');
 const week = 7 * 86400000;
 const pageSize = 20;
-const botDailyLimit = 10;
 let rankingCache;
 
 function requireId(value) {
@@ -267,19 +268,16 @@ async function botBattle(uid, data) {
         const difficulty = ['easy', 'medium', 'hard', 'extreme'].includes(data.difficulty) ? data.difficulty : 'easy';
         validateElement(data.element);
         const id = `bot-${randomUUID()}`, ref = profiles.doc(uid), matchRef = battles.doc(id);
-        let match;
+        let match, usage;
         await db.runTransaction(async tx => {
             const snapshot = await tx.get(ref), profile = snapshot.data(), now = Date.now();
             if (!profile) throw new HttpsError('failed-precondition', 'Chưa mở hồ sơ thú cưng.');
-            const day = new Date(now + 7 * 3600000).toISOString().slice(0, 10);
-            const stored = profile.petBotDailyBattles?.day === day ? profile.petBotDailyBattles : {};
-            const usage = {day,easy:Math.max(0,Number(stored.easy)||0),medium:Math.max(0,Number(stored.medium)||0),hard:Math.max(0,Number(stored.hard)||0),extreme:Math.max(0,Number(stored.extreme)||0)};
-            if (usage[difficulty] >= botDailyLimit) throw new HttpsError('failed-precondition', `Đã dùng đủ ${botDailyLimit} trận Bot hôm nay.`);
+            usage = petBotBattleUsage(profile, now);
+            if (!petBotSpendTurn(usage, difficulty, now)) throw new HttpsError('failed-precondition', 'Đã hết lượt Bot ở độ khó này. Chờ hồi lượt rồi thử lại.');
             const player = petBattleFighter({ ...profile, displayName: profile.name }, uid,
                 requireId(data.petId), data.stats, now, data.element);
             const bot = makePetBattleBot(player.appearance.level, difficulty),stake=bot.stakeGrams;
             petBattleChangeWeight(profile.attendancePet, player.petId, -stake, now);
-            usage[difficulty]++;
             const players = [player, { ...bot, uid: 'workpic-bot' }];
             const firstUid = uid;
             match = { id, bot: true, botDifficulty: difficulty, rewardMultiplier: 1,
@@ -290,7 +288,7 @@ async function botBattle(uid, data) {
             tx.update(ref,{petBotDailyBattles:usage,petBattleStatsByPet:{...(profile.petBattleStatsByPet||{}),[player.petId]:player.stats}});
         }, { maxAttempts: 2 });
         const { turns, maxHp, winnerUid, ...publicMatch } = match;
-        return { match: publicMatch, patch: {} };
+        return { match: publicMatch, patch: { petBotDailyBattles: usage } };
     }
 
     if (data.action !== 'claim') throw new HttpsError('invalid-argument', 'Thao tác trận Bot không hợp lệ.');

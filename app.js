@@ -715,6 +715,44 @@ function saveStormWater(water, storage) {
 }
 
 const PET_BATTLE_STEP_MS=1800,PET_BATTLE_MAX_TURNS=240;
+const BOT_DAILY_LIMIT=10,BOT_RECOVERY_MS=30*60*1000;
+const PET_BOT_DIFFICULTIES=['easy','medium','hard','extreme'];
+function petBotBattleLimit(usage,difficulty){
+    return BOT_DAILY_LIMIT+Math.max(0,Number(usage.bonus?.[difficulty])||0);
+}
+function petBotBattleUsage(profile,now=Date.now()){
+    const day=attendancePetDay(now),saved=profile?.petBotDailyBattles;
+    const current=saved?.day===day?saved:{};
+    const usage={day,easy:0,medium:0,hard:0,extreme:0,nextRecoveryAt:null};
+    if(current.bonus)usage.bonus=current.bonus;
+    for(const difficulty of PET_BOT_DIFFICULTIES)usage[difficulty]=Math.max(0,Math.floor(Number(current[difficulty])||0));
+    const depleted=PET_BOT_DIFFICULTIES.filter(difficulty=>usage[difficulty]>0);
+    if(!depleted.length)return usage;
+    const midnight=Date.parse(day+'T00:00:00+07:00');
+    const savedRecovery=current.nextRecoveryAt;
+    let next=Number.isSafeInteger(savedRecovery)&&savedRecovery>midnight
+        ?savedRecovery:Object.values(profile?.petBotClaims||{}).reduce((latest,claim)=>{
+            const at=Number(claim?.settledAt);
+            return at<=now&&at>latest?at:latest;
+        },midnight)+BOT_RECOVERY_MS;
+    while(next<=now&&depleted.length){
+        // Keep the choice stable across refreshes, devices and transaction retries.
+        let seed=2166136261;
+        for(const char of `${profile?.uid||''}:${next}`)seed=Math.imul(seed^char.charCodeAt(0),16777619)>>>0;
+        seed=(seed^(seed>>>16))>>>0;
+        const index=seed%depleted.length,difficulty=depleted[index];
+        if(--usage[difficulty]===0)depleted.splice(index,1);
+        next+=BOT_RECOVERY_MS;
+    }
+    if(depleted.length)usage.nextRecoveryAt=next;
+    return usage;
+}
+function petBotSpendTurn(usage,difficulty,now){
+    if(usage[difficulty]>=petBotBattleLimit(usage,difficulty))return false;
+    usage[difficulty]++;
+    usage.nextRecoveryAt??=now+BOT_RECOVERY_MS;
+    return true;
+}
 const PET_BATTLE_ELEMENTS = new Map([
     ['metal', {label:'Kim · Bạch Hổ', icon:'⚔', color:'#e2e8f0', affinity:'metal', gives:'water', overcomes:'wood'}],
     ['wood', {label:'Mộc · Thanh Long', icon:'🐉', color:'#4ade80', affinity:'wood', gives:'fire', overcomes:'earth'}],
@@ -9509,7 +9547,7 @@ function createAttendancePet3D(buttonId='attendancePetSwimmer',artId='attendance
                 if(final){
                     const heartwood=material('#332b26'),grain=material('#91633f'),canopy=material('#1d6a4e'),newLeaves=material('#529f57');
                     const sap=new T.MeshStandardMaterial({color:'#ffd896',emissive:'#ee9d30',emissiveIntensity:1.05});
-                    tube(group,[[0,-.64,0],[-.07,-.08,0],[.04,.62,0],[-.10,1.49,0],[-.26,1.94,0]],[.37,.30,.36,.27,.10],heartwood);
+                    tube(group,[[0,-.64,0],[-.07,-.08,0],[.04,.62,0],[-.10,1.49,0],[-.26,2.02,0],[-.38,2.57,0]],[.37,.30,.36,.27,.15,.045],heartwood);
                     for(let i=0;i<7;i++){
                         const angle=i*Math.PI*2/7,x=Math.cos(angle),z=Math.sin(angle),reach=.69+(i%3)*.11;
                         tube(group,[[0,-.35,0],[x*.38,-.52,z*.38],[x*reach,-.70,z*reach],[x*(reach+.17),-.74,z*(reach+.17)]],[.16,.12,.063,.006],i%2?bark:grain);
@@ -9528,10 +9566,15 @@ function createAttendancePet3D(buttonId='attendancePetSwimmer',artId='attendance
                         sphere(group,-.28,1.77,side*.57,.56,.26,.46,canopy);
                         sphere(group,-.59,1.89,side*.70,.41,.22,.35,newLeaves);
                         sphere(group,.10,1.94,side*.61,.30,.19,.27,canopy);
+                        tube(group,[[-.23,1.87,side*.06],[-.34,2.12,side*.26],[-.47,2.38,side*.47]],[.11,.074,.008],grain);
+                        sphere(group,-.46,2.20,side*.42,.46,.24,.36,canopy);
+                        sphere(group,-.65,2.39,side*.38,.33,.20,.28,newLeaves);
                     }
                     sphere(group,.32,.40,0,.124,.15,.15,sap);
                     tube(group,[[.39,.96,-.15],[.45,.90,0],[.39,.96,.15]],[.023,.037,.023],heartwood);
-                    sphere(group,-.36,2.00,0,.61,.30,.49,newLeaves);
+                    sphere(group,-.31,2.04,0,.56,.28,.46,canopy);
+                    sphere(group,-.38,2.48,0,.47,.26,.35,newLeaves);
+                    sphere(group,-.48,2.70,.06,.32,.20,.26,newLeaves);
                     applyBattleResult();return;
                 }
                 if(stage<6||[8,11,12].includes(stage)){
@@ -10976,8 +11019,7 @@ function initPetAdminPanel() {
                     if(!canControlPets()||auth.currentUser.uid!==uid)throw new Error('Phiên đăng nhập đã thay đổi.');
                     const snapshot=await tx.get(item.ref);
                     if(snapshot.data()?.uid!==item.uid)throw new Error('Hồ sơ đã thay đổi.');
-                    const day=todayKey(),saved=snapshot.data().petBotDailyBattles;
-                    const usage=saved?.day===day?saved:{day,easy:0,medium:0,hard:0,extreme:0};
+                    const usage=petBotBattleUsage(snapshot.data());
                     const bonus={...usage.bonus,[difficulty]:(Number(usage.bonus?.[difficulty])||0)+count};
                     tx.update(item.ref,{petBotDailyBattles:{...usage,bonus}});
                 },{maxAttempts:3});
@@ -11335,13 +11377,13 @@ function renderPetHungerBubble(button,view){
     const message=victorious?`Vừa thắng ${opponent} · ${streak} trận thắng liên tiếp`
         :defeated?`Tôi đã thua trận khi thách đấu ${view.pet.defeatOpponentName||'đối thủ'}`:'Tôi đang đói, cho ăn lẹ đi!';
     if(bubble.textContent!==message)bubble.textContent=message;
-    bubble.hidden=(!victorious&&!defeated&&!view.hungry)||!attendancePetReady||!attendancePetVisible;
+    bubble.hidden=(!victorious&&!defeated&&!view.hungry)||!attendancePetReady||hiddenAttendancePetIds.has(view.pet.id);
 }
 function stopAttendancePetFleet(){for(const entry of attendancePetFleet.values()){entry.renderer.stop();entry.button.remove();}attendancePetFleet.clear();}
 function renderAttendancePetFleet(){
-    if(!attendancePetReady||!attendancePetVisible){stopAttendancePetFleet();return;}
+    if(!attendancePetReady){stopAttendancePetFleet();return;}
     const selected=attendancePetSelected(attendancePetData,selectedAttendancePetId).id;
-    const peers=attendancePetRecords(attendancePetData).filter(p=>p.id!==selected).slice(0,3),ids=new Set(peers.map(p=>p.id));
+    const peers=attendancePetRecords(attendancePetData).filter(p=>p.id!==selected&&!hiddenAttendancePetIds.has(p.id)).slice(0,3),ids=new Set(peers.map(p=>p.id));
     for(const [id,entry] of attendancePetFleet)if(!ids.has(id)){entry.renderer.stop();entry.button.remove();attendancePetFleet.delete(id);}
     for(const [peerIndex,pet] of peers.entries()){
         let entry=attendancePetFleet.get(pet.id);
@@ -11371,22 +11413,38 @@ function closePetNicknameEditor(){
 }
 function renderAttendancePetRoster(){
     const records=attendancePetRecords(attendancePetData),selected=attendancePetSelected(attendancePetData,selectedAttendancePetId).id;
-    const host=document.getElementById('attendancePetRoster'),key=JSON.stringify(records.map(p=>{const v=attendancePetView(p);return [p.id,v.displayName,v.level,v.dead,v.egg,v.hungry,v.weightGrams];}))+':'+selected+':'+attendancePetVisible;
+    const host=document.getElementById('attendancePetRoster'),key=JSON.stringify(records.map(p=>{const v=attendancePetView(p);return [p.id,v.displayName,v.level,v.dead,v.egg,v.hungry,v.weightGrams,hiddenAttendancePetIds.has(p.id)];}))+':'+selected;
     document.getElementById('attendancePetRosterCount').textContent=records.length;
     if(host.dataset.signature!==key){
         host.dataset.signature=key;host.replaceChildren(...records.map(p=>{
             const v=attendancePetView(p),card=document.createElement('div'),button=document.createElement('button'),eye=document.createElement('button');
             card.className='pet-roster-card'+(p.id===selected?' is-selected':'');button.type='button';button.dataset.petId=p.id;button.className='pet-roster-select';button.setAttribute('aria-pressed',String(p.id===selected));
             const icon=document.createElement('span'),name=document.createElement('strong'),meta=document.createElement('small');            icon.className='pet-roster-icon';icon.textContent=v.dead?'💤':v.egg?'🥚':{fish:'🐠',shark:'🦈',whale:'🐋',dino:'🦖',bird:'🦅',beast:'🦁',arthropod:'🦂',arctic:'🐻‍❄️',savanna:'🐘',swamp:'🐊',plant:'🌿'}[v.form.kind];name.textContent=v.displayName;meta.textContent=`Cấp ${v.level} · ${petWeightLabel(v.weightGrams)} · ${v.dead?'Đã chết':v.egg?'Đang ấp':v.maxed?'Dạng cuối':v.hungry?'Đang đói':'No bụng'}`;button.append(icon,name,meta);
-            eye.type='button';eye.className='pet-roster-eye';eye.dataset.petVisibility='';eye.innerHTML=`<i class="bi ${attendancePetVisible?'bi-eye-fill':'bi-eye-slash'}" aria-hidden="true"></i>`;eye.setAttribute('aria-label',attendancePetVisible?'Ẩn thú cưng trên màn hình':'Hiện thú cưng trên màn hình');eye.setAttribute('aria-pressed',String(attendancePetVisible));
+            const visible=!hiddenAttendancePetIds.has(p.id);
+            eye.type='button';eye.className='pet-roster-eye';eye.dataset.petVisibility=p.id;
+            eye.innerHTML=`<i class="bi ${visible?'bi-eye-fill':'bi-eye-slash'}" aria-hidden="true"></i>`;
+            eye.setAttribute('aria-label',`Hiện ${v.displayName} trên màn hình`);eye.setAttribute('aria-pressed',String(visible));
             card.append(button,eye);return card;
         }));
     }
     host.querySelectorAll('button').forEach(button=>button.disabled=attendancePetBusy);
 }
-let attendancePetVisible=true,attendancePetBranchPrompted='';
-function loadAttendancePetVisibility(){
-    try{return localStorage.getItem(`workpic-pet-visible-${currentUser.uid}`)!=='false';}catch{return true;}
+let hiddenAttendancePetIds=new Set(),attendancePetBranchPrompted='';
+function saveAttendancePetVisibility(){
+    try{localStorage.setItem(`workpic-pet-hidden-${currentUser.uid}`,JSON.stringify([...hiddenAttendancePetIds]));}catch{}
+}
+function loadAttendancePetVisibility(pet){
+    hiddenAttendancePetIds.clear();
+    try{
+        const stored=localStorage.getItem(`workpic-pet-hidden-${currentUser.uid}`);
+        if(stored!==null){
+            const ids=JSON.parse(stored);
+            if(Array.isArray(ids))hiddenAttendancePetIds=new Set(ids.filter(id=>typeof id==='string'));
+        }else if(localStorage.getItem(`workpic-pet-visible-${currentUser.uid}`)==='false'){
+            hiddenAttendancePetIds=new Set(attendancePetRecords(pet).map(record=>record.id));
+            saveAttendancePetVisibility();
+        }
+    }catch{}
 }
 function openAttendancePetBranch(automatic=false){
     const view=selectedAttendancePetView(),dialog=document.getElementById('attendancePetBranchDialog');
@@ -11583,8 +11641,7 @@ function renderAttendancePet() {
     swimmer.disabled = !attendancePetReady || attendancePetBusy;
     swimmer.classList.toggle('pet-is-dead',view.dead);
     renderPetHungerBubble(swimmer,view);
-    swimmer.hidden=!attendancePetReady||!attendancePetVisible;
-    document.getElementById('attendancePetVisible').checked=attendancePetVisible;
+    swimmer.hidden=!attendancePetReady||hiddenAttendancePetIds.has(view.pet.id);
     AttendancePet3D.update(view);
     renderAttendancePetFleet();
     if(document.getElementById('attendancePetDialog').open)openAttendancePetBranch(true);
@@ -11746,7 +11803,6 @@ async function startAttendancePet() {
     if(attendancePetStarting)return;
     stopAttendancePet();
     if (!currentUser) return;
-    attendancePetVisible=loadAttendancePetVisibility();
     attendancePetStarting=true;
     const generation = attendancePetGeneration, uid = currentUser.uid;
     document.getElementById('attendancePetToggle').hidden=false;
@@ -11782,6 +11838,7 @@ async function startAttendancePet() {
             },{maxAttempts:2});
         }
         if (generation!==attendancePetGeneration || currentUser?.uid!==uid) return;
+        loadAttendancePetVisibility(pet);
         attendancePetData=pet;attendancePetReady=true;
         document.getElementById('attendancePetRetry').hidden=true;
         document.getElementById('attendancePetStatus').textContent='Thú cưng đã được lưu theo tài khoản.';
@@ -11815,6 +11872,7 @@ function stopAttendancePet() {
     clearInterval(attendancePetInterval);clearTimeout(attendancePetBubbleTimer);
     attendancePetData=null;attendancePetRef=null;attendanceCloudProfile=null;attendancePetReady=false;attendancePetBusy=false;
     selectedAttendancePetId=null;
+    hiddenAttendancePetIds.clear();
     petComparisonCache=null;
     petRankingByBranch.clear();petHistoryById.clear();petHistoryRequest++;
     stopPetRankingListeners();
@@ -11864,7 +11922,15 @@ function initAttendancePetUi() {
     document.getElementById('attendancePetCheckin').addEventListener('click',()=>actOnAttendancePet('checkin'));
     document.getElementById('attendancePetRoster').addEventListener('click',event=>{
         const eye=event.target.closest('[data-pet-visibility]');
-        if(eye&&!eye.disabled){const input=document.getElementById('attendancePetVisible');input.checked=!input.checked;input.dispatchEvent(new Event('change'));return;}
+        if(eye&&!eye.disabled){
+            if(!currentUser||!attendancePetReady)return;
+            const id=eye.dataset.petVisibility,keepFocus=document.activeElement===eye;
+            if(!hiddenAttendancePetIds.delete(id))hiddenAttendancePetIds.add(id);
+            saveAttendancePetVisibility();
+            renderAttendancePet();
+            if(keepFocus)[...event.currentTarget.querySelectorAll('[data-pet-visibility]')].find(button=>button.dataset.petVisibility===id)?.focus({preventScroll:true});
+            return;
+        }
         const button=event.target.closest('[data-pet-id]');if(button&&!button.disabled)selectAttendancePet(button.dataset.petId);
     });
     const comparison=document.getElementById('petCompareDialog');
@@ -11891,11 +11957,6 @@ function initAttendancePetUi() {
     document.getElementById('attendancePetBranchOpen').addEventListener('click',()=>openAttendancePetBranch());
     document.getElementById('attendancePetBranchClose').addEventListener('click',()=>branchDialog.close());
     branchDialog.addEventListener('click',event=>{if(event.target===branchDialog)branchDialog.close();});
-    document.getElementById('attendancePetVisible').addEventListener('change',event=>{
-        if(!currentUser)return;attendancePetVisible=event.target.checked;
-        try{localStorage.setItem(`workpic-pet-visible-${currentUser.uid}`,String(attendancePetVisible));}catch{}
-        renderAttendancePet();
-    });
     const nickname=document.getElementById('attendancePetNickname');
     const nicknameForm=document.getElementById('attendancePetNicknameForm'),nicknameEdit=document.getElementById('attendancePetNicknameEdit');
     const dismissNickname=()=>{closePetNicknameEditor();nicknameEdit.focus();};
@@ -11928,32 +11989,42 @@ const PetBattleGame=(()=>{
     const state={uid:null,own:null,matches:new Map(),subs:new Map(),failedSubs:new Set(),active:'',busy:false,message:'',cooldown:0,autoOpened:new Set(),inviteSnoozedUntil:new Map(),models:[],lastTurn:'',setupKey:'',listKey:'',lastSync:0,timer:null,botRoll:0};
     const el=id=>document.getElementById(id),mine=()=>currentUser&&state.uid===currentUser.uid;
     const ownRef=()=>attendancePetRef||authenticatedProfileSnapshot?.ref;
-    const BOT_DAILY_LIMIT=10;
-    function botDailyUsage(profile=state.own,day=todayKey()){
-        const saved=profile?.petBotDailyBattles;
-        const current=saved?.day===day?saved:{};
-        return {day,easy:Math.max(0,Number(current.easy)||0),medium:Math.max(0,Number(current.medium)||0),hard:Math.max(0,Number(current.hard)||0),extreme:Math.max(0,Number(current.extreme)||0),...(current.bonus?{bonus:current.bonus}:{})};
-    }
-    function botBattleLimit(usage,difficulty){return BOT_DAILY_LIMIT+Math.max(0,Number(usage.bonus?.[difficulty])||0);}
-    function botBattlesRemaining(difficulty,profile=state.own){const usage=botDailyUsage(profile);return Math.max(0,botBattleLimit(usage,difficulty)-usage[difficulty]);}
     function normalizeBotDifficulty(){
         const selected=state.botDifficulty||'easy';
-        if(botBattlesRemaining(selected)>0)return selected;
-        state.botDifficulty=['easy','medium','hard','extreme'].find(key=>botBattlesRemaining(key)>0)||selected;
+        const usage=petBotBattleUsage(state.own);
+        const available=key=>usage[key]<petBotBattleLimit(usage,key);
+        if(available(selected))return selected;
+        state.botDifficulty=PET_BOT_DIFFICULTIES.find(available)||selected;
         return state.botDifficulty;
     }
-    function renderBotBattleLimits(){
+    function renderBotBattleLimits(now=Date.now()){
+        state.botClockSecond=Math.floor(now/1000);
+        const usage=petBotBattleUsage(state.own,now);
         const selected=state.botDifficulty||'easy';
+        const available=usage[selected]<petBotBattleLimit(usage,selected);
+        const start=el('petBattleBotStart');
+        start.disabled=start.hidden||state.busy||!available;
         el('petBattleBotSlot').querySelectorAll('[data-bot-difficulty]').forEach(button=>{
-            const remaining=botBattlesRemaining(button.dataset.botDifficulty);
+            const difficulty=button.dataset.botDifficulty,total=petBotBattleLimit(usage,difficulty);
+            const remaining=Math.max(0,total-usage[difficulty]);
             button.disabled=state.busy||remaining===0;
             button.setAttribute('aria-disabled',String(button.disabled));
             button.setAttribute('aria-pressed',String(button.dataset.botDifficulty===selected));
             const small=button.querySelector('small');
-            const usage=botDailyUsage(),total=botBattleLimit(usage,button.dataset.botDifficulty);
-            small.textContent=`${small.dataset.botBase} · ${usage[button.dataset.botDifficulty]}/${total} lượt đã dùng`;
-            button.title=remaining?`Còn ${remaining} trận hôm nay`:'Đã hết lượt hôm nay';
+            const label=`${small.dataset.botBase} · Còn ${remaining}/${total} lượt`;
+            if(small.textContent!==label)small.textContent=label;
+            button.title=remaining?`Còn ${remaining} lượt`:'Đang chờ hồi lượt';
         });
+        const clock=el('petBattleBotRecovery');
+        let label='Đã đầy lượt · Mỗi 30 phút hồi 1 lượt cho một độ khó ngẫu nhiên còn thiếu.';
+        if(usage.nextRecoveryAt!==null){
+            const resetAt=Date.parse(usage.day+'T00:00:00+07:00')+86400000;
+            const seconds=Math.max(0,Math.ceil((Math.min(usage.nextRecoveryAt,resetAt)-now)/1000));
+            const countdown=`${Math.floor(seconds/60)}:${String(seconds%60).padStart(2,'0')}`;
+            label=usage.nextRecoveryAt>=resetAt?`Đặt lại 10 lượt mỗi độ khó sau ${countdown}`
+                :`Hồi 1 lượt ngẫu nhiên sau ${countdown}`;
+        }
+        if(clock.textContent!==label)clock.textContent=label;
     }
     const profileRows=()=>state.opponentProfiles||[...(usersDirectorySnapshot?.docs||[])].map(d=>({id:d.id,...d.data()}));
     const match=()=>state.matches.get(state.active);
@@ -12039,6 +12110,10 @@ const PetBattleGame=(()=>{
             if(state.matches.size)process();
             const room=match();
             if(room&&['ready','rps','fighting'].includes(room.status)&&el('petBattleDialog').open&&!document.hidden)render();
+            if(!room&&state.botDraft&&el('petBattleDialog').open&&!document.hidden){
+                const now=Date.now();
+                if(Math.floor(now/1000)!==state.botClockSecond)renderBotBattleLimits(now);
+            }
         },250);sync();}
     function profile(snapshot,refresh=true){if(mine()&&snapshot?.exists()&&snapshot.data().uid===state.uid){state.own=snapshot.data();if(refresh)sync();}}
     function fail(error){const code=error.code?.split('/').pop();state.message=code==='permission-denied'?'Firebase chưa cho phép truy cập phòng đấu hoặc hồ sơ của bạn.':petQuotaErrorText(error)||error.message||'Chưa đồng bộ được trận đấu.';state.cooldown=code==='resource-exhausted'?(error.retryAt||Date.now()+300000):Infinity;el('petBattleRetry').hidden=false;render();}
@@ -12200,10 +12275,9 @@ const PetBattleGame=(()=>{
     function syncDraftControls(){
         const pet=el('petBattlePet'),element=el('petBattleElement').value;
         const canSubmit=!!pet.value&&state.draftPointsValid&&PET_BATTLE_ELEMENTS.has(element)&&!state.busy;
-        const botAvailable=!state.botDraft||botBattlesRemaining(state.botDifficulty||'easy')>0;
         el('petBattleAccept').disabled=!canSubmit;
         el('petBattleBotStart').hidden=!state.botDraft||!canSubmit;
-        el('petBattleBotStart').disabled=!canSubmit||!botAvailable;
+        el('petBattleBotStart').disabled=!canSubmit;
         if(state.botDraft)renderBotBattleLimits();
         el('petBattleInviteHint').hidden=!!pet.value;
         for(const button of el('petBattleOpponentList').querySelectorAll('button')){
@@ -12282,9 +12356,11 @@ const PetBattleGame=(()=>{
         }));
         if(!opponents.length)list.textContent='Chưa có thành viên để mời.';
         const reserved=m?.players.find(player=>player.uid===state.uid);
-        const records=attendancePetRecords(attendancePetData).filter(p=>{const v=attendancePetView(p);return reserved?p.id===reserved.petId:!v.egg&&!v.dead&&!Object.values(state.own?.petBattleLocks||{}).some(lock=>lock.petId===p.id);});
-        el('petBattlePet').replaceChildren(...records.map(p=>{const v=attendancePetView(p);return new Option(`${v.displayName} · Cấp ${v.level} · ${petWeightLabel(v.weightGrams)}`,p.id);}));
-        if(records.some(p=>p.id===selectedAttendancePetId))el('petBattlePet').value=selectedAttendancePetId;
+        const now=Date.now(),locked=new Set(Object.values(state.own?.petBattleLocks||{}).map(lock=>lock.petId));
+        const pets=attendancePetRecords(attendancePetData,now).map(pet=>attendancePetView(pet,now))
+            .filter(view=>reserved?view.pet.id===reserved.petId:!view.egg&&!view.dead&&!locked.has(view.pet.id))
+            .sort((a,b)=>b.level-a.level||b.weightGrams-a.weightGrams);
+        el('petBattlePet').replaceChildren(...pets.map(view=>new Option(`${view.displayName} · Cấp ${view.level} · ${petWeightLabel(view.weightGrams)}`,view.pet.id)));
         el('petBattleStake').disabled=!!m||state.botDraft;
         el('petBattleStake').value=m?m.stakeGrams/1000:0.2;
         let lastElement='';
@@ -12506,14 +12582,13 @@ const PetBattleGame=(()=>{
                 const usageResult=await runTransaction(db,async transaction=>{
                     const snapshot=await transaction.get(ref);
                     if(!snapshot.exists()||snapshot.data().uid!==uid)throw new Error('Không đọc được hồ sơ thú cưng.');
-                    const profile=snapshot.data(),usage=botDailyUsage(profile);
-                    const player=petBattleFighter({...profile,uid},ref.id,payload.petId,payload.stats,Date.now(),payload.element);
-                    petBattleChangeWeight(profile.attendancePet,player.petId,-stake,Date.now());
-                    if(usage[difficulty]>=botBattleLimit(usage,difficulty)){
+                    const profile=snapshot.data(),now=Date.now(),usage=petBotBattleUsage(profile,now);
+                    const player=petBattleFighter({...profile,uid},ref.id,payload.petId,payload.stats,now,payload.element);
+                    petBattleChangeWeight(profile.attendancePet,player.petId,-stake,now);
+                    if(!petBotSpendTurn(usage,difficulty,now)){
                         const label={easy:'Dễ',medium:'Trung bình',hard:'Khó',extreme:'Siêu khó'}[difficulty];
-                        throw new Error(`Đã hết lượt Bot ${label} hôm nay.`);
+                        throw new Error(`Đã hết lượt Bot ${label}. Chờ hồi lượt rồi thử lại.`);
                     }
-                    usage[difficulty]++;
                     const petBattleStatsByPet={...(profile.petBattleStatsByPet||{}),[player.petId]:player.stats};
                     transaction.update(ref,{petBotDailyBattles:usage,petBattleStatsByPet});
                     return {profile,usage,player};

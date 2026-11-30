@@ -51,8 +51,8 @@ console.log(`Deploy dist/: index.html (${((await stat('dist/index.html')).size /
 
     "test": async () => {
 const helperSource = fs.readFileSync('app.js', 'utf8').replace(/\r\n/g,'\n').split('// BEGIN SHARED HELPERS\n')[1].split('// END SHARED HELPERS')[0];
-const helperModule = helperSource + '\nexport { convertWorkHoursRows, resolveApiUrl, vietnameseLunar, dateKey, monthPair, holidaysForYear, personalEventOccurs, checklistFromText, compareScheduleEntries, reconcileChildren, reconcileMarkup, createScheduleCache, jobColorStyle, advanceStormWater, scoopStormWater, loadStormWater, saveStormWater, attendancePetDay, newAttendancePet, attendancePetView, transitionAttendancePet, adjustAdminPet, attendancePetMotion, attendancePetTravelBounds, attendancePetCatalog, attendancePetScale, ATTENDANCE_PET_BRANCHES, normalizePetNickname, attendancePetRecords, attendancePetSelected, attendancePetHouseholdDay, transitionPetHousehold, attendancePetWeight, attendancePetActivityTime, buildPetComparison, unchangedPetAdminAction, petBattleBudget, petBattleStats, petBattleMaxHp, petBattlePower, petBattleRps, petBattleSimulation, petBattlePlayback, petBattleChangeWeight, petBattleFighter, petBattleClaimAmount, petBattleSettleXp, petBattleCompletePet, petBattleHistoryFighters, petBattleMatchup,  petBattleEffectiveStats, makePetBattleBot, petBattleSpirit, petBattleSkill, petGuardianAscension, petUltimateTuning, petBattleCommitment };';
-const { convertWorkHoursRows, resolveApiUrl, vietnameseLunar, dateKey, monthPair, holidaysForYear, personalEventOccurs, checklistFromText, compareScheduleEntries, reconcileChildren, reconcileMarkup, createScheduleCache, jobColorStyle, advanceStormWater, scoopStormWater, loadStormWater, saveStormWater, attendancePetDay, newAttendancePet, attendancePetView, transitionAttendancePet, adjustAdminPet, attendancePetMotion, attendancePetTravelBounds, attendancePetCatalog, attendancePetScale, ATTENDANCE_PET_BRANCHES, normalizePetNickname, attendancePetRecords, attendancePetSelected, attendancePetHouseholdDay, transitionPetHousehold, attendancePetWeight, attendancePetActivityTime, buildPetComparison, unchangedPetAdminAction, petBattleBudget, petBattleStats, petBattleMaxHp, petBattlePower, petBattleRps, petBattleSimulation, petBattlePlayback, petBattleChangeWeight, petBattleFighter, petBattleClaimAmount, petBattleSettleXp, petBattleCompletePet, petBattleHistoryFighters, petBattleMatchup,  petBattleEffectiveStats, makePetBattleBot, petBattleSpirit, petBattleSkill, petGuardianAscension, petUltimateTuning, petBattleCommitment } = await import('data:text/javascript;base64,' + Buffer.from(helperModule).toString('base64'));
+const helperModule = helperSource + '\nexport { convertWorkHoursRows, resolveApiUrl, vietnameseLunar, dateKey, monthPair, holidaysForYear, personalEventOccurs, checklistFromText, compareScheduleEntries, reconcileChildren, reconcileMarkup, createScheduleCache, jobColorStyle, advanceStormWater, scoopStormWater, loadStormWater, saveStormWater, attendancePetDay, newAttendancePet, attendancePetView, transitionAttendancePet, adjustAdminPet, attendancePetMotion, attendancePetTravelBounds, attendancePetCatalog, attendancePetScale, ATTENDANCE_PET_BRANCHES, normalizePetNickname, attendancePetRecords, attendancePetSelected, attendancePetHouseholdDay, transitionPetHousehold, attendancePetWeight, attendancePetActivityTime, buildPetComparison, unchangedPetAdminAction, petBattleBudget, petBattleStats, petBattleMaxHp, petBattlePower, petBattleRps, petBattleSimulation, petBattlePlayback, petBattleChangeWeight, petBattleFighter, petBattleClaimAmount, petBattleSettleXp, petBattleCompletePet, petBattleHistoryFighters, petBotBattleUsage, petBotSpendTurn, petBattleMatchup,  petBattleEffectiveStats, makePetBattleBot, petBattleSpirit, petBattleSkill, petGuardianAscension, petUltimateTuning, petBattleCommitment };';
+const { convertWorkHoursRows, resolveApiUrl, vietnameseLunar, dateKey, monthPair, holidaysForYear, personalEventOccurs, checklistFromText, compareScheduleEntries, reconcileChildren, reconcileMarkup, createScheduleCache, jobColorStyle, advanceStormWater, scoopStormWater, loadStormWater, saveStormWater, attendancePetDay, newAttendancePet, attendancePetView, transitionAttendancePet, adjustAdminPet, attendancePetMotion, attendancePetTravelBounds, attendancePetCatalog, attendancePetScale, ATTENDANCE_PET_BRANCHES, normalizePetNickname, attendancePetRecords, attendancePetSelected, attendancePetHouseholdDay, transitionPetHousehold, attendancePetWeight, attendancePetActivityTime, buildPetComparison, unchangedPetAdminAction, petBattleBudget, petBattleStats, petBattleMaxHp, petBattlePower, petBattleRps, petBattleSimulation, petBattlePlayback, petBattleChangeWeight, petBattleFighter, petBattleClaimAmount, petBattleSettleXp, petBattleCompletePet, petBattleHistoryFighters, petBotBattleUsage, petBotSpendTurn, petBattleMatchup,  petBattleEffectiveStats, makePetBattleBot, petBattleSpirit, petBattleSkill, petGuardianAscension, petUltimateTuning, petBattleCommitment } = await import('data:text/javascript;base64,' + Buffer.from(helperModule).toString('base64'));
 
 
 
@@ -141,7 +141,7 @@ test('Firestore-only Bot settlement uses one idempotent client transaction', () 
     assert.match(mutateBot, /runTransaction\(db/);
     assert.match(mutateBot, /profile\.petBotClaims/);
     assert.match(mutateBot, /transaction\.update\(ref,patch\)/);
-    assert.match(mutateBot, /usage\[difficulty\]>=botBattleLimit\(usage,difficulty\)/);
+    assert.match(mutateBot, /petBotSpendTurn\(usage,difficulty,now\)/);
     assert.match(mutateBot, /transaction\.update\(ref,\{petBotDailyBattles:usage,petBattleStatsByPet\}\)/);
     assert.match(client, /const BOT_DAILY_LIMIT=10/);
     const botBattle = backend.slice(backend.indexOf('async function botBattle('), backend.indexOf('async function ranking('));
@@ -149,6 +149,35 @@ test('Firestore-only Bot settlement uses one idempotent client transaction', () 
     assert.match(botBattle, /db\.runTransaction/);
     assert.match(botBattle, /tx\.update\(ref,\{petBotDailyBattles:usage,petBattleStatsByPet:/);
     assert.match(botBattle, /tx\.update\(matchRef/);
+});
+
+test('Bot recovers one random depleted difficulty per elapsed interval and resets at Bangkok midnight', () => {
+    const start = Date.parse('2026-11-30T08:00:00+07:00'), interval = 30*60*1000;
+    const profile = {uid:'me'};
+    const usage = petBotBattleUsage(profile,start);
+    assert.equal(usage.nextRecoveryAt,null);
+    for(let i=0;i<10;i++)assert.equal(petBotSpendTurn(usage,'easy',start),true);
+    assert.equal(petBotSpendTurn(usage,'easy',start),false);
+    assert.equal(petBotSpendTurn(usage,'hard',start+30000),true);
+    profile.petBotDailyBattles=usage;
+    assert.deepEqual(petBotBattleUsage(profile,start+interval-1),usage);
+    const one=petBotBattleUsage(profile,start+interval);
+    assert.equal(one.easy+one.hard,10);
+    assert.equal(one.medium+one.extreme,0);
+    assert.deepEqual(petBotBattleUsage(profile,start+interval),one);
+    const two=petBotBattleUsage(profile,start+2*interval);
+    assert.equal(two.easy+two.hard,9);
+    const full=petBotBattleUsage(profile,start+12*interval);
+    assert.equal(full.nextRecoveryAt,null);
+    assert.equal(full.easy+full.hard,0);
+    assert.equal(petBotSpendTurn(full,'easy',start+12*interval),true);
+    assert.equal(full.nextRecoveryAt,start+13*interval);
+    profile.petBotDailyBattles={...usage,bonus:{hard:5}};
+    assert.deepEqual(petBotBattleUsage(profile,Date.parse('2026-12-01T00:00:00+07:00')),
+        {day:'2026-12-01',easy:0,medium:0,hard:0,extreme:0,nextRecoveryAt:null});
+    const legacy={uid:'me',petBotDailyBattles:{day:usage.day,hard:10},petBotClaims:{last:{settledAt:start}}};
+    assert.equal(petBotBattleUsage(legacy,start+interval-1).hard,10);
+    assert.equal(petBotBattleUsage(legacy,start+interval).hard,9);
 });
 
 test('UI refresh timers stay bounded across sessions and pause rendering in background tabs', () => {
@@ -853,7 +882,7 @@ test('pet startup reuses login profile, creates only missing pets and never writ
  const context={PET_CLOUD_ENABLED:false,currentUser:{uid:'me'},attendancePetStarting:false,attendancePetGeneration:0,attendancePetReady:false,
   authenticatedProfileSnapshot:{id:'me',ref:{id:'me'},data:()=>state},usersDirectorySnapshot:null,db:{},Date,transitionAttendancePet,transitionPetHousehold,
   document:{getElementById:id=>{if(!elements.has(id))elements.set(id,{});return elements.get(id);}},
-  stopAttendancePet:()=>{context.attendancePetGeneration++;},assertPetQuotaAvailable:()=>{},loadAttendancePetVisibility:()=>true,PetBattleGame:{start(){},profile(){}},
+  stopAttendancePet:()=>{context.attendancePetGeneration++;},assertPetQuotaAvailable:()=>{},loadAttendancePetVisibility:()=>{},PetBattleGame:{start(){},profile(){}},
   getDocs:()=>assert.fail('Existing login profile must not be queried again'),
   doc:(_,collection,id)=>({collection,id}),getDoc:async()=>({exists:()=>false}),
   runTransaction:async (_,callback,options)=>{transactions++;assert.equal(options.maxAttempts,2);return callback({get:async()=>({exists:()=>true,data:()=>state}),update:(_,patch)=>{state={...state,...patch};writes++;}});},
@@ -1303,6 +1332,7 @@ test('two-client battle escrow, hidden RPS, automatic fight, payout and refunds 
   document:{getElementById:id=>{if(!nodes.has(id))nodes.set(id,{open:false,hidden:true,textContent:'',dataset:{},close(){this.open=false;}});return nodes.get(id);}},
   usersDirectorySnapshot:{docs:['a','b'].map(id=>({id,data:()=>structuredClone(profiles.get(id))}))},
   doc:(_,collection,id)=>({collection,id}),onSnapshot:()=>()=>{},serverTimestamp:()=>clock,todayKey:()=>new Date(clock).toISOString().slice(0,10),assertPetQuotaAvailable(){},petQuotaErrorText:()=>'',renderAttendancePet(){},setInterval:()=>1,clearInterval(){},
+  petBotBattleUsage,petBotSpendTurn,
   attendancePetRecords,attendancePetSelected,attendancePetView,petWeightLabel:g=>g/1000+' kg',petPowerLabel:value=>String(value),petBattleBudget,petBattleStats,petBattlePower,petBattleRps,petBattleSimulation,petBattlePlayback,petBattleTime:v=>Number(v)||0,petBattleChangeWeight,petBattleFighter,petBattleClaimAmount,petBattleSettleXp,petBattleCompletePet,makePetBattleBot,petBattleCommitment,
   runTransaction:async(_,callback)=>{const pending=[];const tx={get:async ref=>{reads++;const data=(ref.collection==='users'?profiles:battles).get(ref.id);return {exists:()=>!!data,data:()=>structuredClone(data)};},set:(ref,data)=>pending.push({ref,data,merge:false}),update:(ref,data)=>pending.push({ref,data,merge:true})};const result=await callback(tx);for(const p of pending){const store=p.ref.collection==='users'?profiles:battles;store.set(p.ref.id,p.merge?{...store.get(p.ref.id),...structuredClone(p.data)}:structuredClone(p.data));writes++;}return result;}
  };
@@ -1489,7 +1519,7 @@ test('cloud pets migrate once and the server settles both profiles once without 
   ATTENDANCE_PET_BRANCHES,attendancePetActivityTime,attendancePetRecords,attendancePetView,buildPetComparison,petBattleBudget,petBattlePower,
   transitionPetHousehold,petBattleFighter,petBattleChangeWeight,petBattleSimulation,petBattleSettleXp,
   petBattleCompletePet,petBattleHistoryFighters,makePetBattleBot,petBattleTime:value=>Number(value)||0,PET_BATTLE_STEP_MS:1800,
- week:7*86400000,pageSize:20,botDailyLimit:10,rankingCache:undefined};
+  week:7*86400000,pageSize:20,petBotBattleUsage,petBotSpendTurn,rankingCache:undefined};
  vm.createContext(context);
  vm.runInContext(source.slice(source.indexOf('function requireId'),source.indexOf('export const workpicPets'))+
   '\nglobalThis.cloud={openProfile,care,battle,settle,deadline,ranking,botBattle};',context);
@@ -1554,7 +1584,10 @@ test('cloud pets migrate once and the server settles both profiles once without 
  const botStart={action:'start',petId:botPet.id,stats:{attack:30,magic:20,defense:10,magicReduction:10,physicalReduction:10,dodge:5,luck:5,health:10},element:'fire',difficulty:'hard'};
  for(let attempt=1;attempt<10;attempt++)await botBattle('a',botStart);
  assert.equal(documents.get('petProfiles/a').petBotDailyBattles.hard,10);
- await assert.rejects(botBattle('a',botStart),/10 trận Bot hôm nay/,'the eleventh daily match is blocked');
+ await assert.rejects(botBattle('a',botStart),/Chờ hồi lượt/,'the eleventh match before recovery is blocked');
+ clock=documents.get('petProfiles/a').petBotDailyBattles.nextRecoveryAt;
+ const refreshed=await botBattle('a',botStart);
+ assert.equal(refreshed.patch.petBotDailyBattles.hard,10,'the recovered turn is immediately spent in the same transaction');
  await botBattle('a',{...botStart,difficulty:'easy'});
  assert.equal(documents.get('petProfiles/a').petBotDailyBattles.easy,1,'the limit applies independently per difficulty');
  const afterBotClaim=commits.length;
@@ -2237,12 +2270,14 @@ try {
 
     check(!document.getElementById('attendancePetBranchDialog').open&&document.getElementById('attendancePetBranchOpen').hidden,'branch form and button stay hidden below level nine');
     openAttendancePetBranch();check(!document.getElementById('attendancePetBranchDialog').open,'direct branch opening is blocked below level nine');
-    const visibleSwitch=document.getElementById('attendancePetVisible'),writesBeforeVisibility=petWrites;
-    visibleSwitch.checked=false;visibleSwitch.dispatchEvent(new Event('change',{bubbles:true}));
+    const petEye=id=>[...document.querySelectorAll('[data-pet-visibility]')].find(button=>button.dataset.petVisibility===id);
+    const firstPetId=selectedAttendancePetView().pet.id,writesBeforeVisibility=petWrites;
+    petEye(firstPetId).click();
     check(document.getElementById('attendancePetSwimmer').hidden&&document.querySelector('#attendancePetPreview svg'),'hide floating pet while keeping preview and care form');
-    check(localStorage.getItem('workpic-pet-visible-me')==='false'&&!loadAttendancePetVisibility()&&petWrites===writesBeforeVisibility,'visibility persists locally without Firebase writes');
-    visibleSwitch.checked=true;visibleSwitch.dispatchEvent(new Event('change',{bubbles:true}));
-    check(!document.getElementById('attendancePetSwimmer').hidden&&loadAttendancePetVisibility(),'show floating pet again');
+    loadAttendancePetVisibility(attendancePetData);
+    check(hiddenAttendancePetIds.has(firstPetId)&&petWrites===writesBeforeVisibility,'visibility persists locally without Firebase writes');
+    petEye(firstPetId).click();
+    check(!document.getElementById('attendancePetSwimmer').hidden&&!hiddenAttendancePetIds.has(firstPetId),'show floating pet again');
 
     document.getElementById('attendancePetCheckin').click();await new Promise(resolve=>setTimeout(resolve,0));
     check(petRecord.attendancePet.checkins===1&&document.getElementById('attendancePetCheckin').disabled,'check-in is saved and same-day button disabled');
@@ -2282,7 +2317,7 @@ try {
     document.querySelector('[data-pet-branch="bird"]').click();await new Promise(resolve=>setTimeout(resolve,0));
     check(petRecord.attendancePet.branch==='beast'&&attendancePetView(petRecord.attendancePet).level===10,'the chosen branch stays locked at the earned level');
     const nickname=document.getElementById('attendancePetNickname'),nameForm=document.getElementById('attendancePetNicknameForm'),beforeNameWrites=petWrites;
-    check(nameForm.hidden&&document.getElementById('attendancePetCountdown').hidden&&document.getElementById('attendancePetVisible').closest('.pet-stable'),'roster contains visibility and living care hides the redundant deadline');
+    check(nameForm.hidden&&document.getElementById('attendancePetCountdown').hidden&&document.querySelector('.pet-stable [data-pet-visibility]'),'roster contains visibility and living care hides the redundant deadline');
     document.getElementById('attendancePetNicknameEdit').click();
     check(!nameForm.hidden&&document.activeElement===nickname,'Edit opens the nickname field below the preview');
     nickname.value='<b>My pet</b>';nickname.dispatchEvent(new Event('input'));renderAttendancePet();
@@ -2303,9 +2338,13 @@ try {
     petRecord.attendancePet.companions[0].lastFedAt=Date.now()-7200000;attendancePetData=petRecord.attendancePet;renderAttendancePet();
     await actOnAttendancePet('feed');
     check(attendancePetRecords(petRecord.attendancePet).length===2,'feeding a max veteran does not create another reward egg');
-    document.getElementById('attendancePetVisible').checked=false;document.getElementById('attendancePetVisible').dispatchEvent(new Event('change'));
-    check(attendancePetFleet.size===0&&document.getElementById('attendancePetSwimmer').hidden,'hide preference disposes companion renderers');
-    document.getElementById('attendancePetVisible').checked=true;document.getElementById('attendancePetVisible').dispatchEvent(new Event('change'));
+    const eggId=attendancePetRecords(attendancePetData)[0].id;
+    petEye(veteran.id).click();
+    check(attendancePetFleet.has(eggId)&&document.getElementById('attendancePetSwimmer').hidden,'hiding the selected pet keeps its companion visible');
+    petEye(eggId).click();
+    petEye(veteran.id).click();
+    check(!attendancePetFleet.has(eggId)&&!document.getElementById('attendancePetSwimmer').hidden,'a hidden companion releases only its own renderer');
+    petEye(eggId).click();
     const currentWeight=selectedAttendancePetView().weightGrams;
     check(document.getElementById('petGameWeight').textContent===petWeightLabel(currentWeight),'care form displays selected pet weight');
     const comparisonNow=Date.now();
@@ -2719,7 +2758,7 @@ try {
     if(${process.argv.includes('--pet-layout')}){
         document.querySelectorAll('dialog[open]').forEach(dialog=>dialog.close());
         document.body.className='theme-dark';document.documentElement.dataset.theme='dark';
-        currentUser={uid:'me',displayName:'Trainer'};attendancePetReady=true;attendancePetBusy=false;attendancePetVisible=true;
+        currentUser={uid:'me',displayName:'Trainer'};attendancePetReady=true;attendancePetBusy=false;hiddenAttendancePetIds.clear();
         attendancePetData=transitionPetHousehold({...newAttendancePet(Date.now()-7200000),checkins:290,branch:'dino',nickname:'Adventure companion',lastCheckinAt:Date.now()},'init').pet;
         selectedAttendancePetId=attendancePetRecords(attendancePetData)[1].id;renderAttendancePet();
         const care=document.getElementById('attendancePetDialog');care.showModal();AttendancePet3D.preview(true);
