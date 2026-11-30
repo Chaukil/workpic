@@ -924,7 +924,7 @@ test('pet nickname is bounded, normalized, idempotent and retained through evolu
  assert.equal(attendancePetView(cleared.pet,now).displayName,attendancePetView(cleared.pet,now).name);
 });
 
-test('nine evolution branches unlock at ray level, finish at 30 and keep gaining one point per level', () => {
+test('nine evolution branches unlock at ray level, finish at level 30', () => {
  for(const branch of ['arctic','savanna','swamp','plant']){
   const forms=attendancePetCatalog(branch).slice(9);
   assert.equal(new Set(forms.map(form=>form.color)).size,forms.length,'each new species has its own palette');
@@ -953,12 +953,12 @@ test('nine evolution branches unlock at ray level, finish at 30 and keep gaining
   assert.equal(previousCap.level,19);assert.equal(previousCap.maxed,false,'old capped pets can continue growing without rewriting progress');
   assert.equal(attendancePetView(adjustAdminPet(change.pet,'level',29,now),now).branchLevel,20);
   assert.equal(attendancePetView(adjustAdminPet(change.pet,'level',30,now),now).level,30);
-  const beyondFinal=attendancePetView(adjustAdminPet(change.pet,'level',31,now),now);
-  assert.equal(beyondFinal.level,31);assert.equal(beyondFinal.form.name,stages.at(-1).name);
+  const beyondFinal=attendancePetView({...change.pet,checkins:300},now);
+  assert.equal(beyondFinal.level,30);assert.equal(beyondFinal.form.name,stages.at(-1).name);
   assert.equal(beyondFinal.branchLevel,21);assert.equal(beyondFinal.maxed,true);
-  assert.equal(beyondFinal.nextEvolutionIn,10,'leveling continues after the final form');
+  assert.equal(beyondFinal.nextEvolutionIn,0,'no next level after the final form');
 
-  assert.equal(attendancePetView({...change.pet,checkins:999},now).level,100);
+  assert.equal(attendancePetView({...change.pet,checkins:999},now).level,30);
   const switched=transitionAttendancePet({...change.pet,checkins:120},'branch:'+(branch==='bird'?'beast':'bird'),now);
   assert.equal(switched.pet.checkins,120);assert.equal(switched.pet.branch,branch);assert.equal(switched.changed,false);
  }
@@ -979,9 +979,9 @@ test('nine evolution branches unlock at ray level, finish at 30 and keep gaining
  assert.equal(adjustAdminPet(pet,'branch:beast',0,now).branch,'beast');
  assert.throws(()=>adjustAdminPet(pet,'level',10,now));
  assert.equal(petBattleBudget(30),150);
- assert.equal(petBattleBudget(31),151);
- assert.equal(petBattleBudget(32),152);
- assert.equal(petBattleBudget(31,true),130,'legacy allocations also gain one point per level after 30');
+ assert.equal(petBattleBudget(31),150);
+ assert.equal(petBattleBudget(32),150);
+ assert.equal(petBattleBudget(31,true),129,'legacy allocations are capped at level 30');
  const small=attendancePetView({...pet,branch:'bird',checkins:90},now),big=attendancePetView({...pet,branch:'fish',checkins:170},now);
  assert.ok(attendancePetScale(big)>attendancePetScale(small));
  const bounds=attendancePetTravelBounds(big,1366,768);assert.ok(bounds.maxY+104*attendancePetScale(big)<=768);
@@ -1004,7 +1004,7 @@ test('pet motion respects species, floor, sky and small viewport bounds', () => 
 });
 
 test('battle stats, RPS and automatic turn timeline are deterministic for both viewers', async () => {
- assert.equal(petBattleBudget(1),100);assert.equal(petBattleBudget(9),108);assert.equal(petBattleBudget(10),110);assert.equal(petBattleBudget(29),148);assert.equal(petBattleBudget(30),150);assert.equal(petBattleBudget(31),151);
+ assert.equal(petBattleBudget(1),100);assert.equal(petBattleBudget(9),108);assert.equal(petBattleBudget(10),110);assert.equal(petBattleBudget(29),148);assert.equal(petBattleBudget(30),150);assert.equal(petBattleBudget(31),150);
  assert.throws(()=>petBattleStats({attack:100,defense:0,health:0},1));assert.throws(()=>petBattleStats({attack:34,defense:33,health:34},1));
  const players=[{uid:'a',stats:{attack:60,defense:20,health:20},appearance:{level:1}},{uid:'b',stats:{attack:20,defense:70,health:10},appearance:{level:1}}];
  assert.equal(petBattleRps('rock','scissors'),0);assert.equal(petBattleRps('paper','scissors'),1);assert.equal(petBattleRps('rock','rock'),null);
@@ -1091,7 +1091,7 @@ test('level 30 boosts guardian effects once, including levels beyond 30',()=>{
  for(const level of [30,31,100])assert.equal(petGuardianAscension(level),1.5);
  for(const element of ['wood','fire','water','metal','kitsune','pixiu','griffin','cerberus','centaur','qilin']){
   assert.equal(petUltimateTuning(element,30),petUltimateTuning(element,31));
-  const endpoint=petUltimateTuning(element,29)+(petUltimateTuning(element,29)-petUltimateTuning(element,28));
+  const endpoint=petUltimateTuning(element,29);
   assert.ok(Math.abs(petUltimateTuning(element,30)-endpoint*1.5)<1e-10);
  }
 });
@@ -1693,9 +1693,7 @@ test('household maximum level grants exactly one new egg and attendance cares fo
  const admin=transitionPetHousehold({...capped,checkins:80},'level',now,null,30);
  assert.equal(admin.spawned,1,'admin level-up follows the same one-egg rule');
  const adminVeteran=attendancePetRecords(admin.pet,now).find(p=>p.branch==='bird');
- const veteranLevel=transitionPetHousehold(admin.pet,'level',now,adminVeteran.id,31);
- assert.equal(veteranLevel.spawned,0);assert.equal(attendancePetView(adminVeteran,now).level,30);
- assert.equal(attendancePetView(attendancePetRecords(veteranLevel.pet,now).find(p=>p.branch==='bird'),now).level,31);
+ assert.throws(()=>adjustAdminPet(adminVeteran,'level',31,now),/1.*30/);
  const expired={...root,companions:root.companions.map(p=>({...p,lastCheckinAt:now-73*3600000,bornAt:now-100*3600000}))};
  const survivorId=attendancePetRecords(expired)[0].id;
  const day2=now+86400000,updated=transitionPetHousehold(expired,'checkin',day2,survivorId).pet;

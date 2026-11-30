@@ -430,7 +430,6 @@ for(const [key,[name,icon,,kind,species]] of Object.entries(PET_EXTENDED_BRANCHE
     ATTENDANCE_PET_BRANCHES[key]={name,icon,forms:species.map((label,i)=>
         petForm(label,kind,key+'-'+i,'#'+colors[i],.58+i*.057+(i===20?.20:0),{stage:i,...(i===20?{crest:true}:{})}))};
 }
-const ATTENDANCE_PET_MAX_SAFE_LEVEL=Math.floor(Number.MAX_SAFE_INTEGER/10)+1;
 function attendancePetCatalog(branch){return ATTENDANCE_PET_FORMS.concat(ATTENDANCE_PET_BRANCHES[branch]?.forms||[]);}
 // Approximate adult body length (or wingspan for flying birds), in meters.
 // Fictional forms use game estimates. Compress the range for small screens.
@@ -510,14 +509,14 @@ function attendancePetView(raw, now = Date.now()) {
     const xp=Math.max(0,checkins+feedingXp+battleXp);
     const earnedLevel=1+Math.floor(xp/10);
     const branch=!egg&&earnedLevel>=9&&Object.hasOwn(ATTENDANCE_PET_BRANCHES,pet.branch)?pet.branch:null;
-    const level = egg ? 0 : branch?earnedLevel:Math.min(earnedLevel,9);
+    const level = egg ? 0 : Math.min(earnedLevel,branch?ATTENDANCE_PET_MAX_LEVEL:9);
     const catalog=attendancePetCatalog(branch),form=catalog[Math.min(catalog.length-1,Math.max(0,level-1))];
     const branchUnlocked=!egg&&earnedLevel>=9,maxed=!egg&&!!branch&&level>=ATTENDANCE_PET_MAX_LEVEL;
     const name=egg?'Trứng đại dương':form.name,nickname=normalizePetNickname(pet.nickname);
     const lastFedAt=Number(pet.lastFedAt)||(/^[\d]{4}-[\d]{2}-[\d]{2}$/.test(pet.fedOn||'')?Date.parse(pet.fedOn+'T00:00:00+07:00'):0);
     const nextFeedAt=lastFedAt?lastFedAt+7200000:pet.hatchAt;
     return {pet,dead,egg,level,diesAt,checkins,xp,feedingXp,battleXp,nextFeedAt,hungry:!dead&&!egg&&now>=nextFeedAt,untilHungry:Math.max(0,nextFeedAt-now),branch,branchUnlocked,maxed,branchLevel:Math.min(ATTENDANCE_PET_MAX_LEVEL-9,Math.max(0,level-9)),needsBranch:branchUnlocked&&!branch,today:attendancePetDay(now),name,nickname,displayName:nickname||name,form,
-        weightGrams:attendancePetWeight(pet),checkedToday:pet.lastCheckinDay===attendancePetDay(now),fedToday:pet.fedOn===attendancePetDay(now),untilHatch:Math.max(0,pet.hatchAt-now),nextEvolutionIn:10-xp%10};
+        weightGrams:attendancePetWeight(pet),checkedToday:pet.lastCheckinDay===attendancePetDay(now),fedToday:pet.fedOn===attendancePetDay(now),untilHatch:Math.max(0,pet.hatchAt-now),nextEvolutionIn:maxed?0:10-xp%10};
 }
 
 function transitionAttendancePet(raw, action, now = Date.now(), { ignoreFeedingCooldown = false } = {}) {
@@ -586,7 +585,7 @@ function adjustAdminPet(raw, action, level, now = Date.now()) {
         pet.weightGrams=Math.max(0,pet.weightGrams+delta);
     } else if (action === 'evolve' || action === 'level') {
         const next = action === 'evolve' ? Math.max(1,view.level+1) : Number(level);
-        if (!Number.isSafeInteger(next) || next<1 || next>ATTENDANCE_PET_MAX_SAFE_LEVEL) throw new Error('Invalid pet level');
+        if (!Number.isSafeInteger(next) || next<1 || next>ATTENDANCE_PET_MAX_LEVEL) throw new Error('Cấp thú cưng phải từ 1 đến 30.');
         if(next>9&&!view.branch)throw new Error('Choose pet branch first');
         pet.checkins = (next-1)*10; pet.feedingXp=0; delete pet.battleXp; pet.hatchAt = Math.min(pet.hatchAt,now);
         if(next<9)pet.branch=null;
@@ -670,7 +669,7 @@ function buildPetComparison(profiles,now=Date.now(),branch='all',mode='level'){
             }
             rows.push({uid:profile.uid,ownerName:profile.displayName||String(profile.email||'').split('@')[0]||profile.uid,
                 petId:pet.id,petName:view.displayName,species:view.name,level:view.level,branchKey:key,branchName:view.branch?ATTENDANCE_PET_BRANCHES[view.branch].name:'Chưa chọn nhánh',
-                xpToNextLevel:view.maxed?10-view.xp%10:Math.max(0,view.level*10-view.xp),maxed:view.maxed,
+                xpToNextLevel:view.maxed?0:Math.max(0,view.level*10-view.xp),maxed:view.maxed,
                 weightGrams:view.weightGrams,battlePower:petBattlePower(battleStats,view),lastActiveAt:activity,dead:view.dead,egg:view.egg,
                 battleHistory:Array.isArray(pet.battleHistory)?pet.battleHistory:[],
                 appearance:{form:view.form,level:view.level,branch:view.branch,egg:view.egg,dead:view.dead}});
@@ -747,7 +746,7 @@ function petGuardianAscension(level){return level>=ATTENDANCE_PET_MAX_LEVEL?1.5:
 function petUltimateTuning(element,level){
     const values=PET_ULTIMATE_TUNING[element];
     if(!values)return 1;
-    const cap=Math.min(30,Math.max(1,Number(level)||1));
+    const cap=Math.min(ATTENDANCE_PET_MAX_LEVEL-1,Math.max(1,Number(level)||1));
     const index=cap<=15?0:1,fraction=index===0?(cap-1)/14:(cap-15)/15;
     return (values[index]+(values[index+1]-values[index])*fraction)*petGuardianAscension(level);
 }
@@ -764,9 +763,25 @@ function petUltimateDetail(element,level){
         pixiu:()=>`Giải phóng ×${fmt(1.76*factor)} lượng tích trữ, tối đa ${fmt(25*bonus)}% HP bản thân.`,
         griffin:()=>`Giảm ${fmt(75*factor)}% Phòng thủ hoặc ít nhất ${fmt(18*factor)} điểm. Phòng thủ thấp nhất là −65.`,
         cerberus:()=>`Mỗi cú cắn gây ${fmt(112*factor)}% sát thương đòn thường.`,
-        centaur:()=>`Khiên bằng ${fmt(3.5*factor)}% HP tối đa. Khi vỡ, hồi ${fmt(.6*factor)}% HP tối đa.`,
+        centaur:()=>`Khiên bằng ${fmt(3.5*factor)}% HP tối đa. Khi còn khiên, giảm thêm ${fmt(8*bonus)}% sát thương nhận. Khi vỡ, hồi ${fmt(.6*factor)}% HP tối đa.`,
         qilin:()=>`Phản ${fmt(14*bonus+41*factor)}% sát thương thực nhận. Hồi ${fmt(bonus)}% HP tối đa khi nhận chí mạng.`
     })[element]?.()||'';
+}
+function petGuardianPassiveDetail(element,level){
+    const passive=petBattleSpirit(element)?.passive||'';
+    if(petGuardianAscension(level)===1)return passive;
+    return ({
+        wood:'+4,5% HP tối đa.',
+        fire:'Thiêu Đốt 0,225% HP tối đa mỗi lượt trong 2 lượt. Đòn trúng làm mới thời gian.',
+        water:'Giảm 9% sát thương nhận.',
+        metal:'Tăng 18 điểm phần trăm chí mạng.',
+        kitsune:'Có 12% né đòn. Mỗi lần bị trúng tăng 3,75 điểm phần trăm né, tối đa cộng thêm 45%.',
+        pixiu:'Tích trữ 37,5% sát thương gây ra, tối đa bằng 24% HP tối đa.',
+        griffin:'Tăng 22,5% sát thương gây ra.',
+        cerberus:'Đòn trúng giảm 52,5% hiệu quả hồi máu của đối thủ trong 3 lượt.',
+        centaur:'Giảm 6% sát thương nhận. Khi HP dưới 50%, giảm 9%.',
+        qilin:'Phản lại 21% sát thương thực nhận. Sát thương phản không chí mạng.'
+    })[element]||passive;
 }
 function petBattleMatchup(playerElement,opponentElement){
     const playerType=PET_BATTLE_ELEMENTS.get(playerElement),opponentType=PET_BATTLE_ELEMENTS.get(opponentElement);
@@ -797,8 +812,8 @@ function petBattlePower(stats){
     return base;
 }
 function petBattleBudget(level,legacy=false){
-    const validLevel=Math.max(1,Math.floor(Number(level)||1)),evolutionLevel=Math.min(validLevel,ATTENDANCE_PET_MAX_LEVEL);
-    return Math.min(Number.MAX_SAFE_INTEGER,100+evolutionLevel-1+(legacy?0:Math.max(0,evolutionLevel-9))+Math.max(0,validLevel-ATTENDANCE_PET_MAX_LEVEL));
+    const evolutionLevel=Math.min(Math.max(1,Math.floor(Number(level)||1)),ATTENDANCE_PET_MAX_LEVEL);
+    return 100+evolutionLevel-1+(legacy?0:Math.max(0,evolutionLevel-9));
 }
 function petBattleStats(stats,level,legacy=false,budgetOverride=0){
     const keys=Object.hasOwn(stats||{},'magic')?['attack','magic','defense','magicReduction','physicalReduction','dodge','luck','health']:['attack','defense','health'];
@@ -10697,12 +10712,12 @@ function renderPetAdminSummary(changedAction=null) {
     document.getElementById('petAdminCurrentLevel').textContent=`Cấp ${view.level}`;
     document.querySelectorAll('[data-pet-admin-level]').forEach(button=>{
         const direction=Number(button.dataset.petAdminLevel);
-        button.disabled=direction<0?view.level<=1:view.level>=ATTENDANCE_PET_MAX_SAFE_LEVEL;
+        button.disabled=direction<0?view.level<=1:view.level>=ATTENDANCE_PET_MAX_LEVEL;
         button.title=button.disabled?(direction<0?'Thú cưng đã ở cấp thấp nhất':'Đã đạt giới hạn cấp chính xác của hệ thống số'):'';
     });
     if(!preserveDrafts||changedAction.startsWith('branch:'))document.getElementById('petAdminBranch').value=view.branch||'fish';
     const levelInput=document.getElementById('petAdminLevel');
-    levelInput.max=String(ATTENDANCE_PET_MAX_SAFE_LEVEL);
+    levelInput.max=String(ATTENDANCE_PET_MAX_LEVEL);
     if(!preserveDrafts||['level','evolve','egg','revive','hatch'].includes(changedAction))levelInput.value=Math.max(1,view.level);
     el.textContent=`${view.name} · Cấp ${view.level} · ${petWeightLabel(view.weightGrams)} · ${view.checkins} ngày điểm danh · ${view.dead?'Đã chết':view.egg?'Đang ấp trứng':'Đang sống'}`;
 }
@@ -10837,7 +10852,7 @@ function initPetAdminPanel() {
             const petId=document.getElementById('petAdminPet').value;
             if(!item||!petId)return;
             const current=attendancePetView(attendancePetSelected(item.pet,petId)).level;
-            const target=Math.max(1,Math.min(ATTENDANCE_PET_MAX_SAFE_LEVEL,current+Number(button.dataset.petAdminLevel)));
+            const target=Math.max(1,Math.min(ATTENDANCE_PET_MAX_LEVEL,current+Number(button.dataset.petAdminLevel)));
             if(target===current){renderPetAdminSummary();return;}
             document.getElementById('petAdminLevel').value=String(target);
             await applyPetAdminAction('level',event.currentTarget);
@@ -11015,7 +11030,7 @@ function renderPetComparison(force=false){
         const xp=document.createElement('small');
         xp.className='pet-compare-xp';
         xp.textContent=row.egg?'Đợi trứng nở':row.maxed
-            ?`${10-row.xpToNextLevel}/10 EXP · Còn ${row.xpToNextLevel} EXP · +1 điểm/cấp`
+            ?'Đã đạt cấp tối đa'
             :`${10-row.xpToNextLevel}/10 EXP · ${row.xpToNextLevel?`Còn ${row.xpToNextLevel} EXP`:'Chọn nhánh để lên cấp'}`;
         level.appendChild(xp);
         const power=cell('');power.className='pet-compare-power';
@@ -11276,17 +11291,11 @@ function playPetSkillSound(view,skill){
     });
 }
 
-function attendancePetPreviewSkill(view){
-    let guardian='';
-    try{guardian=localStorage.getItem(`workpic-battle-element:${currentUser?.uid}`)||'';}catch{}
-    return {skill:petBattleSkill(view,guardian,true),color:PET_BATTLE_ELEMENTS.get(guardian)?.color||view.form.color};
-}
-
 function previewAttendancePetSkill(){
     if(!attendancePetReady)return;
     const view=selectedAttendancePetView();
     if(view.dead||view.egg){attendancePetMessage(view.egg?'Thú cưng cần nở trước khi dùng chiêu.':'Hãy hồi sinh thú cưng trước khi dùng chiêu.');return;}
-    const preview=document.getElementById('attendancePetPreview'),{skill,color}=attendancePetPreviewSkill(view);
+    const preview=document.getElementById('attendancePetPreview'),skill=petBattleSkill(view),color=view.form.color;
     preview.querySelector('.pet-preview-skill')?.remove();
     playPetSkillSound(view,skill);
     AttendancePet3D.castSkill(skill,color);
@@ -11309,7 +11318,7 @@ function renderPetOwnSkill(view){
     if(!card)return;
     card.hidden=view.egg||view.dead;
     if(card.hidden)return;
-    const {skill,color}=attendancePetPreviewSkill(view);
+    const skill=petBattleSkill(view),color=view.form.color;
     const illustrations={
         claw:['M8 49Q32 12 49 8M22 57Q44 24 62 15M37 60Q54 35 68 28','Lao tới và tung vuốt, tạo ba vệt chém.'],
         wind:['M4 25Q40 7 67 24M8 36Q39 19 61 32M17 48Q35 36 51 42','Bổ nhào từ trên cao, tạo luồng gió quét.'],
@@ -11374,8 +11383,8 @@ function renderAttendancePet() {
     eggTimer.hidden = !view.egg || view.dead || !attendancePetReady;
     eggTimer.textContent = `Nở sau ${duration(view.untilHatch)}`;
     eggTimer.title = `Dự kiến nở lúc ${hatchTime}`;
-    document.getElementById('attendancePetProgress').style.width = `${view.xp%10*10}%`;
-    const levelProgress=view.maxed?`Đã đạt hình thái cuối; còn ${view.nextEvolutionIn} XP lên cấp, mỗi cấp cộng 1 điểm chỉ số.`:view.needsBranch?`Đã mở ${Object.keys(ATTENDANCE_PET_BRANCHES).length} nhánh tiến hóa! Chọn nhánh bên dưới để tiếp tục.`:`Còn ${view.nextEvolutionIn} XP để tiến hóa.`;
+    document.getElementById('attendancePetProgress').style.width = `${view.maxed?100:view.xp%10*10}%`;
+    const levelProgress=view.maxed?'Đã đạt cấp tối đa 30.':view.needsBranch?`Đã mở ${Object.keys(ATTENDANCE_PET_BRANCHES).length} nhánh tiến hóa! Chọn nhánh bên dưới để tiếp tục.`:`Còn ${view.nextEvolutionIn} XP để tiến hóa.`;
     document.getElementById('attendancePetProgressText').textContent = `${view.checkins} lần điểm danh + ${view.feedingXp} XP cho ăn${view.battleXp?` ${view.battleXp>0?'+':'−'} ${Math.abs(view.battleXp)} EXP thi đấu`:''} · ${levelProgress}`;
     renderAttendancePetBranches(view);
     const checkin = document.getElementById('attendancePetCheckin');
@@ -11445,7 +11454,7 @@ function renderAttendancePetBranches(view){
             </details>`;
         }).join('');
         road.innerHTML=`<ol class="pet-road-shared" aria-label="Các cấp tiến hóa chung">${sharedNodes}</ol>
-            <div class="pet-road-fork"><strong>Cá đuối cấp ${shared.length} mở ${Object.keys(ATTENDANCE_PET_BRANCHES).length} nhánh</strong><small>Từ cấp 10 đến 29, mỗi cấp mở một thú cưng khác. Cấp 30 tiến hóa thành thần thú; mỗi cấp sau đó cộng thêm 1 điểm chỉ số.</small></div>
+            <div class="pet-road-fork"><strong>Cá đuối cấp ${shared.length} mở ${Object.keys(ATTENDANCE_PET_BRANCHES).length} nhánh</strong><small>Từ cấp 10 đến 29, mỗi cấp mở một thú cưng khác. Cấp 30 tiến hóa thành thần thú và là cấp tối đa.</small></div>
             <div class="pet-road-branches">${branches}</div>`;
     }
 }
@@ -12028,10 +12037,10 @@ const PetBattleGame=(()=>{
         info.dataset.spirit=element||'';
         el('petBattleSpiritName').textContent=spirit?.name||'Chọn hộ mệnh để xem kỹ năng';
         const guardianLevel=attendancePetView(attendancePetSelected(attendancePetData,el('petBattlePet').value)).level;
-        const ascended=petGuardianAscension(guardianLevel)>1;
-        el('petBattleSpiritPassive').textContent=spirit?spirit.passive+(ascended?' Các trị số nội tại được nhân ×1,5 ở cấp này.':''):'Chọn một thần thú bên trên.';
+        el('petBattleSpiritPassive').textContent=spirit?petGuardianPassiveDetail(element,guardianLevel):'Chọn một thần thú bên trên.';
         el('petBattleSpiritMove').textContent=spirit?.move||'Tuyệt chiêu';
-        el('petBattleSpiritUltimate').textContent=spirit?spirit.ultimate+' '+petUltimateDetail(element,guardianLevel):'Kỹ năng đặc biệt kích hoạt ở đòn đánh thứ 4.';
+        const summary=element==='centaur'?'Tạo khiên trong hai lượt.':element==='qilin'?'Tăng phản sát thương trong hai lượt đối thủ tấn công.':spirit?.ultimate;
+        el('petBattleSpiritUltimate').textContent=spirit?summary+' '+petUltimateDetail(element,guardianLevel):'Kỹ năng đặc biệt kích hoạt ở đòn đánh thứ 4.';
         el('petBattleSpiritIcon').firstElementChild.className=`bi ${spirit?.icon||'bi-stars'}`;
         info.classList.toggle('has-spirit',!!spirit);
         const currentMatch=match(),humanMatch=!!currentMatch&&!currentMatch.bot;
