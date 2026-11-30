@@ -1558,6 +1558,8 @@ test('cloud pets migrate once and the server settles both profiles once without 
  assert.equal(winnerHistory.opponentPower,petBattlePower(petBattleEffectiveStats(match.players[1],match.players[0])));
  assert.equal(winnerHistory.element,'water');
  assert.equal(winnerHistory.opponentElement,'water');
+ assert.deepEqual(winnerHistory.petPortrait,{level:match.players[0].appearance.level,branch:match.players[0].appearance.branch});
+ assert.deepEqual(winnerHistory.opponentPortrait,{level:match.players[1].appearance.level,branch:match.players[1].appearance.branch});
  assert.equal(loser.attendancePet.battleHistory[0].xpDelta,-1);
  assert.equal(loser.attendancePet.battleHistory[0].weightDelta,-200);
  assert.deepEqual(winner.petBattleLocks,{});
@@ -2381,7 +2383,7 @@ try {
     const cloudHistory=cloudRow.battleHistory,cloudCalls=[];
     petCloudRequest=async(kind,data)=>{
         cloudCalls.push([kind,data]);
-        if(kind==='history')return {entries:cloudHistory.map(entry=>({...entry,petName:'Diver',power:620,element:'water',opponentPetName:'Ember',opponentPower:580,opponentElement:'fire'}))};
+        if(kind==='history')return {entries:cloudHistory.map(entry=>({...entry,petName:'Diver',power:620,element:'water',petPortrait:{level:30,branch:'fish'},opponentPetName:'Ember',opponentPower:580,opponentElement:'fire',opponentPortrait:{level:29,branch:'bird'}}))};
         const {battleHistory,...row}=cloudRow;
         return data.offset?{rows:[{...row,petId:'second-pet',rank:2}],nextOffset:null}:{rows:[row],nextOffset:20};
     };
@@ -2398,6 +2400,7 @@ try {
     document.querySelector('#petCompareRows .pet-compare-history-button').click();await Promise.resolve();
     const fighters=[...document.querySelectorAll('#petBattleHistoryList .pet-history-fighter')].map(card=>card.textContent);
     check(cloudCalls[2][0]==='history'&&['Diver','620','Huyền Vũ'].every(text=>fighters[0]?.includes(text))&&['Rival','Ember','580','Chu Tước'].every(text=>fighters[1]?.includes(text)),'cloud history shows both pets, their power and their guardians');
+    check([...document.querySelectorAll('#petBattleHistoryList .pet-history-fighter')].every(card=>card.querySelector('.pet-road-portrait')&&card.querySelector('.pet-history-guardian-icon')&&card.querySelector('.pet-power-badge')),'history shows a portrait, guardian icon and power badge for both sides');
     document.getElementById('petBattleHistoryClose').click();
     document.querySelector('#petCompareRows .pet-compare-history-button').click();await Promise.resolve();
     check(cloudCalls.length===3,'reopening recent history uses the cache');

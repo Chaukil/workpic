@@ -1095,8 +1095,11 @@ function makePetBattleBot(level,difficulty='easy',variant=0){
 }
 function petBattleHistoryFighters(player,opponent){
     const power=(fighter,rival)=>fighter?.stats?petBattlePower(petBattleEffectiveStats(fighter,rival)):null;
+    const portrait=fighter=>Number.isInteger(fighter?.appearance?.level)
+        ?{level:fighter.appearance.level,branch:fighter.appearance.branch||null}:null;
     return {petName:player?.petName||'',power:power(player,opponent),element:player?.element||'',
-        opponentPetName:opponent?.petName||'',opponentPower:power(opponent,player),opponentElement:opponent?.element||''};
+        petPortrait:portrait(player),opponentPetName:opponent?.petName||'',opponentPower:power(opponent,player),
+        opponentElement:opponent?.element||'',opponentPortrait:portrait(opponent)};
 }
 function petBattleCompletePet(root,petId,match,uid,xpDelta,weightDelta,now){
     const endedAt=petBattleTime(match.startedAt)+(match.introMs===5000?5000:2000)+match.turns.length*PET_BATTLE_STEP_MS;
@@ -11200,9 +11203,7 @@ function renderPetComparison(force=false){
     if(!force&&cached&&cached.filter===filter&&cached.mode===mode&&cached.page===page)return;
     petComparisonCache={directory:usersDirectorySnapshot,pet:attendancePetData,filter,mode,minute,page};
     let rows=page?.rows||[];
-    document.getElementById('petCompareDescription').textContent=mode==='power'
-        ?'Xếp theo lực chiến từ cao đến thấp. Công thức: 6×(công vật lý + phép) + 2×(thủ + kháng vật lý + kháng phép) + 4×(né + chí mạng) + 2×máu; tiến hóa nhánh +1.000, cấp 30 +2.000. Công thức ưu tiên sát thương để lực chiến phản ánh hiệu quả chiến đấu; kết quả vẫn có yếu tố chỉ số khắc chế và ngẫu nhiên. Dùng chỉ số đã chọn gần nhất; thú chưa từng đấu dùng chỉ số phân bổ đều. Chỉ hiện thành viên đã điểm danh hoặc cho ăn trong 7 ngày gần nhất. Thú đã chết hiện cuối và không có hạng.'
-        :'Xếp theo cấp từ cao đến thấp. Cùng cấp thì thú cưng nặng hơn xếp trước. Chỉ hiện thành viên đã điểm danh hoặc cho ăn trong 7 ngày gần nhất. Thú đã chết hiện cuối và không có hạng.';
+    document.getElementById('petCompareDescription').hidden=mode!=='power';
     const body=document.getElementById('petCompareRows');
     body.replaceChildren(...rows.map(row=>{
         const tr=document.createElement('tr');if(row.uid===currentUser.uid)tr.classList.add('is-me');if(row.dead)tr.classList.add('is-dead');
@@ -11217,7 +11218,7 @@ function renderPetComparison(force=false){
         const pet=cell(''),identity=document.createElement('div'),frame=document.createElement('div');
         const picture=document.createElement('button'),image=document.createElement('img'),name=document.createElement('span');
         frame.className='pet-compare-frame';
-        if(row.rank>=1&&row.rank<=3)frame.dataset.rank=row.rank;
+        if(row.rank>=1&&row.rank<=5)frame.dataset.rank=row.rank;
         const labels=document.createElement('div'),owner=document.createElement('strong');
         owner.className='pet-compare-owner';owner.textContent=row.ownerName;
         if(row.uid===currentUser.uid){const badge=document.createElement('small');badge.className='pet-compare-me';badge.textContent='Bạn';owner.appendChild(badge);}
@@ -11287,20 +11288,45 @@ async function openPetBattleHistory(row){
     if(token!==petHistoryRequest||!dialog.open)return;
     const results={win:'Thắng',loss:'Thua',draw:'Hòa'};
     const signed=(delta,format)=>`${delta>0?'+':delta<0?'−':''}${format(Math.abs(delta))}`;
-    const fighterCard=(owner,pet,power,element)=>{
+    const knownRows=[row,...Array.from(petRankingByBranch.values(),page=>page.rows||[]).flat()];
+    const portraitFor=(saved,owner,pet)=>{
+        if(Number.isInteger(saved?.level)&&saved.level>=1&&saved.level<=ATTENDANCE_PET_MAX_LEVEL&&
+            (saved.level<=ATTENDANCE_PET_FORMS.length||Object.hasOwn(ATTENDANCE_PET_BRANCHES,saved.branch)))return saved;
+        const matches=knownRows.filter(candidate=>candidate.ownerName===owner&&candidate.petName===pet);
+        return new Set(matches.map(candidate=>JSON.stringify([candidate.uid,candidate.petId]))).size===1?matches[0].appearance:null;
+    };
+    const fighterCard=(owner,pet,power,element,savedPortrait)=>{
         const card=document.createElement('div'),member=document.createElement('small'),name=document.createElement('strong');
-        const fields=document.createElement('dl');
+        const identity=document.createElement('div'),portrait=document.createElement('div'),fields=document.createElement('dl');
         const guardian=petBattleSpirit(element)?.name;
+        const guardianIcon=PET_BATTLE_ELEMENTS.get(element)?.icon;
+        const appearance=portraitFor(savedPortrait,owner,pet);
         card.className='pet-history-fighter';
-        member.textContent=owner;name.textContent=pet||'Chưa có tên thú cưng';
-        for(const [label,value] of [
-            ['Lực chiến',Number.isFinite(power)?petPowerLabel(power):'Chưa lưu'],
-            ['Hộ mệnh',guardian||'Chưa lưu']
-        ]){
-            const term=document.createElement('dt'),description=document.createElement('dd');
-            term.textContent=label;description.textContent=value;fields.append(term,description);
+        identity.className='pet-history-identity';
+        portrait.className='pet-history-portrait';
+        if(appearance){
+            portrait.innerHTML=attendancePetRoadArt(appearance.level,appearance.branch);
+            portrait.title=savedPortrait===appearance?'Mô hình thú cưng lúc thi đấu':'Mô hình hiện tại của thú cưng';
+            portrait.setAttribute('role','img');
+            portrait.setAttribute('aria-label',portrait.title);
+        }else{
+            const icon=document.createElement('i');icon.className='bi bi-image';icon.setAttribute('aria-hidden','true');
+            portrait.title='Chưa lưu ảnh thú cưng';portrait.setAttribute('role','img');portrait.setAttribute('aria-label',portrait.title);portrait.appendChild(icon);
         }
-        card.append(member,name,fields);
+        member.textContent=owner;name.textContent=pet||'Chưa có tên thú cưng';
+        const powerLabel=document.createElement('dt'),powerValue=document.createElement('dd');
+        const guardianLabel=document.createElement('dt'),guardianValue=document.createElement('dd');
+        powerLabel.textContent='Lực chiến';guardianLabel.textContent='Hộ mệnh';
+        if(Number.isFinite(power)){
+            const badge=document.createElement('span');badge.className='pet-power-badge';badge.textContent=petPowerLabel(power);powerValue.appendChild(badge);
+        }else powerValue.textContent='Chưa lưu';
+        if(guardianIcon){
+            const icon=document.createElement('span');icon.className='pet-history-guardian-icon';icon.textContent=guardianIcon;icon.setAttribute('aria-hidden','true');guardianValue.appendChild(icon);
+        }
+        guardianValue.append(guardian||'Chưa lưu');
+        fields.append(powerLabel,powerValue,guardianLabel,guardianValue);
+        identity.append(member,name);
+        card.append(portrait,identity,fields);
         return card;
     };
     list.replaceChildren(...entries.filter(entry=>entry&&Object.hasOwn(results,entry.result)).map(entry=>{
@@ -11313,8 +11339,8 @@ async function openPetBattleHistory(row){
         details.textContent=`${signed(Number(entry.xpDelta)||0,value=>`${value} EXP`)} · ${signed(Number(entry.weightDelta)||0,petWeightLabel)}`;
         header.append(badge,date,details);
         fighters.append(
-            fighterCard(row.ownerName,entry.petName||row.petName,entry.power,entry.element),
-            fighterCard(entry.opponentName||'Đối thủ',entry.opponentPetName,entry.opponentPower,entry.opponentElement)
+            fighterCard(row.ownerName,entry.petName||row.petName,entry.power,entry.element,entry.petPortrait),
+            fighterCard(entry.opponentName||'Đối thủ',entry.opponentPetName,entry.opponentPower,entry.opponentElement,entry.opponentPortrait)
         );
         item.dataset.result=entry.result;
         item.append(header,fighters);

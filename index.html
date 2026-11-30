@@ -21,7 +21,7 @@
         rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
-    <link rel="stylesheet" href="styles.css?v=20261130-bot-recovery">
+    <link rel="stylesheet" href="styles.css?v=20261130-history-portraits">
     <link rel="icon"
         href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><text y='14' font-size='14'>📅</text></svg>">
 </head>
@@ -2416,7 +2416,7 @@ Thứ 6 hàng tuần gửi báo cáo cho sếp."></textarea>
     </dialog>
     <dialog id="petCompareDialog" class="pet-compare-dialog" aria-labelledby="petCompareTitle">
         <header><div><small>ĐẤU TRƯỜNG THÚ CƯNG</small><h5 id="petCompareTitle">Xếp hạng</h5></div><button type="button" id="petCompareClose" aria-label="Đóng">✕</button></header>
-        <p id="petCompareDescription" class="pet-compare-description">Chọn xếp hạng theo cấp hoặc lực chiến. Lực chiến tính theo chỉ số chiến đấu đã chọn gần nhất; thú chưa từng đấu dùng chỉ số phân bổ đều. Chỉ hiện thành viên đã điểm danh hoặc cho ăn trong 7 ngày gần nhất. Thú đã chết hiện cuối và không có hạng.</p>
+        <p id="petCompareDescription" class="pet-compare-description" hidden>Xếp theo lực chiến từ cao đến thấp. Công thức: 6×(công vật lý + phép) + 2×(thủ + kháng vật lý + kháng phép) + 4×(né + chí mạng) + 2×máu; tiến hóa nhánh +1.000, cấp 30 +2.000. Công thức ưu tiên sát thương để lực chiến phản ánh hiệu quả chiến đấu; kết quả vẫn có yếu tố chỉ số khắc chế và ngẫu nhiên. Dùng chỉ số đã chọn gần nhất; thú chưa từng đấu dùng chỉ số phân bổ đều. Chỉ hiện thành viên đã điểm danh hoặc cho ăn trong 7 ngày gần nhất. Thú đã chết hiện cuối và không có hạng.</p>
         <div class="pet-compare-toolbar"><p id="petCompareSummary" role="status"></p><label for="petCompareMode">Xếp hạng theo <select id="petCompareMode"><option value="level">Cấp</option><option value="power">Lực chiến</option></select></label><label for="petCompareBranch">Nhánh <select id="petCompareBranch"><option value="all">Tất cả</option><option value="base">Chưa chọn nhánh</option></select></label></div>
         <div class="pet-compare-scroll"><table class="pet-compare-table"><thead><tr><th>Hạng</th><th>Thành viên / Thú cưng</th><th>Cấp / Nhánh / EXP</th><th>Lực chiến</th><th>Cân nặng</th><th>Lịch sử thách đấu</th><th>Trạng thái</th></tr></thead><tbody id="petCompareRows"></tbody></table></div>
         <p id="petCompareEmpty" class="pet-compare-empty" hidden>Chưa có thú cưng hoạt động trong khoảng thời gian này.</p>
@@ -2554,7 +2554,7 @@ Thứ 6 hàng tuần gửi báo cáo cho sếp."></textarea>
     <div class="noel-room-decor" aria-hidden="true"><svg class="noel-ribbon-tree" viewBox="0 0 120 184"><use href="#noel-ribbon-tree"/></svg><svg class="noel-golden-deer" viewBox="0 0 150 156"><use href="#noel-golden-deer"/></svg></div>
     <div class="noel-fairy-lights noel-global-lights" aria-hidden="true"><svg viewBox="0 0 280 98" focusable="false"><use href="#noel-wire-strand"/></svg><svg viewBox="0 0 280 98" focusable="false"><use href="#noel-wire-strand"/></svg><svg viewBox="0 0 280 98" focusable="false"><use href="#noel-wire-strand"/></svg><svg viewBox="0 0 280 98" focusable="false"><use href="#noel-wire-strand"/></svg><svg viewBox="0 0 280 98" focusable="false"><use href="#noel-wire-strand"/></svg><svg viewBox="0 0 280 98" focusable="false"><use href="#noel-wire-strand"/></svg><svg viewBox="0 0 280 98" focusable="false"><use href="#noel-wire-strand"/></svg><svg viewBox="0 0 280 98" focusable="false"><use href="#noel-wire-strand"/></svg></div>
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
-    <script type="module" src="app.js?v=20261130-bot-recovery"></script>
+    <script type="module" src="app.js?v=20261130-history-portraits"></script>
 </body>
 
 </html>

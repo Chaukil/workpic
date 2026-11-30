@@ -15811,11 +15811,16 @@ body.modal-open .attendance-pet-swimmer,body:has(dialog[open]) .attendance-pet-s
 .pet-battle-history-list li[data-result=loss] .pet-history-result { color:var(--danger); }
 .pet-battle-history-list li small { color:var(--muted); font-size:.72rem; font-variant-numeric:tabular-nums; }
 .pet-history-fighters { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
-.pet-history-fighter { display:grid; align-content:start; gap:3px; padding:10px; border:1px solid var(--border); border-radius:8px; background:var(--surface); }
-.pet-history-fighter dl { display:grid; grid-template-columns:auto minmax(0,1fr); gap:3px 10px; margin:5px 0 0; font-size:.72rem; }
+.pet-history-fighter { display:grid; grid-template-columns:65px minmax(0,1fr); align-items:center; align-content:start; gap:7px 9px; padding:10px; border:1px solid var(--border); border-radius:8px; background:var(--surface); }
+.pet-history-identity { display:grid; gap:3px; }
+.pet-history-portrait { display:grid; place-items:center; aspect-ratio:144/102; border:1px solid var(--border); border-radius:7px; background:var(--surface-muted); color:var(--muted); }
+.pet-history-portrait .pet-road-portrait { width:100%; }
+.pet-history-fighter dl { grid-column:1/-1; display:grid; grid-template-columns:auto minmax(0,1fr); align-items:center; gap:4px 10px; margin:0; font-size:.72rem; }
 .pet-history-fighter dt { color:var(--muted); font-weight:400; }
 .pet-history-fighter dd { margin:0; font-weight:600; font-variant-numeric:tabular-nums; }
-@media(max-width:440px) { .pet-history-fighter dl { grid-template-columns:minmax(0,1fr); gap:2px; } .pet-history-fighter dd + dt { margin-top:3px; } }
+.pet-history-fighter .pet-power-badge { padding:2px 7px; }
+.pet-history-guardian-icon { display:inline-block; margin-inline-end:4px; }
+@media(max-width:440px) { .pet-history-fighter { grid-template-columns:1fr; } .pet-history-portrait { width:56px; } .pet-history-fighter dl { grid-template-columns:minmax(0,1fr); gap:2px; } .pet-history-fighter dd + dt { margin-top:3px; } }
 .pet-compare-xp { display:block; margin-top:3px; color:var(--muted); font-size:.68rem; font-variant-numeric:tabular-nums; }
 .pet-compare-species { display:block; color:var(--muted); font-size:.64rem; }
 .pet-compare-me { display:inline-block; margin-left:7px; padding:1px 5px; border-radius:5px; background:var(--primary-soft); color:var(--primary); font-size:.6rem; }
@@ -15839,12 +15844,15 @@ body.modal-open .attendance-pet-swimmer,body:has(dialog[open]) .attendance-pet-s
 .pet-compare-identity { display:flex; align-items:center; gap:10px; min-width:165px; }
 .pet-compare-frame { position:relative; isolation:isolate; display:grid; place-items:center; flex:0 0 100px; }
 .pet-compare-picture { position:relative; display:flex; align-items:center; justify-content:center; width:70px; height:52px; padding:0; overflow:hidden; border:1px solid var(--border); border-radius:10px; color:var(--text); background:radial-gradient(ellipse,#72b7d51a,var(--surface-muted)); cursor:pointer; }
-.pet-compare-frame[data-rank] { height:72px; }
-.pet-compare-frame[data-rank]::before,
-.pet-compare-frame[data-rank]::after { content:''; position:absolute; pointer-events:none; }
-.pet-compare-frame[data-rank]::before { inset:var(--frame-inset); background:var(--frame-metal); clip-path:polygon(var(--frame-outline)); }
-.pet-compare-frame[data-rank]::after { bottom:3px; width:var(--jewel-size); aspect-ratio:1; background:linear-gradient(135deg,#fff9,transparent 48%),var(--frame-jewel); border:1px solid var(--frame-edge); box-shadow:0 0 6px var(--frame-jewel); transform:rotate(45deg); }
-.pet-compare-frame[data-rank] .pet-compare-picture { border-color:var(--frame-edge); background:radial-gradient(ellipse,var(--frame-glow),var(--surface-muted) 75%); box-shadow:inset 0 0 0 1px #0004; }
+.pet-compare-frame:is([data-rank="1"],[data-rank="2"],[data-rank="3"]) { height:72px; }
+.pet-compare-frame:is([data-rank="1"],[data-rank="2"],[data-rank="3"])::before,
+.pet-compare-frame:is([data-rank="1"],[data-rank="2"],[data-rank="3"])::after { content:''; position:absolute; pointer-events:none; }
+.pet-compare-frame::before { inset:var(--frame-inset); background:var(--frame-metal); clip-path:polygon(var(--frame-outline)); }
+.pet-compare-frame::after { bottom:3px; width:var(--jewel-size); aspect-ratio:1; background:linear-gradient(135deg,#fff9,transparent 48%),var(--frame-jewel); border:1px solid var(--frame-edge); box-shadow:0 0 6px var(--frame-jewel); transform:rotate(45deg); }
+.pet-compare-frame:is([data-rank="1"],[data-rank="2"],[data-rank="3"]) .pet-compare-picture { border-color:var(--frame-edge); background:radial-gradient(ellipse,var(--frame-glow),var(--surface-muted) 75%); box-shadow:inset 0 0 0 1px #0004; }
+.pet-compare-frame[data-rank="4"] { --rank-trim:#62aab1; }
+.pet-compare-frame[data-rank="5"] { --rank-trim:#8f82bc; }
+.pet-compare-frame:is([data-rank="4"],[data-rank="5"]) .pet-compare-picture { box-shadow:0 0 0 2px var(--surface),0 0 0 3px var(--rank-trim); }
 .pet-compare-frame[data-rank="3"] {
     --frame-inset:5px 9px; --frame-edge:#e5a977; --frame-jewel:#cf854e; --frame-glow:#a45b3038; --jewel-size:7px;
     --frame-metal:conic-gradient(from 45deg,#7c422c,#f1b883,#8a452c,#643128,#e4a06b,#945136,#7c422c);
@@ -15871,6 +15879,13 @@ body.modal-open .attendance-pet-swimmer,body:has(dialog[open]) .attendance-pet-s
 .pet-compare-owner,.pet-compare-name { display:block; overflow-wrap:anywhere; }
 .pet-compare-owner { font-size:.78rem; }
 .pet-compare-name { font-size:.70rem; }
+.pet-compare-identity:has(> [data-rank="1"]) { --pet-rank-name:#dfaf55; }
+.pet-compare-identity:has(> [data-rank="2"]) { --pet-rank-name:#68bbec; }
+.pet-compare-identity:has(> [data-rank="3"]) { --pet-rank-name:#dc9e70; }
+.pet-compare-identity:has(> [data-rank="4"]) { --pet-rank-name:#62aab1; }
+.pet-compare-identity:has(> [data-rank="5"]) { --pet-rank-name:#a595df; }
+.pet-compare-identity:has(> [data-rank]) .pet-compare-owner { color:color-mix(in srgb,var(--pet-rank-name) 58%,var(--text)); }
+.pet-compare-identity:has(> [data-rank]) .pet-compare-name { color:color-mix(in srgb,var(--pet-rank-name) 35%,var(--text)); }
 
 .pet-hunger-bubble { left:var(--pet-hunger-center,50%); width:190px; min-width:0; max-width:calc(100vw - 16px); opacity:1; border-color:#c9923e88; background:var(--surface); color:#b47d23; text-align:center; font-weight:600; box-shadow:0 4px 15px #02061725; }
 .pet-hunger-bubble[hidden] { display:none!important; }
