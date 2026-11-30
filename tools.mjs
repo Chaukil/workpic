@@ -1298,6 +1298,7 @@ test('two-client battle escrow, hidden RPS, automatic fight, payout and refunds 
  for(const uid of ['a','b'])profiles.set(uid,{uid,displayName:uid,attendancePet:{...newAttendancePet(clock-7200000),weightGrams:1000,feedingXp:uid==='b'?1:0,lastCheckinAt:clock,lastCheckinDay:attendancePetDay(clock)}});
  class Clock extends Date{constructor(...args){super(...(args.length?args:[clock]));}static now(){return clock;}}
  const context={PET_CLOUD_ENABLED:false,Date:Clock,Math,Map,Set,Number,Object,Array,JSON,Promise,Infinity,crypto:globalThis.crypto,TextEncoder,PET_BATTLE_STEP_MS:1800,
+  PET_BATTLE_ELEMENTS:new Map([['wood',{}],['water',{}]]),
   db:{},currentUser:{uid:'a'},attendancePetRef:{collection:'users',id:'a'},authenticatedProfileSnapshot:null,attendancePetData:profiles.get('a').attendancePet,
   document:{getElementById:id=>{if(!nodes.has(id))nodes.set(id,{open:false,hidden:true,textContent:'',dataset:{},close(){this.open=false;}});return nodes.get(id);}},
   usersDirectorySnapshot:{docs:['a','b'].map(id=>({id,data:()=>structuredClone(profiles.get(id))}))},
@@ -1369,17 +1370,19 @@ test('two-client battle escrow, hidden RPS, automatic fight, payout and refunds 
  assert.equal(attendancePetView(profiles.get('a').attendancePet,clock).weightGrams,1200);assert.equal(attendancePetView(profiles.get('b').attendancePet,clock).weightGrams,800);
  const beforeBad=writes;use('a');await game.mutate('create',{...payload('a',statsA),stakeGrams:999999});assert.equal(writes,beforeBad,'failed reservation writes neither profile nor match');
  const roomReads=reads,roomWrites=writes;
- use('a');await game.mutate('create',{...payload('a',statsA),roomFlow:true});const room=game.inspect().active;
+ use('a');await game.mutate('create',{...payload('a',statsA),roomFlow:true,configureLater:true});const room=game.inspect().active;
  use('b',room);await game.mutate('accept',payload('b',statsB));
  assert.equal(battles.get(room).status,'ready');
  assert.equal(battles.get(room).players.length,2);
- use('a',room);await game.mutate('ready');
- assert.deepEqual(battles.get(room).ready,{a:true});
+ use('b',room);await game.mutate('ready');
+ assert.deepEqual(battles.get(room).ready,{b:true});
  assert.equal(battles.get(room).startedAt,null,'one ready player cannot start the match');
  const readyWrites=writes;await game.mutate('ready');assert.equal(writes,readyWrites);
- use('b',room);await game.mutate('ready');
+ use('a',room);await game.mutate('ready',{stats:statsA,element:'wood'});
  m=battles.get(room);
  assert.equal(m.status,'rps');assert.deepEqual(m.ready,{a:true,b:true});
+ assert.equal(m.players[0].element,'wood','host can save a guardian and become ready after the guest');
+ assert.equal(m.players[0].stats.attack,60);
  assert.equal(m.startedAt,null,'both ready players enter rock paper scissors before combat');
  const roomHashA=await petBattleCommitment(room,'a',0,'rock','room-a'),roomHashB=await petBattleCommitment(room,'b',0,'scissors','room-b');
  use('a',room);await game.mutate('commit',{hash:roomHashA,round:0});use('b',room);await game.mutate('commit',{hash:roomHashB,round:0});
@@ -1391,8 +1394,8 @@ test('two-client battle escrow, hidden RPS, automatic fight, payout and refunds 
  use('a',room);await game.mutate('claim');
  use('b',room);await game.mutate('claim');
  assert.deepEqual(battles.get(room).claims,{a:true,b:true});
- assert.equal(reads-roomReads,14,'a complete room includes four bounded rock-paper-scissors transaction reads');
- assert.equal(writes-roomWrites,14,'one room includes four rock-paper-scissors writes and both payouts');
+ assert.equal(reads-roomReads,15,'the host reads their profile once when saving the draft');
+ assert.equal(writes-roomWrites,15,'the host saves the draft alongside the ready transition');
  const rematchWeights=['a','b'].map(uid=>attendancePetView(profiles.get(uid).attendancePet,clock).weightGrams);
  use('a',room);await game.mutate('rematch');
  assert.equal(battles.get(room).status,'finished','one request keeps the current result');

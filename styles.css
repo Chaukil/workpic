@@ -15654,7 +15654,7 @@ body.modal-open .attendance-pet-swimmer,body:has(dialog[open]) .attendance-pet-s
 .pet-road-shared { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:8px 20px; }
 .pet-road-node { position:relative; display:grid; gap:3px; align-content:center; padding:7px 9px; border:1px solid var(--border); border-radius:9px; background:var(--surface); font-size:.72rem; line-height:1.35; overflow-wrap:anywhere; }
 .pet-road-node small,.pet-road-fork small { color:var(--muted); font-size:.65rem; }
-.pet-road-portrait { display:block; width:min(100%,112px); aspect-ratio:144/102; justify-self:center; background-image:url('./pet-portraits.webp?v=20261130-dragon-white-tiger'); background-size:1000% 1000%; background-repeat:no-repeat; }
+.pet-road-portrait { display:block; width:min(100%,112px); aspect-ratio:144/102; justify-self:center; background-image:url('./pet-portraits.webp?v=20261130-phoenix-arena'); background-size:1000% 1000%; background-repeat:no-repeat; }
 .pet-road-node.pet-road-divine { border-color:currentColor; }
 .pet-road-node.is-current { border-color:var(--primary); background:color-mix(in srgb,var(--primary) 13%,var(--surface)); }
 .pet-road-shared li:not(:last-child)::after { content:'→'; position:absolute; left:100%; width:20px; top:50%; transform:translateY(-50%); text-align:center; color:var(--muted); }
@@ -16076,7 +16076,7 @@ body.theme-dark .pet-power-badge { border-color:#fbbf2480; background:linear-gra
 .pet-battle-arena {
     display:grid; grid-template-columns:minmax(0,1fr) 45px minmax(0,1fr); align-items:center;
     gap:10px; padding:18px; border:1px solid #557183; border-radius:18px;
-    isolation:isolate; overflow:visible; color-scheme:dark; color:#eaf6ff;
+    isolation:isolate; overflow:clip; color-scheme:dark; color:#eaf6ff;
     background:
         radial-gradient(ellipse at 24% 12%,#297a9b57,transparent 50%),
         radial-gradient(ellipse at 76% 12%,#a55a3a45,transparent 48%),
@@ -16089,7 +16089,10 @@ body.theme-dark .pet-power-badge { border-color:#fbbf2480; background:linear-gra
     transform:perspective(270px) rotateX(49deg) scale(1.4); transform-origin:center top;
     mask-image:linear-gradient(transparent,#000 45%,transparent);
 }
-.pet-battle-arena .pet-battle-model { background:none; }
+.pet-battle-arena .pet-battle-model { background:none; pointer-events:none; }
+.pet-battle-arena .pet-battle-ready-under-power { position:relative; z-index:2; }
+#petBattleReadyStatus { color:#ffdf9a; font-size:.72rem; margin:0 0 8px; overflow-wrap:anywhere; }
+#petBattleDialog { overflow-x:hidden; }
 .pet-battle-arena .pet-battle-model canvas { filter:none; }
 .pet-battle-arena .has-divine-glow > span:first-child::before {
     content:''; position:absolute; inset:-10% -12%; pointer-events:none; z-index:-1;
