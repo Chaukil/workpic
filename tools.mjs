@@ -134,6 +134,30 @@ test('Firebase listeners are scoped, bounded, and opened on demand', () => {
     assert.match(dayOffs, /where\('date', '<', localDateKey\(upper\)\)/);
 });
 
+test('fixed schedule reads its own two-week window before the request form opens', () => {
+    const source=fs.readFileSync('app.js','utf8'),calls=[];
+    const key=date=>`${date.getFullYear()}-${String(date.getMonth()+1).padStart(2,'0')}-${String(date.getDate()).padStart(2,'0')}`;
+    const context=vm.createContext({
+        currentUser:{uid:'me'},accessControl:{can:()=>true},fixedDayOffRange:'',fixedDayOffs:null,unsubscribeFixedDayOffs:null,
+        dayOffModalOpen:false,dayOffsList:[],dayOffsLoadedRange:null,DAYOFF_COLLECTION:'dayOffs',db:{},localDateKey:key,
+        query:(...args)=>args,collection:(_,name)=>name,where:(...args)=>args,renderSchedule(){},
+        onSnapshot:(query,update)=>{const entry={query,update,closed:false};calls.push(entry);return ()=>{entry.closed=true;};}
+    });
+    vm.runInContext(source.slice(source.indexOf('function normalizeDayOffs('),source.indexOf('// Ngày làm việc liền TRƯỚC')),context);
+    context.listenFixedDayOffs(new Date(2026,10,30,12));
+    context.listenFixedDayOffs(new Date(2026,11,2,12));
+    assert.equal(calls.length,1);
+    assert.deepEqual(calls[0].query,['dayOffs',['date','>=','2026-11-30'],['date','<','2026-12-14']]);
+    calls[0].update({docs:[{id:'me_2026-12-01',data:()=>({userId:'me',date:'2026-12-01'})},
+        {id:'other',data:()=>({userId:'other',date:'2026-12-01'})}]});
+    assert.equal(context.getMyOffMap()['2026-12-01'].userId,'me');
+    context.listenFixedDayOffs(new Date(2026,11,7,12));
+    assert.equal(calls[0].closed,true);
+    assert.deepEqual(calls[1].query,['dayOffs',['date','>=','2026-12-07'],['date','<','2026-12-21']]);
+    calls[1].update({docs:[]});
+    assert.equal(Object.keys(context.getMyOffMap()).length,0);
+});
+
 test('Firestore-only Bot settlement uses one idempotent client transaction', () => {
     const client = fs.readFileSync('app.js', 'utf8');
     const backend = fs.readFileSync('pet-cloud.mjs', 'utf8');
@@ -213,7 +237,7 @@ test('UI refresh timers stay bounded across sessions and pause rendering in back
         uiRefreshInterval: null, notificationCheckInterval: null, lastUiRefreshMinute: null,
         localDateKey: date => date.toISOString().slice(0, 10), getTodayShift: now => ({ date: now }),
         setInterval: callback => { timers.set(++nextTimer, callback); return nextTimer; },
-        clearInterval: id => timers.delete(id), renderSchedule: () => renders++, checkNotifications() {}
+        clearInterval: id => timers.delete(id), renderSchedule: () => renders++, checkNotifications() {}, listenFixedDayOffs() {}
     });
     vm.runInContext(source.slice(source.indexOf('function onUiVisibilityChange('), source.indexOf('// Helper Functions')), context);
     context.startUiRefreshLoop(); context.startUiRefreshLoop();
@@ -1135,6 +1159,34 @@ test('same-level guardian round robin checks balance before ascension',()=>{
   const rates=Object.fromEntries(keys.map(key=>[key,+(scores[key]/864*100).toFixed(2)]));
   for(const [guardian,rate] of Object.entries(rates))
    assert.ok(rate>=45&&rate<=55,`${guardian} at level ${level} scored ${rate}%`);
+ }
+});
+
+test('level 30 guardian round robin stays within five points of an even win rate',()=>{
+ const keys=['wood','fire','water','metal','kitsune','pixiu','griffin','cerberus','centaur','qilin'];
+ const fields=['attack','magic','defense','magicReduction','physicalReduction','dodge','luck','health'];
+ const builds=[
+  [19,19,19,19,19,19,18,18],[108,1,1,1,1,1,1,36],
+  [1,108,1,1,1,1,1,36],[35,35,16,12,12,15,10,15]
+ ].map(points=>Object.fromEntries(fields.map((field,index)=>[field,points[index]])));
+ const scores=Object.fromEntries(keys.map(key=>[key,0]));
+ const rounds=320;
+ for(const [i,a] of keys.entries())for(const b of keys.slice(i+1)){
+  for(let round=0;round<rounds;round++){
+   const stats=builds[round%builds.length];
+   const players=[
+    {uid:'a',petId:'pet-a',element:a,stats,appearance:{level:30,branch:'swamp'}},
+    {uid:'b',petId:'pet-b',element:b,stats,appearance:{level:30,branch:'swamp'}}
+   ];
+   const first=Math.floor(round/builds.length)%2?'a':'b';
+   const winner=petBattleSimulation(players,first,`balance-${512+round}`).winnerUid;
+   scores[a]+=winner==='a'?1:winner===null?.5:0;
+   scores[b]+=winner==='b'?1:winner===null?.5:0;
+  }
+ }
+ for(const [guardian,score] of Object.entries(scores)){
+  const rate=100*score/(rounds*(keys.length-1));
+  assert.ok(rate>=45&&rate<=55,`${guardian} at level 30 scored ${rate.toFixed(2)}%`);
  }
 });
 

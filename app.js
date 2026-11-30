@@ -779,10 +779,11 @@ const PET_BATTLE_SPIRITS={
 };
 function petBattleSpirit(element){return PET_BATTLE_SPIRITS[element]||null;}
 const PET_ULTIMATE_TUNING={
-    wood:[2.08,1.46,.81],fire:[3.48,2.34,1.17],water:[.58,.45,.78],metal:[.65,.95,1.59],kitsune:[.84,.98,.99],
-    pixiu:[.85,1.06,1.24],griffin:[1.08,1.54,2.00],cerberus:[.93,1.00,1.13],centaur:[1.24,.89,.51],qilin:[.38,.53,.60]
+    wood:[2.08,1.46,1.529],fire:[3.48,2.34,2.302],water:[.58,.45,2.881],metal:[.65,.95,1.390],kitsune:[.84,.98,.466],
+    pixiu:[.85,1.06,.625],griffin:[1.08,1.54,1.181],cerberus:[.93,1.00,.808],centaur:[1.24,.89,.836],qilin:[.38,.53,.296]
 };
 function petGuardianAscension(level){return level>=ATTENDANCE_PET_MAX_LEVEL?1.5:1;}
+function petFoxDodgeHealRate(level){return level>=ATTENDANCE_PET_MAX_LEVEL?.023:.008;}
 function petUltimateTuning(element,level){
     const values=PET_ULTIMATE_TUNING[element];
     if(!values)return 1;
@@ -799,7 +800,7 @@ function petUltimateDetail(element,level){
         fire:()=>`Đốt lần lượt ${fmt(1.3*factor)}% và ${fmt(.9*factor)}% HP tối đa.`,
         water:()=>`Chặn tối đa ${fmt(10*factor)}% HP tối đa.`,
         metal:()=>`Đòn chí mạng gây ×${fmt(1.5*(1+.15*factor))} sát thương.`,
-        kitsune:()=>`Tăng ${fmt(20*factor)} điểm phần trăm né và hồi ${fmt(.8*factor)}% HP tối đa mỗi lần né.`,
+        kitsune:()=>`Tăng ${fmt(20*factor)} điểm phần trăm né và hồi ${fmt(100*petFoxDodgeHealRate(level)*factor)}% HP tối đa mỗi lần né.`,
         pixiu:()=>`Giải phóng ×${fmt(1.76*factor)} lượng tích trữ, tối đa ${fmt(25*bonus)}% HP bản thân.`,
         griffin:()=>`Giảm ${fmt(75*factor)}% Phòng thủ hoặc ít nhất ${fmt(18*factor)} điểm. Phòng thủ thấp nhất là −65.`,
         cerberus:()=>`Mỗi cú cắn gây ${fmt(112*factor)}% sát thương đòn thường.`,
@@ -923,10 +924,11 @@ function petBattleSimulation(players,firstUid,matchId=''){
             magic+=hitDodged?0:hitMagic*hitMultiplier;
             critical ||= hitCritical;
         }
-        if(self.criticalTurns>0)self.criticalTurns--;
+        if(self.criticalTurns>0&&(bonus===1||landed>0))self.criticalTurns--;
         dodged=hitResults.every(hit=>hit.dodged);
         if(foxDodges){
-            const foxHeal=Math.min(maxHp[defender]-hp[defender],petBattleNumber(maxHp[defender]*.008*rivalUltimate*foxDodges*(1-(target.healingReductionTurns>0?target.healingReduction:0))));
+            const foxHeal=Math.min(maxHp[defender]-hp[defender],petBattleNumber(maxHp[defender]*
+                petFoxDodgeHealRate(players[defender].appearance.level)*rivalUltimate*foxDodges*(1-(target.healingReductionTurns>0?target.healingReduction:0))));
             foxHealed=foxHeal;hp[defender]=petBattleNumber(hp[defender]+foxHeal);
         }
         let damageReduction=rival==='water'?1-.06*rivalBonus:rival==='centaur'?1-(hp[defender]/maxHp[defender]<.5?.06:.04)*rivalBonus:1;
@@ -1297,7 +1299,11 @@ let dayOffModal;
 let salaryCalcModal;
 let dayOffModalOpen = false;
 let dayOffsList = [];            // lịch off của tháng hiện tại và tháng kế tiếp
+let dayOffsLoadedRange = null;
 let unsubscribeDayOffs = null;
+let unsubscribeFixedDayOffs = null;
+let fixedDayOffRange = '';
+let fixedDayOffs = null;
 let dayOffSelected = new Set();  // các ngày (YYYY-MM-DD) MÌNH đang chọn off
 // Giờ làm việc (Motion / Station) theo ngày — dùng chung mọi user
 let workHoursModal;
@@ -4729,6 +4735,11 @@ function handleSignedOut() {
         unsubscribeDayOffs = null;
     }
     dayOffsList = [];
+    dayOffsLoadedRange = null;
+    unsubscribeFixedDayOffs?.();
+    unsubscribeFixedDayOffs = null;
+    fixedDayOffRange = '';
+    fixedDayOffs = null;
     dayOffSelected = new Set();
     if (unsubscribeWorkHours) {
         unsubscribeWorkHours();
@@ -4840,6 +4851,7 @@ document.addEventListener('DOMContentLoaded', function () {
             unsubscribeDayOffs();
             unsubscribeDayOffs = null;
         }
+        renderSchedule();
     });
     transferConfirmModal = new bootstrap.Modal(document.getElementById('transferConfirmModal'));
     quickJobInviteModal = new bootstrap.Modal(document.getElementById('quickJobInviteModal'), {
@@ -5688,10 +5700,7 @@ function renderSchedule() {
     const currentMinutes = now.getMinutes();
 
     // Bắt đầu từ thứ 2 tuần này
-    const startDate = new Date(today);
-    const startDay = startDate.getDay();
-    const diffToMonday = startDay === 0 ? -6 : 1 - startDay;
-    startDate.setDate(startDate.getDate() + diffToMonday);
+    const startDate = fixedScheduleMonday(today);
 
     // 2 tuần
     const totalWeeks = 2;
@@ -14594,6 +14603,7 @@ function refreshUiForCurrentTime() {
     }
 
     lastUiRefreshMinute = minuteKey;
+    listenFixedDayOffs(now);
     refreshRenderedClock();
     checkNotifications();
 }
@@ -16920,6 +16930,33 @@ function dayOffAllIds(o) {
     return [o.id].concat(dayOffExtraIds[`${o.userId}|${o.date}`] || []);
 }
 
+function fixedScheduleMonday(date) {
+    const monday = new Date(date);
+    monday.setHours(0,0,0,0);
+    monday.setDate(monday.getDate() - (monday.getDay()+6)%7);
+    return monday;
+}
+
+function listenFixedDayOffs(now) {
+    const uid=currentUser?.uid;
+    if(!uid||!accessControl.can('jobs'))return;
+    const lower=fixedScheduleMonday(now),upper=new Date(lower);
+    upper.setDate(upper.getDate()+14);
+    const start=localDateKey(lower),end=localDateKey(upper);
+    const key=`${uid}:${start}`;
+    if(fixedDayOffRange===key)return;
+    unsubscribeFixedDayOffs?.();
+    fixedDayOffRange=key;
+    const q=query(collection(db, DAYOFF_COLLECTION),where('date','>=',start),where('date','<',end));
+    unsubscribeFixedDayOffs=onSnapshot(q,snapshot=>{
+        if(fixedDayOffRange!==key||currentUser?.uid!==uid)return;
+        const next=normalizeDayOffs(snapshot.docs.map(doc=>({id:doc.id,...doc.data()})).filter(off=>off.userId===uid));
+        if(JSON.stringify(next)===JSON.stringify(fixedDayOffs))return;
+        fixedDayOffs=next;
+        renderSchedule();
+    },error=>console.warn('Không tải được lịch off trong hai tuần của lịch cố định.',error));
+}
+
 function listenDayOffs() {
     if (!(accessControl.can('dayOffs') || accessControl.can('jobs'))) return;
     if (unsubscribeDayOffs) unsubscribeDayOffs();
@@ -16928,11 +16965,13 @@ function listenDayOffs() {
     lower.setHours(0, 0, 0, 0);
     const upper = new Date(lower);
     upper.setMonth(upper.getMonth() + DAYOFF_MONTHS_SHOWN);
+    const start=localDateKey(lower),end=localDateKey(upper);
     const q = query(collection(db, DAYOFF_COLLECTION),
         where('date', '>=', localDateKey(lower)), where('date', '<', localDateKey(upper)));
     unsubscribeDayOffs = onSnapshot(q, (snapshot) => {
         const draft = dayOffModalOpen ? getDayOffDiff() : null;
         dayOffsList = normalizeDayOffs(snapshot.docs.map(d => ({ id: d.id, ...d.data() })));
+        dayOffsLoadedRange={start,end};
         if(draft){
             dayOffSelected = new Set([...Object.keys(getMyOffMap()), ...draft.added]);
             draft.removed.forEach(key=>dayOffSelected.delete(key));
@@ -16948,7 +16987,9 @@ function listenDayOffs() {
 function getMyOffMap() {
     const map = {};
     if (!currentUser) return map;
-    dayOffsList.forEach(o => {
+    const outsideFormRange=o=>!dayOffsLoadedRange||o.date<dayOffsLoadedRange.start||o.date>=dayOffsLoadedRange.end;
+    const offs=dayOffModalOpen?[...(fixedDayOffs||[]).filter(outsideFormRange),...dayOffsList]:(fixedDayOffs||dayOffsList);
+    offs.forEach(o => {
         if (o.userId === currentUser.uid && o.date) map[o.date] = o;
     });
     return map;
