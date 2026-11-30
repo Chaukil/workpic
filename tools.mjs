@@ -984,6 +984,10 @@ test('nine evolution branches unlock at ray level, finish at level 30', () => {
  assert.equal(petBattleBudget(31,true),129,'legacy allocations are capped at level 30');
  const small=attendancePetView({...pet,branch:'bird',checkins:90},now),big=attendancePetView({...pet,branch:'fish',checkins:170},now);
  assert.ok(attendancePetScale(big)>attendancePetScale(small));
+ const level29Scale=attendancePetScale({level:29});
+ for(const branch of Object.keys(ATTENDANCE_PET_BRANCHES)){
+  assert.equal(attendancePetScale({level:30,branch}),level29Scale*1.5);
+ }
  const bounds=attendancePetTravelBounds(big,1366,768);assert.ok(bounds.maxY+104*attendancePetScale(big)<=768);
 });
 
@@ -2745,11 +2749,12 @@ try {
 // ===== attendance-pet GPU checks =====
 if(process.argv.includes('--pet')||process.argv.includes('--pet-portraits')) await (async()=>{
  const portraits=process.argv.includes('--pet-portraits');
+ const latePortraits=portraits&&process.argv.includes('--portrait-late');
  const portraitBranches=portraits?(process.argv.find(arg=>arg.startsWith('--portrait-finals='))?.split('=')[1]?.split(',')||[]):[];
  const chrome=['C:/Program Files/Google/Chrome/Application/chrome.exe','C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe'].find(fs.existsSync);assert.ok(chrome,'browser required');
  const temp=fs.mkdtempSync(path.join(os.tmpdir(),'workpic-pet-'));
  try{
-  if(portraitBranches.length)await copyFile('pet-portraits.webp',path.join(temp,'prior.webp'));
+  if(latePortraits||portraitBranches.length)await copyFile('pet-portraits.webp',path.join(temp,'prior.webp'));
   const source=fs.readFileSync('app.js','utf8').replace(/\r\n/g,'\n');
   const shared=source.split('// BEGIN SHARED HELPERS\n')[1].split('// END SHARED HELPERS')[0];
   let code=source.slice(source.indexOf('function attendancePetSvg('),source.indexOf('let attendancePetData ='));
@@ -2786,20 +2791,32 @@ try {
   atlas.width=width*10;atlas.height=height*Math.ceil(views.length/10);
   const ctx=atlas.getContext('2d');
   const selected=${JSON.stringify(portraitBranches)};
-  if(selected.length){
+  const lateOnly=${JSON.stringify(latePortraits)};
+  if(lateOnly||selected.length){
    const image=new Image();
    await new Promise((resolve,reject)=>{image.onload=resolve;image.onerror=reject;image.src='./prior.webp';});
    check(image.width===atlas.width&&image.height===atlas.height,'portrait atlas dimensions match');
    ctx.drawImage(image,0,0);
   }
   for(const [i,view] of views.entries()){
+   const late=view.level>=ATTENDANCE_PET_MAX_LEVEL-1;
+   if(lateOnly&&!late)continue;
    if(selected.length&&(!selected.includes(view.branch)||view.level!==ATTENDANCE_PET_MAX_LEVEL))continue;
    renderer.update(view);
    state.renderer.setPixelRatio(1);
    state.renderer.setSize(width,height,false);
    state.model.rotation.y=.34;
-   state.model.scale.setScalar(1);
-   const bounds=new THREE.Box3().setFromObject(state.model),center=bounds.getCenter(new THREE.Vector3()),size=bounds.getSize(new THREE.Vector3());
+   state.model.scale.setScalar(late?state.model.userData.visualScale*attendancePetScale(view):1);
+   const bounds=new THREE.Box3();
+   for(const part of state.model.children)if(!part.isSprite)bounds.expandByObject(part);
+   const center=bounds.getCenter(new THREE.Vector3()),size=bounds.getSize(new THREE.Vector3());
+   if(late){
+    const halfHeight=3.3,halfWidth=halfHeight*width/height;
+    const camera=new THREE.OrthographicCamera(-halfWidth,halfWidth,halfHeight,-halfHeight,.1,30);
+    camera.position.set(center.x,center.y,center.z+10);
+    camera.lookAt(center);
+    state.renderer.render(state.scene,camera);
+   }else{
    const zoom=Math.max(size.y,size.x/(width/height),.3);
    state.camera.aspect=width/height;state.camera.zoom=1;
    const progression=view.egg?.60:.66+.014*view.level;
@@ -2807,6 +2824,7 @@ try {
    state.camera.lookAt(center);
    state.camera.updateProjectionMatrix();
    state.renderer.render(state.scene,state.camera);
+   }
    const x=(i%10)*width,y=Math.floor(i/10)*height;
    ctx.clearRect(x,y,width,height);
    const glow=ctx.createRadialGradient(x+width/2,y+height*.56,4,x+width/2,y+height*.56,width*.47);
