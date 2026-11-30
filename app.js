@@ -11244,8 +11244,8 @@ function renderPetComparison(force=false){
         const picture=document.createElement('button'),image=document.createElement('img'),name=document.createElement('span');
         frame.className='pet-compare-frame';
         if(row.rank>=1&&row.rank<=5)frame.dataset.rank=row.rank;
-        const labels=document.createElement('div'),owner=document.createElement('strong');
-        owner.className='pet-compare-owner';owner.textContent=row.ownerName;
+        const labels=document.createElement('div'),owner=document.createElement('strong'),ownerName=document.createElement('span');
+        owner.className='pet-compare-owner';ownerName.className='pet-compare-owner-name';ownerName.textContent=row.ownerName;owner.appendChild(ownerName);
         if(row.uid===currentUser.uid){const badge=document.createElement('small');badge.className='pet-compare-me';badge.textContent='Bạn';owner.appendChild(badge);}
         identity.className='pet-compare-identity';picture.className='pet-compare-picture is-loading';image.alt=`${row.petName} · ${row.species} · Cấp ${row.level}`;image.width=70;image.height=52;image.decoding='async';image.hidden=true;name.className='pet-compare-name';name.textContent=row.petName;
         picture.type='button';
