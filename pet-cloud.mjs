@@ -16,13 +16,13 @@ const helpers = await import('data:text/javascript;base64,' + Buffer.from(shared
         attendancePetView, buildPetComparison, transitionPetHousehold, petBattleFighter,
         petBattleChangeWeight, petBattlePower, petBattleBudget, petBattleSimulation, petBattleTime,
         petBattleSettleXp, petBattleCompletePet, petBattleHistoryFighters, makePetBattleBot,
-        petBotBattleUsage, petBotSpendTurn, PET_BATTLE_STEP_MS };
+        petBotBattleUsage, petBotSpendTurn, petBattleRecordResult, PET_BATTLE_STEP_MS };
 `).toString('base64'));
 const { ATTENDANCE_PET_BRANCHES, attendancePetActivityTime, attendancePetRecords,
     attendancePetView, buildPetComparison, transitionPetHousehold, petBattleFighter,
     petBattleChangeWeight, petBattlePower, petBattleBudget, petBattleSimulation, petBattleTime,
     petBattleSettleXp, petBattleCompletePet, petBattleHistoryFighters, makePetBattleBot,
-    petBotBattleUsage, petBotSpendTurn, PET_BATTLE_STEP_MS } = helpers;
+    petBotBattleUsage, petBotSpendTurn, petBattleRecordResult, PET_BATTLE_STEP_MS } = helpers;
 
 initializeApp();
 const db = getFirestore();
@@ -147,17 +147,7 @@ function settleProfile(profile, player, match, id, endedAt, now, finished) {
         const entry = { id, endedAt, result: match.winnerUid ? (won ? 'win' : 'loss') : 'draw',
             opponentName: opponent.name, ...petBattleHistoryFighters(player, opponent),
             xpDelta: xpChange, weightDelta: amount - lock.stakeGrams };
-        const records = attendancePetRecords(pet, now).map(record => {
-            if (record.id !== player.petId) return record;
-            const history = (Array.isArray(record.battleHistory) ? record.battleHistory : []).filter(item => item?.id && item.id !== id);
-            const battleHistory = [entry, ...history].sort((a, b) => b.endedAt - a.endedAt).slice(0, 30);
-            const until = endedAt + 3600000, expiry = won ? 'victoryAuraUntil' : 'defeatAuraUntil';
-            const aura = match.winnerUid && until > (Number(record[expiry]) || 0)
-                ? won ? { victoryAuraUntil: until } : { defeatAuraUntil: until, defeatOpponentName: opponent.name }
-                : {};
-            return { ...record, battleHistory, ...aura };
-        });
-        pet = { ...pet, ...records[0], companions: records.slice(1) };
+        pet = petBattleRecordResult(pet, player.petId, entry, now);
     }
     const locks = { ...profile.petBattleLocks };
     delete locks[id];

@@ -51,8 +51,8 @@ console.log(`Deploy dist/: index.html (${((await stat('dist/index.html')).size /
 
     "test": async () => {
 const helperSource = fs.readFileSync('app.js', 'utf8').replace(/\r\n/g,'\n').split('// BEGIN SHARED HELPERS\n')[1].split('// END SHARED HELPERS')[0];
-const helperModule = helperSource + '\nexport { convertWorkHoursRows, resolveApiUrl, vietnameseLunar, dateKey, monthPair, holidaysForYear, personalEventOccurs, checklistFromText, compareScheduleEntries, reconcileChildren, reconcileMarkup, createScheduleCache, jobColorStyle, advanceStormWater, scoopStormWater, loadStormWater, saveStormWater, attendancePetDay, newAttendancePet, attendancePetView, transitionAttendancePet, adjustAdminPet, attendancePetMotion, attendancePetTravelBounds, attendancePetCatalog, attendancePetScale, ATTENDANCE_PET_BRANCHES, normalizePetNickname, attendancePetRecords, attendancePetSelected, attendancePetHouseholdDay, transitionPetHousehold, attendancePetWeight, attendancePetActivityTime, buildPetComparison, unchangedPetAdminAction, petBattleBudget, petBattleStats, petBattleMaxHp, petBattlePower, petBattleRps, petBattleSimulation, petBattlePlayback, petBattleChangeWeight, petBattleFighter, petBattleClaimAmount, petBattleSettleXp, petBattleCompletePet, petBattleHistoryFighters, petBotBattleUsage, petBotSpendTurn, petBattleMatchup,  petBattleEffectiveStats, makePetBattleBot, petBattleSpirit, petBattleSkill, petGuardianAscension, petUltimateTuning, petBattleCommitment };';
-const { convertWorkHoursRows, resolveApiUrl, vietnameseLunar, dateKey, monthPair, holidaysForYear, personalEventOccurs, checklistFromText, compareScheduleEntries, reconcileChildren, reconcileMarkup, createScheduleCache, jobColorStyle, advanceStormWater, scoopStormWater, loadStormWater, saveStormWater, attendancePetDay, newAttendancePet, attendancePetView, transitionAttendancePet, adjustAdminPet, attendancePetMotion, attendancePetTravelBounds, attendancePetCatalog, attendancePetScale, ATTENDANCE_PET_BRANCHES, normalizePetNickname, attendancePetRecords, attendancePetSelected, attendancePetHouseholdDay, transitionPetHousehold, attendancePetWeight, attendancePetActivityTime, buildPetComparison, unchangedPetAdminAction, petBattleBudget, petBattleStats, petBattleMaxHp, petBattlePower, petBattleRps, petBattleSimulation, petBattlePlayback, petBattleChangeWeight, petBattleFighter, petBattleClaimAmount, petBattleSettleXp, petBattleCompletePet, petBattleHistoryFighters, petBotBattleUsage, petBotSpendTurn, petBattleMatchup,  petBattleEffectiveStats, makePetBattleBot, petBattleSpirit, petBattleSkill, petGuardianAscension, petUltimateTuning, petBattleCommitment } = await import('data:text/javascript;base64,' + Buffer.from(helperModule).toString('base64'));
+const helperModule = helperSource + '\nexport { convertWorkHoursRows, resolveApiUrl, vietnameseLunar, dateKey, monthPair, holidaysForYear, personalEventOccurs, checklistFromText, compareScheduleEntries, reconcileChildren, reconcileMarkup, createScheduleCache, jobColorStyle, advanceStormWater, scoopStormWater, loadStormWater, saveStormWater, attendancePetDay, newAttendancePet, attendancePetView, transitionAttendancePet, adjustAdminPet, attendancePetMotion, attendancePetTravelBounds, attendancePetCatalog, attendancePetScale, ATTENDANCE_PET_BRANCHES, normalizePetNickname, attendancePetRecords, attendancePetSelected, attendancePetHouseholdDay, transitionPetHousehold, attendancePetWeight, attendancePetActivityTime, buildPetComparison, unchangedPetAdminAction, petBattleBudget, petBattleStats, petBattleMaxHp, petBattlePower, petBattleRps, petBattleSimulation, petBattlePlayback, petBattleChangeWeight, petBattleFighter, petBattleClaimAmount, petBattleSettleXp, petBattleCompletePet, petBattleHistoryFighters, petBattleRecordResult, petBotBattleUsage, petBotSpendTurn, petBattleMatchup,  petBattleEffectiveStats, makePetBattleBot, petBattleSpirit, petBattleSkill, petGuardianAscension, petUltimateTuning, petBattleCommitment };';
+const { convertWorkHoursRows, resolveApiUrl, vietnameseLunar, dateKey, monthPair, holidaysForYear, personalEventOccurs, checklistFromText, compareScheduleEntries, reconcileChildren, reconcileMarkup, createScheduleCache, jobColorStyle, advanceStormWater, scoopStormWater, loadStormWater, saveStormWater, attendancePetDay, newAttendancePet, attendancePetView, transitionAttendancePet, adjustAdminPet, attendancePetMotion, attendancePetTravelBounds, attendancePetCatalog, attendancePetScale, ATTENDANCE_PET_BRANCHES, normalizePetNickname, attendancePetRecords, attendancePetSelected, attendancePetHouseholdDay, transitionPetHousehold, attendancePetWeight, attendancePetActivityTime, buildPetComparison, unchangedPetAdminAction, petBattleBudget, petBattleStats, petBattleMaxHp, petBattlePower, petBattleRps, petBattleSimulation, petBattlePlayback, petBattleChangeWeight, petBattleFighter, petBattleClaimAmount, petBattleSettleXp, petBattleCompletePet, petBattleHistoryFighters, petBattleRecordResult, petBotBattleUsage, petBotSpendTurn, petBattleMatchup,  petBattleEffectiveStats, makePetBattleBot, petBattleSpirit, petBattleSkill, petGuardianAscension, petUltimateTuning, petBattleCommitment } = await import('data:text/javascript;base64,' + Buffer.from(helperModule).toString('base64'));
 
 
 
@@ -149,6 +149,25 @@ test('Firestore-only Bot settlement uses one idempotent client transaction', () 
     assert.match(botBattle, /db\.runTransaction/);
     assert.match(botBattle, /tx\.update\(ref,\{petBotDailyBattles:usage,petBattleStatsByPet:/);
     assert.match(botBattle, /tx\.update\(matchRef/);
+});
+
+test('battle aura streaks include different opponents and grow beyond retained history', () => {
+    const now=Date.UTC(2026,10,30,3),pet=newAttendancePet(now-7200000);
+    const petId=attendancePetRecords(pet,now)[0].id;
+    let root=pet;
+    const settle=(result,i,opponent)=>petBattleRecordResult(root,petId,{id:`fixture-${i}`,result,opponentName:opponent,endedAt:now+i},now+i);
+    for(let i=1;i<=36;i++)root=settle('win',i,i%2?'Rival A':'Rival B');
+    assert.equal(root.battleWinStreak,36);
+    assert.equal(root.battleHistory.length,30);
+    assert.equal(settle('win',36,'Rival B').battleWinStreak,36);
+    root=settle('loss',37,'Rival B');
+    assert.equal(root.battleWinStreak,0);
+    root=settle('loss',38,'Rival A');
+    assert.equal(root.battleLossStreak,2);
+    root=settle('draw',39,'Rival B');
+    assert.equal(root.battleLossStreak,0);
+    root=settle('win',40,'Rival A');
+    assert.equal(root.battleWinStreak,1);
 });
 
 test('Bot recovers one random depleted difficulty per elapsed interval and resets at Bangkok midnight', () => {
@@ -1518,7 +1537,7 @@ test('cloud pets migrate once and the server settles both profiles once without 
   Date:Clock,HttpsError,FieldValue:{delete:()=>removed},randomUUID:()=>String(commits.length),randomInt:()=>0,
   ATTENDANCE_PET_BRANCHES,attendancePetActivityTime,attendancePetRecords,attendancePetView,buildPetComparison,petBattleBudget,petBattlePower,
   transitionPetHousehold,petBattleFighter,petBattleChangeWeight,petBattleSimulation,petBattleSettleXp,
-  petBattleCompletePet,petBattleHistoryFighters,makePetBattleBot,petBattleTime:value=>Number(value)||0,PET_BATTLE_STEP_MS:1800,
+  petBattleCompletePet,petBattleHistoryFighters,petBattleRecordResult,makePetBattleBot,petBattleTime:value=>Number(value)||0,PET_BATTLE_STEP_MS:1800,
   week:7*86400000,pageSize:20,petBotBattleUsage,petBotSpendTurn,rankingCache:undefined};
  vm.createContext(context);
  vm.runInContext(source.slice(source.indexOf('function requireId'),source.indexOf('export const workpicPets'))+
@@ -2504,16 +2523,18 @@ try {
     const opponentRaw={...newAttendancePet(Date.now()-7200000),branch:'dino',weightGrams:1000,lastCheckinAt:Date.now()},opponentId=attendancePetRecords(opponentRaw)[0].id;
     const fightOther=petBattleFighter({uid:'opponent',displayName:'Rival',attendancePet:opponentRaw},'opponent',opponentId,{attack:34,defense:33,health:33});
     const timeline=petBattleSimulation([fightMe,fightOther],'me'),battleState=PetBattleGame.inspect();
-    const auraButton=document.getElementById('attendancePetSwimmer'),auraPet={...battlePet,victoryAuraUntil:Date.now()+3600000};
+    const auraButton=document.getElementById('attendancePetSwimmer'),auraPet={...battlePet,battleWinStreak:3,victoryAuraUntil:Date.now()+3600000};
+    renderPetHungerBubble(auraButton,attendancePetView({...auraPet,battleWinStreak:2}));
+    check(!auraButton.classList.contains('pet-victory-aura'),'the victory aura starts at three wins');
     renderPetHungerBubble(auraButton,attendancePetView(auraPet));
     check(auraButton.classList.contains('pet-victory-aura')&&!auraButton.querySelector('.pet-victory-halo'),'winner glows without a ring');
-    const defeatedPet={...auraPet,defeatAuraUntil:auraPet.victoryAuraUntil+1000,defeatOpponentName:'Rival'};
+    const defeatedPet={...auraPet,battleWinStreak:0,battleLossStreak:2,defeatAuraUntil:auraPet.victoryAuraUntil+1000,defeatOpponentName:'Rival'};
     renderPetHungerBubble(auraButton,attendancePetView(defeatedPet));
-    check(auraButton.classList.contains('pet-defeat-aura')&&!auraButton.classList.contains('pet-victory-aura'),'newer loss displays the gray aura');
+    check(auraButton.classList.contains('pet-defeat-aura')&&!auraButton.classList.contains('pet-victory-aura'),'newer loss displays the dark aura');
     const defeatBubble=auraButton.querySelector('.pet-hunger-bubble');
-    check(!defeatBubble.hidden&&defeatBubble.textContent==='Tôi đã thua trận khi thách đấu Rival','defeat bubble names the opponent');
+    check(!defeatBubble.hidden&&defeatBubble.textContent==='2 trận thua liên tiếp','defeat bubble shows the loss streak');
     renderPetHungerBubble(auraButton,attendancePetView({...defeatedPet,victoryAuraUntil:Date.now()-1001,defeatAuraUntil:Date.now()-1}));
-    check(!auraButton.classList.contains('pet-victory-aura')&&!auraButton.classList.contains('pet-defeat-aura')&&!defeatBubble.textContent.includes('Rival'),'result aura and message disappear after expiry');
+    check(!auraButton.classList.contains('pet-victory-aura')&&!auraButton.classList.contains('pet-defeat-aura')&&!defeatBubble.textContent.includes('thua'),'result aura and message disappear after expiry');
     const battleFixture={id:'ui-battle',status:'fighting',challengerUid:'me',opponentUid:'opponent',participantUids:['me','opponent'],players:[{...fightMe,element:'metal'},{...fightOther,element:'fire'}],stakeGrams:200,createdMs:Date.now(),startedAt:Date.now()-3000,claims:{},commits:{},reveals:{},...timeline};
     const outgoing={...battleFixture,id:'ui-outgoing',status:'invited',players:[fightMe],turns:[],maxHp:[],startedAt:null,winnerUid:null,expiresAt:Date.now()+600000};
     battleState.matches.set(outgoing.id,outgoing);PetBattleGame.open(outgoing.id);

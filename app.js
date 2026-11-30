@@ -1104,19 +1104,35 @@ function petBattleHistoryFighters(player,opponent){
 function petBattleCompletePet(root,petId,match,uid,xpDelta,weightDelta,now){
     const endedAt=petBattleTime(match.startedAt)+(match.introMs===5000?5000:2000)+match.turns.length*PET_BATTLE_STEP_MS;
     const player=match.players.find(p=>p.uid===uid),opponent=match.players.find(p=>p.uid!==uid);
-    const won=match.winnerUid===uid,until=endedAt+10800000;
+    const won=match.winnerUid===uid;
     const entry={id:match.id,endedAt,result:match.winnerUid?(won?'win':'loss'):'draw',
         opponentName:opponent?.name||'Đối thủ',...petBattleHistoryFighters(player,opponent),xpDelta,weightDelta};
-    const records=attendancePetRecords(root,now).map(p=>{
-        if(p.id!==petId)return p;
-        const history=Array.isArray(p.battleHistory)?p.battleHistory:[];
-        const battleHistory=[entry,...history.filter(item=>item&&item.id!==match.id)].sort((a,b)=>b.endedAt-a.endedAt).slice(0,30);
-        const battleWinStreak=won?(Number(p.battleWinStreak)||0)+1:0;
-        const expiryField=won?'victoryAuraUntil':'defeatAuraUntil';
-        const aura=match.winnerUid&&until>(Number(p[expiryField])||0)
-            ?won?{victoryAuraUntil:until,victoryOpponentName:entry.opponentName}:{defeatAuraUntil:until,defeatOpponentName:entry.opponentName}
-            :{};
-        return {...p,battleHistory,battleWinStreak,...aura};
+    return petBattleRecordResult(root,petId,entry,now);
+}
+function petBattleAuraStreak(pet,result){
+    const win=result==='win';
+    const saved=pet[win?'battleWinStreak':'battleLossStreak'];
+    if(Number.isSafeInteger(saved)&&saved>=0)return saved;
+    if(!pet[win?'victoryAuraUntil':'defeatAuraUntil'])return 0;
+    let count=0;
+    for(const entry of Array.isArray(pet.battleHistory)?pet.battleHistory:[]){
+        if(entry?.result!==result)break;
+        count++;
+    }
+    return count;
+}
+function petBattleRecordResult(root,petId,entry,now){
+    const records=attendancePetRecords(root,now).map(pet=>{
+        if(pet.id!==petId)return pet;
+        const history=Array.isArray(pet.battleHistory)?pet.battleHistory.filter(item=>item?.id):[];
+        if(history.some(item=>item.id===entry.id))return pet;
+        const battleHistory=[entry,...history].sort((a,b)=>b.endedAt-a.endedAt).slice(0,30);
+        const battleWinStreak=entry.result==='win'?petBattleAuraStreak(pet,'win')+1:0;
+        const battleLossStreak=entry.result==='loss'?petBattleAuraStreak(pet,'loss')+1:0;
+        const until=entry.endedAt+10800000;
+        const aura=battleWinStreak?{victoryAuraUntil:until,victoryOpponentName:entry.opponentName}
+            :battleLossStreak?{defeatAuraUntil:until,defeatOpponentName:entry.opponentName}:{};
+        return {...pet,battleHistory,battleWinStreak,battleLossStreak,...aura};
     });
     return {...root,...records[0],companions:records.slice(1)};
 }
@@ -11390,18 +11406,19 @@ async function checkPetHungerNotifications(now=Date.now()){
 function renderPetHungerBubble(button,view){
     const now=Date.now(),victoryUntil=Number(view.pet.victoryAuraUntil)||0;
     const defeatUntil=Number(view.pet.defeatAuraUntil)||0;
-    const defeated=!view.egg&&defeatUntil>now&&defeatUntil>=victoryUntil;
-    const streak=Math.max(0,Math.floor(Number(view.pet.battleWinStreak)||0));
-    const victorious=!view.dead&&!view.egg&&streak>0&&victoryUntil>now&&victoryUntil>defeatUntil;
+    const wins=petBattleAuraStreak(view.pet,'win'),losses=petBattleAuraStreak(view.pet,'loss');
+    const tier=Math.floor(wins/3);
+    const defeated=!view.egg&&losses>0&&defeatUntil>now&&defeatUntil>=victoryUntil;
+    const victorious=!view.dead&&!view.egg&&tier>0&&victoryUntil>now&&victoryUntil>defeatUntil;
     button.classList.toggle('pet-victory-aura',victorious);
-    const tier=Math.min(6,Math.floor(streak/3));
-    button.style.setProperty('--pet-victory-glow',`${13+tier*5}px`);
+    button.style.setProperty('--pet-victory-glow',`${10+12*Math.log2(1+tier)}px`);
+    button.style.setProperty('--pet-defeat-glow',`${6+9*Math.log2(1+losses)}px`);
+    button.style.setProperty('--pet-defeat-brightness',String(.45+.40/Math.sqrt(Math.max(1,losses))));
     button.classList.toggle('pet-defeat-aura',defeated);
     let bubble=button.querySelector('.pet-hunger-bubble');
     if(!bubble){bubble=document.createElement('span');bubble.className='attendance-pet-bubble pet-hunger-bubble';bubble.setAttribute('aria-hidden','true');button.appendChild(bubble);}
-    const opponent=view.pet.victoryOpponentName||view.pet.battleHistory?.find(entry=>entry.result==='win')?.opponentName||'đối thủ';
-    const message=victorious?`Vừa thắng ${opponent} · ${streak} trận thắng liên tiếp`
-        :defeated?`Tôi đã thua trận khi thách đấu ${view.pet.defeatOpponentName||'đối thủ'}`:'Tôi đang đói, cho ăn lẹ đi!';
+    const message=victorious?`${wins} trận thắng liên tiếp · Hào quang bậc ${tier}`
+        :defeated?`${losses} trận thua liên tiếp`:'Tôi đang đói, cho ăn lẹ đi!';
     if(bubble.textContent!==message)bubble.textContent=message;
     bubble.hidden=(!victorious&&!defeated&&!view.hungry)||!attendancePetReady||hiddenAttendancePetIds.has(view.pet.id);
 }
