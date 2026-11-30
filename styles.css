@@ -15791,28 +15791,33 @@ body.modal-open .attendance-pet-swimmer,body:has(dialog[open]) .attendance-pet-s
 .pet-compare-toolbar label { display:flex; align-items:center; gap:8px; font-size:.76rem; }
 .pet-compare-toolbar select { max-width:220px; padding:7px 10px; font-size:.76rem; border:1px solid var(--border); border-radius:8px; color:var(--text); background:var(--surface-muted); }
 .pet-compare-scroll { overflow:auto; max-height:58dvh; border:1px solid var(--border); border-radius:12px; scrollbar-width:thin; }
-.pet-compare-table { width:100%; min-width:780px; border-collapse:collapse; font-size:.75rem; }
+.pet-compare-table { width:100%; min-width:690px; border-collapse:collapse; font-size:.75rem; }
 .pet-compare-table th { position:sticky; top:0; z-index:1; padding:12px 10px; text-align:left; font-size:.66rem; background:var(--surface-muted); border-bottom:1px solid var(--border); white-space:nowrap; }
 .pet-compare-table td { padding:12px 10px; border-bottom:1px solid var(--border); line-height:1.5; overflow-wrap:anywhere; }
 .pet-compare-table tbody tr:last-child td { border-bottom:0; }
 .pet-compare-table tr.is-me { background:color-mix(in srgb,var(--primary) 8%,var(--surface)); }
 .pet-compare-table tr.is-dead { color:var(--muted); }
 .pet-compare-rank { text-align:center; font-size:1.1rem; }
+.pet-compare-table .pet-compare-rank.has-medal { font-size:1.65rem; line-height:1; }
 .pet-compare-weight { font-weight:700; color:#bb954d; white-space:nowrap; font-variant-numeric:tabular-nums; }
 .pet-compare-history-button { padding:4px 8px; font-size:.72rem; white-space:nowrap; }
 #petBattleHistoryPet { margin:4px 0 0; color:var(--muted); font-size:.75rem; overflow-wrap:anywhere; }
-.pet-battle-history-list { display:grid; gap:6px; list-style:none; margin:0; padding:0 4px 0 0; max-height:min(52dvh,420px); overflow:auto; overscroll-behavior:contain; }
-.pet-battle-history-list li { display:grid; gap:4px; padding:9px 11px; border:1px solid var(--border); border-radius:9px; background:var(--surface-muted); font-size:.8rem; overflow-wrap:anywhere; }
-.pet-battle-history-list li { grid-template-columns:auto minmax(0,1fr) auto; align-items:center; column-gap:8px; }
-.pet-battle-history-list li > div { min-width:0; }
-.pet-battle-history-list li > div small { display:block; }
-.pet-history-result { padding:3px 6px; border-radius:6px; background:var(--surface); font-size:.68rem; }
+.pet-battle-history-list { display:grid; gap:10px; list-style:none; margin:0; padding:0 4px 0 0; max-height:60dvh; overflow:auto; overscroll-behavior:contain; scrollbar-width:thin; }
+.pet-battle-history-list li { display:grid; gap:10px; padding:12px; border:1px solid var(--border); border-radius:12px; background:var(--surface-muted); font-size:.8rem; overflow-wrap:anywhere; }
+.pet-history-match-header { display:flex; flex-wrap:wrap; align-items:center; gap:6px 10px; }
+.pet-history-match-header > :last-child { margin-inline-start:auto; font-weight:600; }
+.pet-history-result { padding:3px 8px; border-radius:6px; background:var(--surface); font-size:.68rem; }
 .pet-battle-history-list li[data-result=win] .pet-history-result { color:var(--success); }
 .pet-battle-history-list li[data-result=loss] .pet-history-result { color:var(--danger); }
-@media(max-width:380px) { .pet-battle-history-list li { grid-template-columns:auto minmax(0,1fr); } .pet-battle-history-list li > small { grid-column:2; } }
 .pet-battle-history-list li small { color:var(--muted); font-size:.72rem; font-variant-numeric:tabular-nums; }
+.pet-history-fighters { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
+.pet-history-fighter { display:grid; align-content:start; gap:3px; padding:10px; border:1px solid var(--border); border-radius:8px; background:var(--surface); }
+.pet-history-fighter dl { display:grid; grid-template-columns:auto minmax(0,1fr); gap:3px 10px; margin:5px 0 0; font-size:.72rem; }
+.pet-history-fighter dt { color:var(--muted); font-weight:400; }
+.pet-history-fighter dd { margin:0; font-weight:600; font-variant-numeric:tabular-nums; }
+@media(max-width:440px) { .pet-history-fighter dl { grid-template-columns:minmax(0,1fr); gap:2px; } .pet-history-fighter dd + dt { margin-top:3px; } }
 .pet-compare-xp { display:block; margin-top:3px; color:var(--muted); font-size:.68rem; font-variant-numeric:tabular-nums; }
-.pet-compare-species { display:block; color:var(--muted); font-size:.66rem; margin-top:3px; }
+.pet-compare-species { display:block; color:var(--muted); font-size:.64rem; }
 .pet-compare-me { display:inline-block; margin-left:7px; padding:1px 5px; border-radius:5px; background:var(--primary-soft); color:var(--primary); font-size:.6rem; }
 .pet-compare-state { display:inline-block; padding:4px 7px; border-radius:7px; font-size:.65rem; white-space:nowrap; }
 .pet-compare-state.alive { background:#22c55e18; color:var(--success); }
@@ -15831,14 +15836,41 @@ body.modal-open .attendance-pet-swimmer,body:has(dialog[open]) .attendance-pet-s
 @keyframes pet-admin-spin { to { transform:rotate(360deg); } }
 @media(prefers-reduced-motion:reduce) { #petAdminPanel button.pet-admin-pending::before { animation:none; } }
 
-.pet-compare-identity { display:flex; align-items:center; gap:10px; min-width:190px; }
-.pet-compare-picture { position:relative; display:flex; align-items:center; justify-content:center; flex:0 0 76px; width:76px; height:56px; padding:0; overflow:hidden; border:1px solid var(--border); border-radius:10px; color:var(--text); background:radial-gradient(ellipse,#72b7d51a,var(--surface-muted)); cursor:pointer; }
+.pet-compare-identity { display:flex; align-items:center; gap:10px; min-width:165px; }
+.pet-compare-frame { position:relative; isolation:isolate; display:grid; place-items:center; flex:0 0 100px; }
+.pet-compare-picture { position:relative; display:flex; align-items:center; justify-content:center; width:70px; height:52px; padding:0; overflow:hidden; border:1px solid var(--border); border-radius:10px; color:var(--text); background:radial-gradient(ellipse,#72b7d51a,var(--surface-muted)); cursor:pointer; }
+.pet-compare-frame[data-rank] { height:72px; }
+.pet-compare-frame[data-rank]::before,
+.pet-compare-frame[data-rank]::after { content:''; position:absolute; pointer-events:none; }
+.pet-compare-frame[data-rank]::before { inset:var(--frame-inset); background:var(--frame-metal); clip-path:polygon(var(--frame-outline)); }
+.pet-compare-frame[data-rank]::after { bottom:3px; width:var(--jewel-size); aspect-ratio:1; background:linear-gradient(135deg,#fff9,transparent 48%),var(--frame-jewel); border:1px solid var(--frame-edge); box-shadow:0 0 6px var(--frame-jewel); transform:rotate(45deg); }
+.pet-compare-frame[data-rank] .pet-compare-picture { border-color:var(--frame-edge); background:radial-gradient(ellipse,var(--frame-glow),var(--surface-muted) 75%); box-shadow:inset 0 0 0 1px #0004; }
+.pet-compare-frame[data-rank="3"] {
+    --frame-inset:5px 9px; --frame-edge:#e5a977; --frame-jewel:#cf854e; --frame-glow:#a45b3038; --jewel-size:7px;
+    --frame-metal:conic-gradient(from 45deg,#7c422c,#f1b883,#8a452c,#643128,#e4a06b,#945136,#7c422c);
+    --frame-outline:0 20%,14% 5%,86% 5%,100% 20%,100% 80%,77% 91%,50% 100%,23% 91%,0 80%;
+}
+.pet-compare-frame[data-rank="2"] {
+    --frame-inset:3px 4px; --frame-edge:#c0f2ff; --frame-jewel:#60cfff; --frame-glow:#328ed855; --jewel-size:9px;
+    --frame-metal:conic-gradient(from 45deg,#213a83,#6bc1e9,#e2fcff,#5683cb,#222d6b,#d5f4ff,#418abf,#213a83);
+    --frame-outline:0 8%,20% 14%,34% 7%,50% 0,66% 7%,80% 14%,100% 8%,92% 42%,100% 68%,83% 86%,62% 93%,50% 100%,38% 93%,17% 86%,0 68%,8% 42%;
+    filter:drop-shadow(0 0 4px #46baff66);
+}
+.pet-compare-frame[data-rank="1"] {
+    --frame-inset:0; --frame-edge:#ffe59c; --frame-jewel:#ff65dc; --frame-glow:#c543b966; --jewel-size:11px;
+    --frame-metal:radial-gradient(ellipse at 50% 100%,#fff3bf 5%,#ff73ec 13%,transparent 38%),conic-gradient(from 24deg,#fbcc76,#ffedb9,#b450a6,#692d97,#ffbc62,#ff69d1,#5841a6,#ffe3a4,#a9487e,#fbcc76);
+    --frame-outline:0 4%,19% 15%,30% 12%,37% 4%,45% 11%,50% 0,55% 11%,63% 4%,70% 12%,81% 15%,100% 4%,94% 30%,85% 43%,98% 42%,92% 63%,100% 61%,90% 81%,67% 88%,50% 100%,33% 88%,10% 81%,0 61%,8% 63%,2% 42%,15% 43%,6% 30%;
+    filter:drop-shadow(0 0 4px #ffc27099) drop-shadow(0 0 6px #dc55e888);
+}
 .pet-compare-picture:hover { border-color:var(--primary); }
+.pet-compare-picture:focus-visible { outline:2px solid var(--primary); outline-offset:3px; }
 .pet-compare-picture span { position:absolute; right:2px; bottom:2px; padding:1px 3px; border-radius:4px; background:var(--surface); font-size:.58rem; line-height:1.2; }
-.pet-compare-picture img { display:block; width:76px; height:56px; max-width:100%; object-fit:contain; }
+.pet-compare-picture img { display:block; width:100%; height:100%; object-fit:contain; }
 .pet-compare-picture img[hidden] { display:none!important; }
 .pet-compare-picture.is-loading::after { content:'?'; color:var(--muted); font-size:1.2rem; }
-.pet-compare-name { min-width:0; overflow-wrap:anywhere; }
+.pet-compare-owner,.pet-compare-name { display:block; overflow-wrap:anywhere; }
+.pet-compare-owner { font-size:.78rem; }
+.pet-compare-name { font-size:.70rem; }
 
 .pet-hunger-bubble { left:var(--pet-hunger-center,50%); width:190px; min-width:0; max-width:calc(100vw - 16px); opacity:1; border-color:#c9923e88; background:var(--surface); color:#b47d23; text-align:center; font-weight:600; box-shadow:0 4px 15px #02061725; }
 .pet-hunger-bubble[hidden] { display:none!important; }
@@ -15856,6 +15888,8 @@ body.modal-open .attendance-pet-swimmer,body:has(dialog[open]) .attendance-pet-s
 .pet-battle-dialog button:hover:not(:disabled) { border-color:#bc944f; background:color-mix(in srgb,#bc944f 12%,var(--surface)); }
 .pet-battle-dialog button:disabled { opacity:.5; cursor:wait; }
 .pet-battle-dialog.pet-battle-overlay { width:min(92vw,440px); }
+#petBattleHistoryDialog { width:min(94vw,660px); }
+#petRankingPreviewModel { height:clamp(170px,38dvh,270px); }
 .pet-battle-dialog.pet-guide-dialog { width:min(94vw,740px); }
 .pet-battle-dialog.pet-guide-dialog[data-topic=care] { width:min(94vw,980px); }
 #petBattleBalance { margin:0 0 14px; font-weight:600; }

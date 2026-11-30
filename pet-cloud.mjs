@@ -15,12 +15,12 @@ const helpers = await import('data:text/javascript;base64,' + Buffer.from(shared
     export { ATTENDANCE_PET_BRANCHES, attendancePetActivityTime, attendancePetRecords,
         attendancePetView, buildPetComparison, transitionPetHousehold, petBattleFighter,
         petBattleChangeWeight, petBattlePower, petBattleBudget, petBattleSimulation, petBattleTime,
-        petBattleSettleXp, petBattleCompletePet, makePetBattleBot, PET_BATTLE_STEP_MS };
+        petBattleSettleXp, petBattleCompletePet, petBattleHistoryFighters, makePetBattleBot, PET_BATTLE_STEP_MS };
 `).toString('base64'));
 const { ATTENDANCE_PET_BRANCHES, attendancePetActivityTime, attendancePetRecords,
     attendancePetView, buildPetComparison, transitionPetHousehold, petBattleFighter,
     petBattleChangeWeight, petBattlePower, petBattleBudget, petBattleSimulation, petBattleTime,
-    petBattleSettleXp, petBattleCompletePet, makePetBattleBot, PET_BATTLE_STEP_MS } = helpers;
+    petBattleSettleXp, petBattleCompletePet, petBattleHistoryFighters, makePetBattleBot, PET_BATTLE_STEP_MS } = helpers;
 
 initializeApp();
 const db = getFirestore();
@@ -33,7 +33,7 @@ const legacy = db.collection('users');
 const directory = db.collection('userDirectory');
 const week = 7 * 86400000;
 const pageSize = 20;
-const botDailyLimit = 5;
+const botDailyLimit = 10;
 let rankingCache;
 
 function requireId(value) {
@@ -144,7 +144,7 @@ function settleProfile(profile, player, match, id, endedAt, now, finished) {
         }
         const opponent = match.players.find(other => other.uid !== player.uid);
         const entry = { id, endedAt, result: match.winnerUid ? (won ? 'win' : 'loss') : 'draw',
-            opponentName: opponent.name, opponentPetName: opponent.petName,
+            opponentName: opponent.name, ...petBattleHistoryFighters(player, opponent),
             xpDelta: xpChange, weightDelta: amount - lock.stakeGrams };
         const records = attendancePetRecords(pet, now).map(record => {
             if (record.id !== player.petId) return record;

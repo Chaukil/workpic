@@ -1053,12 +1053,17 @@ function makePetBattleBot(level,difficulty='easy',variant=0){
         element:elements[(seed+roll)%elements.length],
         appearance:{form,level:botLevel,branch:botLevel>9?branch:null,dead:false,egg:false}};
 }
+function petBattleHistoryFighters(player,opponent){
+    const power=(fighter,rival)=>fighter?.stats?petBattlePower(petBattleEffectiveStats(fighter,rival)):null;
+    return {petName:player?.petName||'',power:power(player,opponent),element:player?.element||'',
+        opponentPetName:opponent?.petName||'',opponentPower:power(opponent,player),opponentElement:opponent?.element||''};
+}
 function petBattleCompletePet(root,petId,match,uid,xpDelta,weightDelta,now){
     const endedAt=petBattleTime(match.startedAt)+(match.introMs===5000?5000:2000)+match.turns.length*PET_BATTLE_STEP_MS;
-    const opponent=match.players.find(p=>p.uid!==uid);
+    const player=match.players.find(p=>p.uid===uid),opponent=match.players.find(p=>p.uid!==uid);
     const won=match.winnerUid===uid,until=endedAt+10800000;
     const entry={id:match.id,endedAt,result:match.winnerUid?(won?'win':'loss'):'draw',
-        opponentName:opponent?.name||'Đối thủ',opponentPetName:opponent?.petName||'',xpDelta,weightDelta};
+        opponentName:opponent?.name||'Đối thủ',...petBattleHistoryFighters(player,opponent),xpDelta,weightDelta};
     const records=attendancePetRecords(root,now).map(p=>{
         if(p.id!==petId)return p;
         const history=Array.isArray(p.battleHistory)?p.battleHistory:[];
@@ -9233,7 +9238,11 @@ function createAttendancePet3D(buttonId='attendancePetSwimmer',artId='attendance
     }
     function build(s,view) {
         buildPetMesh(s,view);
-        if(!s.model||view.egg)return;
+        if(!s.model)return;
+        if(view.egg){
+            if(presentation==='showcase')fitRankingCamera(s,attendancePetScale(view));
+            return;
+        }
         const T=s.THREE,bounds=new T.Box3();
         for(const part of s.model.children)if(!part.isSprite)bounds.expandByObject(part);
         if(bounds.isEmpty())return;
@@ -9242,6 +9251,26 @@ function createAttendancePet3D(buttonId='attendancePetSwimmer',artId='attendance
         const span=Math.max(size.x,size.z,size.y*1.3,.5);
         const divine=view.level>=ATTENDANCE_PET_MAX_LEVEL&&view.branch;
         s.model.userData.visualScale=2.65/span*(divine?(view.branch==='swamp'?1.36:1.17):1);
+        if(presentation==='showcase')fitRankingCamera(s,s.model.userData.visualScale*attendancePetScale(view));
+    }
+    function fitRankingCamera(s,scale,rotating=true){
+        const T=s.THREE,camera=s.camera,model=s.model,bounds=new T.Box3();
+        // Measure the model without its decorative glow.
+        const probe=new T.Box3();
+        model.updateWorldMatrix(true,true);
+        for(const part of model.children)if(!part.isSprite)bounds.union(probe.setFromObject(part));
+        if(bounds.isEmpty())return;
+        const center=bounds.getCenter(new T.Vector3()),half=bounds.getSize(new T.Vector3()).multiplyScalar(.5);
+        if(rotating){
+            const currentScale=model.scale.x;
+            const radius=Math.hypot(Math.abs(center.x)+half.x,Math.abs(center.z)+half.z);
+            half.set(radius,half.y,radius).multiplyScalar(scale/currentScale);
+            center.set(0,(center.y-model.position.y)*scale/currentScale,0);
+        }
+        const padding=.84,vertical=Math.tan(camera.fov*Math.PI/360)/camera.zoom;
+        const distance=Math.max(6,half.z+Math.max(half.y,half.x/camera.aspect)/(vertical*padding));
+        camera.position.set(center.x,center.y,center.z+distance);
+        camera.lookAt(center);
     }
     function buildPetMesh(s,view) {
         disposeModel(s);
@@ -10294,6 +10323,7 @@ function createAttendancePet3D(buttonId='attendancePetSwimmer',artId='attendance
         }
         s.camera.zoom=preview?.73*Math.min(1,width/height):staged?(arena?.79*height/renderHeight:.83)*Math.min(1,width/height):1;
         s.camera.updateProjectionMatrix();
+        if(presentation==='showcase'&&s.model)fitRankingCamera(s,(s.model.userData.visualScale||1)*attendancePetScale(s.view));
     }
     function start(){
         stop();const token=generation,button=document.getElementById(buttonId);
@@ -10493,13 +10523,14 @@ function createAttendancePet3D(buttonId='attendancePetSwimmer',artId='attendance
             if(preview){delete preview.dataset.modelLoading;preview.replaceChildren();}
         }
     }
-    async function thumbnail(view){
+    async function thumbnail(view,fit=false){
         const s=state;if(!s)return null;update(view);await s.ready;
         if(state!==s)return null;
         if(s.renderer&&s.model){
             try{
                 s.model.rotation.y=.25;s.model.rotation.z=view.dead?Math.PI*.75:0;
                 s.model.scale.setScalar(attendancePetPortraitScale(view));
+                if(fit)fitRankingCamera(s,s.model.scale.x,false);
                 s.renderer.render(s.scene,s.camera);
                 const source=s.renderer.domElement.toDataURL('image/png');if(source.startsWith('data:image/png'))return source;
             }catch{}
@@ -10990,7 +11021,7 @@ function petComparisonThumbnail(view){
             const button=document.createElement('button'),art=document.createElement('span');button.id='petComparisonRenderWorker';button.type='button';button.hidden=true;button.setAttribute('aria-hidden','true');art.id='petComparisonRenderArt';button.appendChild(art);document.body.appendChild(button);
             const renderer=createAttendancePet3D(button.id,art.id,null);petComparisonImageWorker={button,renderer};renderer.start();
         }
-        const source=await petComparisonImageWorker.renderer.thumbnail(view);
+        const source=await petComparisonImageWorker.renderer.thumbnail(view,true);
         if(generation!==petComparisonImageGeneration)return null;
         if(source){petComparisonImageCache.set(key,source);while(petComparisonImageCache.size>96)petComparisonImageCache.delete(petComparisonImageCache.keys().next().value);}
         return source;
@@ -11013,17 +11044,29 @@ function renderPetComparison(force=false){
     body.replaceChildren(...rows.map(row=>{
         const tr=document.createElement('tr');if(row.uid===currentUser.uid)tr.classList.add('is-me');if(row.dead)tr.classList.add('is-dead');
         const cell=text=>{const td=document.createElement('td');td.textContent=text;tr.appendChild(td);return td;};
-        cell(row.rank?(['🥇','🥈','🥉'][row.rank-1]||String(row.rank)):'—').className='pet-compare-rank';
-        const owner=cell(row.ownerName);if(row.uid===currentUser.uid){const badge=document.createElement('small');badge.className='pet-compare-me';badge.textContent='Bạn';owner.appendChild(badge);}
-        const pet=cell(''),identity=document.createElement('div'),picture=document.createElement('button'),image=document.createElement('img'),name=document.createElement('span');
-        identity.className='pet-compare-identity';picture.className='pet-compare-picture is-loading';image.alt=`${row.petName} · ${row.species} · Cấp ${row.level}`;image.width=76;image.height=56;image.decoding='async';image.hidden=true;name.className='pet-compare-name';name.textContent=row.petName;
+        const medal=['🥇','🥈','🥉'][row.rank-1];
+        const rankCell=cell(medal||(row.rank?String(row.rank):'—'));
+        rankCell.className='pet-compare-rank';
+        if(medal){
+            rankCell.classList.add('has-medal');
+            rankCell.setAttribute('aria-label',`Hạng ${row.rank}`);
+        }
+        const pet=cell(''),identity=document.createElement('div'),frame=document.createElement('div');
+        const picture=document.createElement('button'),image=document.createElement('img'),name=document.createElement('span');
+        frame.className='pet-compare-frame';
+        if(row.rank>=1&&row.rank<=3)frame.dataset.rank=row.rank;
+        const labels=document.createElement('div'),owner=document.createElement('strong');
+        owner.className='pet-compare-owner';owner.textContent=row.ownerName;
+        if(row.uid===currentUser.uid){const badge=document.createElement('small');badge.className='pet-compare-me';badge.textContent='Bạn';owner.appendChild(badge);}
+        identity.className='pet-compare-identity';picture.className='pet-compare-picture is-loading';image.alt=`${row.petName} · ${row.species} · Cấp ${row.level}`;image.width=70;image.height=52;image.decoding='async';image.hidden=true;name.className='pet-compare-name';name.textContent=row.petName;
         picture.type='button';
         picture.setAttribute('aria-label',`Xem mô hình 3D của ${row.petName}`);
         picture.setAttribute('aria-haspopup','dialog');
         picture.addEventListener('click',()=>openPetRankingPreview(row));
         const previewBadge=document.createElement('span');previewBadge.textContent='3D';previewBadge.setAttribute('aria-hidden','true');
-        if(row.petName!==row.species){const species=document.createElement('small');species.className='pet-compare-species';species.textContent=row.species;name.appendChild(species);}
-        picture.append(image,previewBadge);identity.append(picture,name);pet.appendChild(identity);
+        labels.append(owner,name);
+        if(row.petName!==row.species){const species=document.createElement('small');species.className='pet-compare-species';species.textContent=row.species;labels.appendChild(species);}
+        picture.append(image,previewBadge);frame.appendChild(picture);identity.append(frame,labels);pet.appendChild(identity);
         const generation=petComparisonImageGeneration;
         petComparisonThumbnail(row.appearance).then(source=>{if(source&&generation===petComparisonImageGeneration&&image.isConnected){image.src=source;image.hidden=false;picture.classList.remove('is-loading');}});
         const level=cell(`Cấp ${row.level} · ${row.branchName}`);
@@ -11081,19 +11124,37 @@ async function openPetBattleHistory(row){
     if(token!==petHistoryRequest||!dialog.open)return;
     const results={win:'Thắng',loss:'Thua',draw:'Hòa'};
     const signed=(delta,format)=>`${delta>0?'+':delta<0?'−':''}${format(Math.abs(delta))}`;
+    const fighterCard=(owner,pet,power,element)=>{
+        const card=document.createElement('div'),member=document.createElement('small'),name=document.createElement('strong');
+        const fields=document.createElement('dl');
+        const guardian=petBattleSpirit(element)?.name;
+        card.className='pet-history-fighter';
+        member.textContent=owner;name.textContent=pet||'Chưa có tên thú cưng';
+        for(const [label,value] of [
+            ['Lực chiến',Number.isFinite(power)?petPowerLabel(power):'Chưa lưu'],
+            ['Hộ mệnh',guardian||'Chưa lưu']
+        ]){
+            const term=document.createElement('dt'),description=document.createElement('dd');
+            term.textContent=label;description.textContent=value;fields.append(term,description);
+        }
+        card.append(member,name,fields);
+        return card;
+    };
     list.replaceChildren(...entries.filter(entry=>entry&&Object.hasOwn(results,entry.result)).map(entry=>{
-        const item=document.createElement('li'),name=document.createElement('strong');
-        const details=document.createElement('small');
-        const badge=document.createElement('strong'),identity=document.createElement('div'),date=document.createElement('small');
+        const item=document.createElement('li'),header=document.createElement('div'),fighters=document.createElement('div');
+        const details=document.createElement('small'),badge=document.createElement('strong'),date=document.createElement('small');
+        header.className='pet-history-match-header';fighters.className='pet-history-fighters';
         badge.className='pet-history-result';
         badge.textContent=results[entry.result];
-        name.textContent=entry.opponentName||'Đối thủ';
-        if(entry.opponentPetName)name.title=entry.opponentPetName;
-        date.textContent=new Date(entry.endedAt).toLocaleString('vi-VN',{timeZone:'Asia/Bangkok',day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});
+        date.textContent=new Date(entry.endedAt).toLocaleString('vi-VN',{timeZone:'Asia/Bangkok',day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'});
         details.textContent=`${signed(Number(entry.xpDelta)||0,value=>`${value} EXP`)} · ${signed(Number(entry.weightDelta)||0,petWeightLabel)}`;
-        identity.append(name,date);
+        header.append(badge,date,details);
+        fighters.append(
+            fighterCard(row.ownerName,entry.petName||row.petName,entry.power,entry.element),
+            fighterCard(entry.opponentName||'Đối thủ',entry.opponentPetName,entry.opponentPower,entry.opponentElement)
+        );
         item.dataset.result=entry.result;
-        item.append(badge,identity,details);
+        item.append(header,fighters);
         return item;
     }));
     status.hidden=list.childElementCount>0;
@@ -11746,7 +11807,7 @@ const PetBattleGame=(()=>{
     const state={uid:null,own:null,matches:new Map(),subs:new Map(),failedSubs:new Set(),active:'',busy:false,message:'',cooldown:0,autoOpened:new Set(),inviteSnoozedUntil:new Map(),models:[],lastTurn:'',setupKey:'',listKey:'',lastSync:0,timer:null,botRoll:0};
     const el=id=>document.getElementById(id),mine=()=>currentUser&&state.uid===currentUser.uid;
     const ownRef=()=>attendancePetRef||authenticatedProfileSnapshot?.ref;
-    const BOT_DAILY_LIMIT=5;
+    const BOT_DAILY_LIMIT=10;
     function botDailyUsage(profile=state.own,day=todayKey()){
         const saved=profile?.petBotDailyBattles;
         const current=saved?.day===day?saved:{};

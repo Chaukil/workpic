@@ -51,8 +51,8 @@ console.log(`Deploy dist/: index.html (${((await stat('dist/index.html')).size /
 
     "test": async () => {
 const helperSource = fs.readFileSync('app.js', 'utf8').replace(/\r\n/g,'\n').split('// BEGIN SHARED HELPERS\n')[1].split('// END SHARED HELPERS')[0];
-const helperModule = helperSource + '\nexport { convertWorkHoursRows, resolveApiUrl, vietnameseLunar, dateKey, monthPair, holidaysForYear, personalEventOccurs, checklistFromText, compareScheduleEntries, reconcileChildren, reconcileMarkup, createScheduleCache, jobColorStyle, advanceStormWater, scoopStormWater, loadStormWater, saveStormWater, attendancePetDay, newAttendancePet, attendancePetView, transitionAttendancePet, adjustAdminPet, attendancePetMotion, attendancePetTravelBounds, attendancePetCatalog, attendancePetScale, ATTENDANCE_PET_BRANCHES, normalizePetNickname, attendancePetRecords, attendancePetSelected, attendancePetHouseholdDay, transitionPetHousehold, attendancePetWeight, attendancePetActivityTime, buildPetComparison, unchangedPetAdminAction, petBattleBudget, petBattleStats, petBattleMaxHp, petBattlePower, petBattleRps, petBattleSimulation, petBattlePlayback, petBattleChangeWeight, petBattleFighter, petBattleClaimAmount, petBattleSettleXp, petBattleCompletePet, petBattleMatchup,  petBattleEffectiveStats, makePetBattleBot, petBattleSpirit, petBattleSkill, petGuardianAscension, petUltimateTuning, petBattleCommitment };';
-const { convertWorkHoursRows, resolveApiUrl, vietnameseLunar, dateKey, monthPair, holidaysForYear, personalEventOccurs, checklistFromText, compareScheduleEntries, reconcileChildren, reconcileMarkup, createScheduleCache, jobColorStyle, advanceStormWater, scoopStormWater, loadStormWater, saveStormWater, attendancePetDay, newAttendancePet, attendancePetView, transitionAttendancePet, adjustAdminPet, attendancePetMotion, attendancePetTravelBounds, attendancePetCatalog, attendancePetScale, ATTENDANCE_PET_BRANCHES, normalizePetNickname, attendancePetRecords, attendancePetSelected, attendancePetHouseholdDay, transitionPetHousehold, attendancePetWeight, attendancePetActivityTime, buildPetComparison, unchangedPetAdminAction, petBattleBudget, petBattleStats, petBattleMaxHp, petBattlePower, petBattleRps, petBattleSimulation, petBattlePlayback, petBattleChangeWeight, petBattleFighter, petBattleClaimAmount, petBattleSettleXp, petBattleCompletePet, petBattleMatchup,  petBattleEffectiveStats, makePetBattleBot, petBattleSpirit, petBattleSkill, petGuardianAscension, petUltimateTuning, petBattleCommitment } = await import('data:text/javascript;base64,' + Buffer.from(helperModule).toString('base64'));
+const helperModule = helperSource + '\nexport { convertWorkHoursRows, resolveApiUrl, vietnameseLunar, dateKey, monthPair, holidaysForYear, personalEventOccurs, checklistFromText, compareScheduleEntries, reconcileChildren, reconcileMarkup, createScheduleCache, jobColorStyle, advanceStormWater, scoopStormWater, loadStormWater, saveStormWater, attendancePetDay, newAttendancePet, attendancePetView, transitionAttendancePet, adjustAdminPet, attendancePetMotion, attendancePetTravelBounds, attendancePetCatalog, attendancePetScale, ATTENDANCE_PET_BRANCHES, normalizePetNickname, attendancePetRecords, attendancePetSelected, attendancePetHouseholdDay, transitionPetHousehold, attendancePetWeight, attendancePetActivityTime, buildPetComparison, unchangedPetAdminAction, petBattleBudget, petBattleStats, petBattleMaxHp, petBattlePower, petBattleRps, petBattleSimulation, petBattlePlayback, petBattleChangeWeight, petBattleFighter, petBattleClaimAmount, petBattleSettleXp, petBattleCompletePet, petBattleHistoryFighters, petBattleMatchup,  petBattleEffectiveStats, makePetBattleBot, petBattleSpirit, petBattleSkill, petGuardianAscension, petUltimateTuning, petBattleCommitment };';
+const { convertWorkHoursRows, resolveApiUrl, vietnameseLunar, dateKey, monthPair, holidaysForYear, personalEventOccurs, checklistFromText, compareScheduleEntries, reconcileChildren, reconcileMarkup, createScheduleCache, jobColorStyle, advanceStormWater, scoopStormWater, loadStormWater, saveStormWater, attendancePetDay, newAttendancePet, attendancePetView, transitionAttendancePet, adjustAdminPet, attendancePetMotion, attendancePetTravelBounds, attendancePetCatalog, attendancePetScale, ATTENDANCE_PET_BRANCHES, normalizePetNickname, attendancePetRecords, attendancePetSelected, attendancePetHouseholdDay, transitionPetHousehold, attendancePetWeight, attendancePetActivityTime, buildPetComparison, unchangedPetAdminAction, petBattleBudget, petBattleStats, petBattleMaxHp, petBattlePower, petBattleRps, petBattleSimulation, petBattlePlayback, petBattleChangeWeight, petBattleFighter, petBattleClaimAmount, petBattleSettleXp, petBattleCompletePet, petBattleHistoryFighters, petBattleMatchup,  petBattleEffectiveStats, makePetBattleBot, petBattleSpirit, petBattleSkill, petGuardianAscension, petUltimateTuning, petBattleCommitment } = await import('data:text/javascript;base64,' + Buffer.from(helperModule).toString('base64'));
 
 
 
@@ -143,7 +143,7 @@ test('Firestore-only Bot settlement uses one idempotent client transaction', () 
     assert.match(mutateBot, /transaction\.update\(ref,patch\)/);
     assert.match(mutateBot, /usage\[difficulty\]>=botBattleLimit\(usage,difficulty\)/);
     assert.match(mutateBot, /transaction\.update\(ref,\{petBotDailyBattles:usage,petBattleStatsByPet\}\)/);
-    assert.match(client, /const BOT_DAILY_LIMIT=5/);
+    assert.match(client, /const BOT_DAILY_LIMIT=10/);
     const botBattle = backend.slice(backend.indexOf('async function botBattle('), backend.indexOf('async function ranking('));
     assert.match(botBattle, /petBattleSimulation\(players, firstUid, id\)/);
     assert.match(botBattle, /db\.runTransaction/);
@@ -1481,8 +1481,8 @@ test('cloud pets migrate once and the server settles both profiles once without 
   Date:Clock,HttpsError,FieldValue:{delete:()=>removed},randomUUID:()=>String(commits.length),randomInt:()=>0,
   ATTENDANCE_PET_BRANCHES,attendancePetActivityTime,attendancePetRecords,attendancePetView,buildPetComparison,petBattleBudget,petBattlePower,
   transitionPetHousehold,petBattleFighter,petBattleChangeWeight,petBattleSimulation,petBattleSettleXp,
-  petBattleCompletePet,makePetBattleBot,petBattleTime:value=>Number(value)||0,PET_BATTLE_STEP_MS:1800,
-  week:7*86400000,pageSize:20,botDailyLimit:5,rankingCache:undefined};
+  petBattleCompletePet,petBattleHistoryFighters,makePetBattleBot,petBattleTime:value=>Number(value)||0,PET_BATTLE_STEP_MS:1800,
+ week:7*86400000,pageSize:20,botDailyLimit:10,rankingCache:undefined};
  vm.createContext(context);
  vm.runInContext(source.slice(source.indexOf('function requireId'),source.indexOf('export const workpicPets'))+
   '\nglobalThis.cloud={openProfile,care,battle,settle,deadline,ranking,botBattle};',context);
@@ -1514,6 +1514,13 @@ test('cloud pets migrate once and the server settles both profiles once without 
  assert.equal(winner.attendancePet.weightGrams,1200);
  assert.equal(loser.attendancePet.weightGrams,800);
  assert.equal(winner.attendancePet.battleHistory[0].xpDelta,1);
+ const winnerHistory=winner.attendancePet.battleHistory[0];
+ assert.equal(winnerHistory.petName,match.players[0].petName);
+ assert.equal(winnerHistory.opponentPetName,match.players[1].petName);
+ assert.equal(winnerHistory.power,petBattlePower(petBattleEffectiveStats(match.players[0],match.players[1])));
+ assert.equal(winnerHistory.opponentPower,petBattlePower(petBattleEffectiveStats(match.players[1],match.players[0])));
+ assert.equal(winnerHistory.element,'water');
+ assert.equal(winnerHistory.opponentElement,'water');
  assert.equal(loser.attendancePet.battleHistory[0].xpDelta,-1);
  assert.equal(loser.attendancePet.battleHistory[0].weightDelta,-200);
  assert.deepEqual(winner.petBattleLocks,{});
@@ -1537,8 +1544,12 @@ test('cloud pets migrate once and the server settles both profiles once without 
  assert.deepEqual(commits.at(-1),['petProfiles/a',`petCloudBattles/${botId}`]);
  const expectedDelta=botRecord.winnerUid==='a'?botRecord.stakeGrams*botRecord.rewardMultiplier:botRecord.winnerUid?-botRecord.stakeGrams:0;
  assert.equal(attendancePetView(documents.get('petProfiles/a').attendancePet,clock).weightGrams,startWeight+expectedDelta);
- for(let attempt=0;attempt<4;attempt++)await botBattle('a',{action:'start',petId:botPet.id,stats:{attack:30,magic:20,defense:10,magicReduction:10,physicalReduction:10,dodge:5,luck:5,health:10},element:'fire',difficulty:'hard'});
- await assert.rejects(botBattle('a',{action:'start',petId:botPet.id,stats:{attack:30,magic:20,defense:10,magicReduction:10,physicalReduction:10,dodge:5,luck:5,health:10},element:'fire',difficulty:'hard'}),/5 trận Bot hôm nay/,'the fifth daily match is allowed and the sixth is blocked');
+ const botStart={action:'start',petId:botPet.id,stats:{attack:30,magic:20,defense:10,magicReduction:10,physicalReduction:10,dodge:5,luck:5,health:10},element:'fire',difficulty:'hard'};
+ for(let attempt=1;attempt<10;attempt++)await botBattle('a',botStart);
+ assert.equal(documents.get('petProfiles/a').petBotDailyBattles.hard,10);
+ await assert.rejects(botBattle('a',botStart),/10 trận Bot hôm nay/,'the eleventh daily match is blocked');
+ await botBattle('a',{...botStart,difficulty:'easy'});
+ assert.equal(documents.get('petProfiles/a').petBotDailyBattles.easy,1,'the limit applies independently per difficulty');
  const afterBotClaim=commits.length;
  await botBattle('a',{action:'claim',id:botId});
  assert.equal(commits.length,afterBotClaim,'a duplicate Bot claim cannot settle twice');
@@ -2292,6 +2303,7 @@ try {
     check(document.getElementById('petGameWeight').textContent===petWeightLabel(currentWeight),'care form displays selected pet weight');
     const comparisonNow=Date.now();
     usersDirectorySnapshot={docs:[
+      {id:'me',data:()=>petRecord},
       {id:'active',data:()=>({uid:'active',displayName:'Active trainer',attendancePet:{...newAttendancePet(comparisonNow-7200000),weightGrams:9000,lastCheckinAt:comparisonNow-1000,branch:'fish',checkins:90,battleHistory:[{id:'example',result:'win',opponentName:'Rival',xpDelta:1,weightDelta:200,endedAt:comparisonNow-1000}]}})},
       {id:'inactive',data:()=>({uid:'inactive',displayName:'Inactive trainer',attendancePet:{...newAttendancePet(comparisonNow-10*86400000),weightGrams:90000,lastCheckinAt:comparisonNow-8*86400000}})}
     ]};
@@ -2308,24 +2320,28 @@ try {
     check(document.querySelector('#petCompareRows .pet-compare-power')?.textContent.length>0&&document.getElementById('petCompareDescription').textContent.includes('lực chiến'),'ranking can switch to weighted battle power');
     rankingMode.value='level';rankingMode.dispatchEvent(new Event('change'));await new Promise(resolve=>setTimeout(resolve,0));
     const rivalRanking=[...document.querySelectorAll('#petCompareRows tr')].find(row=>row.textContent.includes('Active trainer'));
+    check(rivalRanking.querySelector('.pet-compare-owner + .pet-compare-name'),'ranking stacks the member name above the pet name');
     check(rivalRanking.querySelector('.pet-compare-weight').textContent==='9,0 kg','ranking still displays pet weight');
     document.querySelector('#petCompareRows .pet-compare-picture').click();
     check(document.getElementById('petRankingPreviewDialog').open&&modelViews.get('petRankingPreviewModel')?.mode==='showcase','the ranked pet opens a rotating model');
     document.getElementById('petRankingPreviewClose').click();
     check(!modelViews.has('petRankingPreviewModel'),'closing the ranking preview releases the renderer');
     rivalRanking.querySelector('.pet-compare-history-button').click();
+    await Promise.resolve();
     const historyText=document.getElementById('petBattleHistoryList').textContent;
-    check(document.getElementById('petBattleHistoryDialog').open&&historyText.includes('Thắng · Rival')&&historyText.includes('+1 EXP · +0,2 kg'),'ranking opens the selected pet history with signed totals');
+    check(document.getElementById('petBattleHistoryDialog').open&&historyText.includes('Thắng')&&historyText.includes('Rival')&&historyText.includes('+1 EXP · +0,2 kg')&&historyText.includes('Chưa lưu'),'ranking shows signed totals and supports older history');
     document.getElementById('petBattleHistoryClose').click();
-    const cloudRows=buildPetComparison(usersDirectorySnapshot.docs.map(doc=>({id:doc.id,...doc.data()})),comparisonNow);
-    const cloudHistory=cloudRows[0].battleHistory,cloudCalls=[];
+    const cloudRow=buildPetComparison(usersDirectorySnapshot.docs.map(doc=>({id:doc.id,...doc.data()})),comparisonNow).find(row=>row.uid==='active');
+    const cloudHistory=cloudRow.battleHistory,cloudCalls=[];
     petCloudRequest=async(kind,data)=>{
         cloudCalls.push([kind,data]);
-        if(kind==='history')return {entries:cloudHistory};
-        const {battleHistory,...row}=cloudRows[0];
+        if(kind==='history')return {entries:cloudHistory.map(entry=>({...entry,petName:'Diver',power:620,element:'water',opponentPetName:'Ember',opponentPower:580,opponentElement:'fire'}))};
+        const {battleHistory,...row}=cloudRow;
         return data.offset?{rows:[{...row,petId:'second-pet',rank:2}],nextOffset:null}:{rows:[row],nextOffset:20};
     };
     document.getElementById('petCompareClose').click();
+    document.getElementById('petCompareDialog').dispatchEvent(new Event('close'));
+    petRankingByBranch.clear();petHistoryById.clear();
     PET_CLOUD_ENABLED=true;
     renderAttendancePet();
     check(cloudCalls.length===0,'background pet render does not load ranking or history');
@@ -2334,15 +2350,16 @@ try {
     document.getElementById('petCompareMore').click();await Promise.resolve();
     check(cloudCalls[1][1].offset===20&&document.querySelectorAll('#petCompareRows tr').length===2,'ranking fetches the next page on demand');
     document.querySelector('#petCompareRows .pet-compare-history-button').click();await Promise.resolve();
-    check(cloudCalls[2][0]==='history'&&document.getElementById('petBattleHistoryList').textContent.includes('Rival'),'cloud history fetches only after the row action');
+    const fighters=[...document.querySelectorAll('#petBattleHistoryList .pet-history-fighter')].map(card=>card.textContent);
+    check(cloudCalls[2][0]==='history'&&['Diver','620','Huyền Vũ'].every(text=>fighters[0]?.includes(text))&&['Rival','Ember','580','Chu Tước'].every(text=>fighters[1]?.includes(text)),'cloud history shows both pets, their power and their guardians');
     document.getElementById('petBattleHistoryClose').click();
     document.querySelector('#petCompareRows .pet-compare-history-button').click();await Promise.resolve();
     check(cloudCalls.length===3,'reopening recent history uses the cache');
     document.getElementById('petBattleHistoryClose').click();
-    PET_CLOUD_ENABLED=false;renderPetComparison(true);
+    PET_CLOUD_ENABLED=false;petRankingByBranch.clear();await loadPetRanking();
     check(rivalRanking.querySelector('.pet-compare-xp').textContent==='0/10 EXP · Còn 10 EXP','comparison shows EXP within the current level and remaining EXP');
     check(document.querySelector('#petCompareRows .is-me'),'own pets are highlighted');
-    document.getElementById('petCompareBranch').value='fish';document.getElementById('petCompareBranch').dispatchEvent(new Event('change'));
+    document.getElementById('petCompareBranch').value='fish';document.getElementById('petCompareBranch').dispatchEvent(new Event('change'));await Promise.resolve();
     check(document.querySelectorAll('#petCompareRows tr').length===1,'comparison filters pet branch');
     check(petWrites===writesBeforeCompare,'comparison does not write Firebase');
     document.getElementById('petCompareClose').click();document.getElementById('petCompareDialog').dispatchEvent(new Event('close'));check(!document.getElementById('petComparisonRenderWorker'),'closing comparison releases thumbnail renderer');document.getElementById('petCompareBranch').value='all';
