@@ -16307,6 +16307,29 @@ body.theme-dark .pet-power-badge { border-color:#fbbf2480; background:linear-gra
 .pet-battle-skill strong { position:absolute; bottom:24%; left:15%; right:15%; text-align:center; font-size:.82rem; text-shadow:0 2px 6px #000; animation:pet-battle-hit 1.4s both; }
 .pet-battle-skill.is-special strong { bottom:16%; color:#fff4c2; font-size:1rem; letter-spacing:.045em; text-shadow:0 2px 5px #21150c,0 0 18px var(--skill-color); }
 .pet-battle-skill.is-special span { font-size:calc(30px * var(--power)); text-shadow:0 0 12px currentColor,0 0 30px currentColor; }
+.pet-skill-beam {
+    position:absolute; left:var(--strike-x,44%); top:var(--strike-y,47%);
+    width:var(--beam-length,50%); height:12px; transform-origin:left center;
+    border-radius:70% 35% 35% 70%; background:linear-gradient(to bottom,transparent,#fff 45%,currentColor 70%,transparent);
+    box-shadow:0 0 15px currentColor; animation:pet-skill-beam .85s ease-out both;
+}
+.skill-water-jet .pet-skill-beam { height:9px; }
+@keyframes pet-skill-beam {
+    0% { opacity:0; transform:translateY(-50%) rotate(var(--beam-angle,0deg)) scaleX(.02); }
+    26%,65% { opacity:.94; transform:translateY(-50%) rotate(var(--beam-angle,0deg)) scaleX(1); }
+    100% { opacity:0; transform:translateY(-50%) rotate(var(--beam-angle,0deg)) scale(1,.3); }
+}
+.pet-battle-double-slam b {
+    position:absolute; left:calc(var(--strike-x) + var(--fist-offset,-16px)); top:var(--strike-y);
+    width:40px; height:19px; border:3px solid currentColor; border-radius:50%;
+    box-shadow:0 0 12px currentColor; opacity:0;
+    animation:pet-double-slam-impact .53s var(--slash-delay,0ms) ease-out both;
+}
+.pet-battle-double-slam b + b { --fist-offset:16px; }
+@keyframes pet-double-slam-impact {
+    8% { opacity:1; transform:translate(-50%,-50%) scale(.35); }
+    100% { opacity:0; transform:translate(-50%,-50%) scale(2.2); }
+}
 .skill-fang { --skill-color:#fda4af; }.skill-wave { --skill-color:#60a5fa; }.skill-fire { --skill-color:#fb923c; }.skill-wind { --skill-color:#c4b5fd; }.skill-claw { --skill-color:#fde047; }
 .skill-claw span { font-style:italic; transform:rotate(-25deg); }.skill-wave span { font-size:calc(45px * var(--power)); }.skill-water span { border:1px solid currentColor; border-radius:50%; }
 .tier-3 span { filter:drop-shadow(0 0 12px currentColor); }.tier-2,.tier-3 { background:radial-gradient(ellipse,#ffffff0a,transparent 65%); }

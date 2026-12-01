@@ -1022,6 +1022,12 @@ test('twelve evolution branches unlock at ray level, finish at level 30', () => 
   for(let i=1;i<stages.length;i++)assert.notEqual(stages[i].shape,stages[i-1].shape,'each level changes species silhouette');
 
   const change=transitionAttendancePet(pet,'branch:'+branch,now);
+  if(branch==='robot'){
+   assert.equal(change.result,'invalid','retired Transformer cannot be selected');
+   const legacy=attendancePetView({...pet,branch:'robot',checkins:290},now);
+   assert.equal(legacy.form.name,stages.at(-1).name,'retired branch pets retain their original progress');
+   continue;
+  }
   assert.equal(change.pet.checkins,80);assert.equal(change.pet.branch,branch);
   assert.equal(attendancePetView(JSON.parse(JSON.stringify(change.pet)),now).branch,branch);
   const first=attendancePetView({...change.pet,checkins:90},now),last=attendancePetView({...change.pet,checkins:290},now);
@@ -1040,6 +1046,11 @@ test('twelve evolution branches unlock at ray level, finish at level 30', () => 
   assert.equal(switched.pet.checkins,120);assert.equal(switched.pet.branch,branch);assert.equal(switched.changed,false);
  }
  const moves=new Set();
+ const attackFor=(branch,level)=>petBattleSkill({form:attendancePetCatalog(branch)[level-1],level,branch},'metal',true);
+ for(const [branch,level,effect] of [['gorilla',10,'nuclear'],['gorilla',30,'nuclear'],['bird',29,'feather'],['bird',30,'flame-feather'],
+     ['dino',30,'lightning'],['plant',30,'leaf'],['swamp',30,'venom'],['titanape',30,'double-slam'],['fish',30,'water-jet']]){
+  assert.equal(attackFor(branch,level).effect,effect);
+ }
  const common=attendancePetCatalog(null).map((form,index)=>({form,level:index+1}));
  const branchMoves=Object.entries(ATTENDANCE_PET_BRANCHES).flatMap(([branch,data])=>data.forms.map((form,index)=>({form,level:10+index,branch})));
  for(const appearance of [...common,...branchMoves]){
@@ -1319,7 +1330,7 @@ test('guardian combat effects, durations and visible statuses follow the selecte
  const recovered=criticalAgainstQilin.turns.find(turn=>turn.criticalHeal);
  assert.ok(recovered?.critical&&recovered.defender==='a');
  assert.equal(recovered.criticalHeal,Number((criticalAgainstQilin.maxHp[0]*.01).toFixed(2)));
- assert.equal(petBattleSkill({form:{kind:'dino'},level:30,branch:'dino'},'metal',true).label,'Hổ Gầm Trời');
+ assert.equal(petBattleSkill({form:{kind:'beast'},level:30,branch:'beast'},'metal',true).label,'Hổ Gầm Trời');
 });
 
 test('five elements resolve resolve across every unique matchup',()=>{
@@ -2406,7 +2417,7 @@ try {
     check(!document.getElementById('attendancePetBranchDialog').open&&document.getElementById('attendancePetDialog').open,'successful choice closes only branch form');
 
     petRecord.attendancePet={...petRecord.attendancePet,checkins:90};attendancePetData=petRecord.attendancePet;renderAttendancePet();
-    check(document.querySelectorAll('.pet-road-shared li').length===10&&document.querySelectorAll('.pet-road-branch').length===12,'journey shows the shared path and all twelve branches');
+    check(document.querySelectorAll('.pet-road-shared li').length===10&&document.querySelectorAll('.pet-road-branch').length===11,'journey shows the shared path and eleven selectable branches');
     check([...document.querySelectorAll('.pet-road-branch')].every(branch=>branch.querySelectorAll('li').length===21&&branch.textContent.includes('Cấp 30')),'every branch shows twenty species and a final evolution');
     const guide=document.getElementById('petGuideDialog');
     document.querySelector('[data-pet-guide="care"]').click();

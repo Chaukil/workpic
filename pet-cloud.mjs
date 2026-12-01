@@ -97,7 +97,7 @@ async function openProfile(uid) {
 
 async function care(uid, data, admin) {
     const action = typeof data.action === 'string' ? data.action : '';
-    const branch = action.startsWith('branch:') && Object.hasOwn(ATTENDANCE_PET_BRANCHES, action.slice(7));
+    const branch = action.startsWith('branch:') && action !== 'branch:robot' && Object.hasOwn(ATTENDANCE_PET_BRANCHES, action.slice(7));
     const allowed = admin ? ['feed', 'checkin', 'revive', 'hatch', 'evolve', 'egg', 'level'].includes(action)
         : ['feed', 'checkin', 'revive'].includes(action) || action.startsWith('rename:');
     if (!allowed && !branch) throw new HttpsError('invalid-argument', 'Thao tác thú cưng không hợp lệ.');
