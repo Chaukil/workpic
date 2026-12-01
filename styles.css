@@ -15702,7 +15702,7 @@ body.modal-open .attendance-pet-swimmer,body:has(dialog[open]) .attendance-pet-s
 .attendance-pet-preview:focus-visible { outline:2px solid var(--primary); outline-offset:3px; }
 .attendance-pet-preview::after { content:'Nhấn để thử chiêu'; position:absolute; right:10px; bottom:8px; z-index:4; padding:4px 7px; border-radius:7px; background:#07111dbb; color:#cbd5e1; font-size:.62rem; pointer-events:none; }
 .pet-preview-skill { --skill-color:#67e8f9; position:absolute; inset:0; z-index:3; overflow:hidden; color:var(--skill-color); pointer-events:none; }
-.pet-preview-skill span { position:absolute; left:44%; top:47%; font-size:26px; font-weight:900; text-shadow:0 0 8px currentColor,0 0 20px currentColor; animation:pet-skill-flight 1.1s calc(var(--i) * .025s) both; }
+.pet-preview-skill span { position:absolute; left:var(--strike-x,44%); top:var(--strike-y,47%); font-size:26px; font-weight:900; text-shadow:0 0 8px currentColor,0 0 20px currentColor; animation:pet-skill-flight 1.1s calc(var(--i) * .025s) both; }
 .pet-preview-skill strong { position:absolute; left:10%; right:10%; bottom:13%; text-align:center; color:#fff; font-size:.9rem; text-shadow:0 2px 8px #000,0 0 12px var(--skill-color); animation:pet-battle-hit 1.4s both; }
 .attendance-pet-preview > canvas,.attendance-pet-preview > svg { display: block; width: min(100%,300px) !important; height: auto !important; max-height: 210px; object-fit: contain; filter: drop-shadow(0 10px 12px #02061730); }
 @media (max-height: 700px) { .attendance-pet-preview { height: 160px; } .attendance-pet-preview > canvas,.attendance-pet-preview > svg { max-height: 160px; width: min(100%,230px) !important; } }
@@ -16314,6 +16314,11 @@ body.theme-dark .pet-power-badge { border-color:#fbbf2480; background:linear-gra
     box-shadow:0 0 15px currentColor; animation:pet-skill-beam .85s ease-out both;
 }
 .skill-water-jet .pet-skill-beam { height:9px; }
+.skill-nuclear .pet-skill-beam {
+    height:26px; border-radius:0;
+    clip-path:polygon(0 46%,14% 35%,36% 24%,56% 29%,80% 13%,100% 0,100% 100%,79% 88%,57% 72%,34% 79%,12% 66%,0 54%);
+    background:linear-gradient(to bottom,#752cce,currentColor 28%,#fff0ff 49%,currentColor 70%,#752cce);
+}
 @keyframes pet-skill-beam {
     0% { opacity:0; transform:translateY(-50%) rotate(var(--beam-angle,0deg)) scaleX(.02); }
     26%,65% { opacity:.94; transform:translateY(-50%) rotate(var(--beam-angle,0deg)) scaleX(1); }

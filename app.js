@@ -1160,7 +1160,7 @@ const PET_BATTLE_SKILL_NAMES={
     arthropod:['Vũ Điệu Đốm Đỏ','Kim Châm Hoàng Ong','Cước Gió','Song Liêm Lan','Giáp Ngọc Xoay','Cự Sừng Xung Kích','Giáp Goliath','Song Càng Lam','Vĩ Châm Hoàng Đế','Bát Trảo Đại Dương','Thiên Vĩ Phá Giáp']
 };
 const PET_BRANCH_ATTACK_FX={
-    nuclear:{glyph:'✦',color:'#c37bff',beam:true,path:'M5 35H66M20 25l43 5M20 45l43-5',description:'Phun luồng lửa nguyên tử về phía đối thủ.'},
+    nuclear:{color:'#c37bff',beam:true,beamOnly:true,path:'M5 35H66M20 25l43 5M20 45l43-5',description:'Phun luồng lửa nguyên tử về phía đối thủ.'},
     feather:{glyph:'🪶',color:'#d4e8ff',path:'M12 52Q9 16 59 11Q49 50 12 52L44 22M23 42l12-2',description:'Phóng một loạt lông vũ về phía đối thủ.'},
     'flame-feather':{glyph:'🪶',alternate:'🔥',color:'#ff984e',path:'M12 52Q9 16 59 11Q49 50 12 52L44 22M23 42l12-2',description:'Phóng lông vũ xen lẫn lửa về phía đối thủ.'},
     lightning:{glyph:'ϟ',color:'#a0fbff',path:'M7 35h19l-2-14 17 22 1-11h23',description:'Phun luồng điện về phía đối thủ.'},
@@ -9385,7 +9385,8 @@ function createAttendancePet3D(buttonId='attendancePetSwimmer',artId='attendance
     function buildPetMesh(s,view) {
         disposeModel(s);
         s.result=null;
-        const T=s.THREE,group=new T.Group();s.model=group;s.rig=[];s.dragonWave=null;s.dragonCrests=[];s.mouth=null;s.divineGlow=null;s.scene.add(group);
+        const T=s.THREE,group=new T.Group();s.model=group;s.rig=[];s.dragonWave=null;s.dragonCrests=[];s.mouth=null;s.attackMouth=null;s.divineGlow=null;s.scene.add(group);
+        const markAttackMouth=(x,y,z=0,parent=group)=>{s.attackMouth={point:new T.Vector3(x,y,z),parent};};
         const battlePresentation=presentation==='arena'||presentation==='portrait';
         const divineForm=view.level>=ATTENDANCE_PET_MAX_LEVEL&&view.branch&&!view.dead&&!view.egg;
         const divineColor={dino:'#42d9b2',bird:'#ff6842',fish:'#45c8e8',beast:'#f0d283',arthropod:'#b29aff',arctic:'#72daff',swamp:'#a4dd5a',plant:'#63e79d',robot:'#54caf4',gorilla:'#fa7ec7',titanape:'#ffaf62'}[view.branch]||view.form.color;
@@ -9556,6 +9557,7 @@ function createAttendancePet3D(buttonId='attendancePetSwimmer',artId='attendance
             tube(group,[[.40,.02,0],[.71,.23,0],[1.02,.30,0]],[.28,.21,.19],finMat);
             sphere(group,1.04,.33,0,.40,.24,.28,bodyMat);
             sphere(group,1.29,.25,0,.28,.14,.21,finMat);
+            markAttackMouth(1.56,.25);
             for(const side of [-1,1]){
                 sphere(group,1.12,.39,side*.25,.074,.042,.028,light);
                 tube(group,[[1.30,.45,side*.20],[1.08,.49,side*.28],[.92,.48,side*.24]],[.035,.068,.025],shell);
@@ -9858,6 +9860,7 @@ function createAttendancePet3D(buttonId='attendancePetSwimmer',artId='attendance
             sphere(group,.46,height*.94,0,.28,.20,bulk*.40,bodyMat);
             const snout=sphere(group,.69,height*1.03,0,.27,.103,bulk*.30,shale);snout.rotation.z=.24;
             const jaw=sphere(group,.65,height*.89,0,.27,.078,bulk*.32,bodyMat);jaw.rotation.z=.14;
+            markAttackMouth(.93,height*.955+.043);
             const dorsal=(parent,x,y,z,size)=>{
                 fin(parent,[[x-size*.41,y],[x-size*.68,y+size*.37],[x-size*.52,y+size*.71],[x-size*.34,y+size*.60],
                     [x-size*.42,y+size],[x-size*.06,y+size*.77],[x+size*.22,y+size*.43],[x+size*.39,y]],spineMat,z);
@@ -10019,6 +10022,7 @@ function createAttendancePet3D(buttonId='attendancePetSwimmer',artId='attendance
                     }
                     sphere(group,.32,.40,0,.124,.15,.15,sap);
                     tube(group,[[.39,.96,-.15],[.45,.90,0],[.39,.96,.15]],[.023,.037,.023],heartwood);
+                    markAttackMouth(.47,.90);
                     sphere(group,-.31,2.04,0,.56,.28,.46,canopy);
                     sphere(group,-.38,2.48,0,.47,.26,.35,newLeaves);
                     sphere(group,-.48,2.70,.06,.32,.20,.26,newLeaves);
@@ -10097,6 +10101,7 @@ function createAttendancePet3D(buttonId='attendancePetSwimmer',artId='attendance
                         sphere(neck,x+.09,y,reach,.23*crest,.135*crest,.143*crest,armor);
                         sphere(neck,x+.23,y-.075,reach,.19,.071,.115,mouth);
                         sphere(neck,x+.26,y-.123,reach,.15,.047,.098,scales);
+                        if(i===0)markAttackMouth(x+.415,y-.08,reach,neck);
                         for(const side of [-1,1]){
                             const cheek=reach+side*.11;
                             sphere(neck,x+.19,y+.027,cheek,.040,.030,.026,eyeshine);
@@ -10532,6 +10537,7 @@ function createAttendancePet3D(buttonId='attendancePetSwimmer',artId='attendance
             sphere(group,.72,.54,0,.28,.21,.20,scarlet);
             sphere(group,.45,.11,0,.29,.22,.24,gold);
             tube(group,[[.88,.53,0],[1.04,.46,0],[1.04,.38,0]],[.107,.065,.004],gold);
+            markAttackMouth(1.07,.43);
             for(const side of [-1,1]){
                 sphere(group,.81,.59,side*.166,.067,.040,.034,ember);
                 tube(group,[[.90,.639,side*.13],[.73,.685,side*.17],[.53,.66,side*.14]],[.021,.049,.006],garnet);
@@ -10584,7 +10590,9 @@ function createAttendancePet3D(buttonId='attendancePetSwimmer',artId='attendance
                 eyes(group,.58,.25,.215);
             }
             const beakLength=shape==='crane'?.72:shape==='kingfisher'?.58:shape==='owl'?.16:.4;
-            cone(group,(shape==='crane'?.96:.69)+beakLength/2,shape==='crane'?.51:.12,0,shape==='owl'?.065:.095,beakLength,material(phoenix?'#c9a032':'#414447'),-Math.PI/2);
+            const beakBase=shape==='crane'?.96:.69,beakY=shape==='crane'?.51:.12;
+            cone(group,beakBase+beakLength/2,beakY,0,shape==='owl'?.065:.095,beakLength,material(phoenix?'#c9a032':'#414447'),-Math.PI/2);
+            markAttackMouth(beakBase+beakLength*(view.form.juvenile?.85:1),beakY);
             if(shape==='crane'){
                 tube(group,[[.23,.04,0],[.46,.37,0],[.65,.63,0],[.84,.52,0]],[.13,.115,.088,.085],cream);
                 sphere(group,.87,.53,0,.16,.12,.12,cream);
@@ -10631,6 +10639,7 @@ function createAttendancePet3D(buttonId='attendancePetSwimmer',artId='attendance
             sphere(group,1.47,.77,0,.40,.18,.23,jade);
             sphere(group,1.43,.61,0,.37,.10,.21,darkJade);
             sphere(group,1.53,.68,0,.28,.055,.21,black);
+            markAttackMouth(1.82,.69);
             for(const side of [-1,1]){
                 sphere(group,1.33,.906,side*.276,.075,.044,.030,light);
                 tube(group,[[1.48,.942,side*.22],[1.28,.995,side*.28],[1.09,.973,side*.29]],[.026,.069,.013],darkJade);
@@ -10877,7 +10886,7 @@ function createAttendancePet3D(buttonId='attendancePetSwimmer',artId='attendance
         s.scene.remove(mesh);mesh.geometry.dispose();mesh.material.dispose();mesh.dispose();s.burst=null;
     }
     function updateBattleBurst(s,pose,age,direction,reduced){
-        if(reduced||!pose.skill||age<0||age>=.9){disposeBattleBurst(s);return;}
+        if(reduced||!pose.skill||pose.skill.motion==='breath'||age<0||age>=.9){disposeBattleBurst(s);return;}
         const {motion,variant}=pose.skill,T=s.THREE;
         if(s.burst?.at!==pose.attackAt){
             disposeBattleBurst(s);
@@ -11154,7 +11163,19 @@ function createAttendancePet3D(buttonId='attendancePetSwimmer',artId='attendance
         fallback(view);const art=document.getElementById(artId);
         return art?.querySelector('svg')?'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(art.innerHTML):null;
     }
-    return {start,stop,update,preview,thumbnail,duelPose:pose=>{if(state){state.duel=pose;setBattleResult(state,pose.result||null);}},castSkill:(skill,color)=>{if(state?.view&&!state.view.dead&&!state.view.egg)state.previewAttack={attackAt:Date.now(),facing:0,kind:state.view.form.kind,level:state.view.level,skill,skillColor:color||state.view.form.color,previewMelee:petUsesMelee(state.view.form,skill)};},feed:()=>{if(state)state.fedAt=state.t;}};
+    function mouthScreen(){
+        const s=state,anchor=s?.attackMouth,canvas=s?.renderer?.domElement;
+        if(!anchor||!canvas?.isConnected||!canvas.width||!canvas.height)return null;
+        const rect=canvas.getBoundingClientRect();
+        if(!rect.width||!rect.height)return null;
+        const point=(s.mouthProjection||=new s.THREE.Vector3()).copy(anchor.point);
+        anchor.parent.localToWorld(point).project(s.camera);
+        // The canvas is letterboxed with object-fit: contain before it is displayed.
+        const fit=Math.min(rect.width/canvas.width,rect.height/canvas.height);
+        return {x:rect.left+rect.width/2+point.x*canvas.width*fit/2,
+            y:rect.top+rect.height/2-point.y*canvas.height*fit/2};
+    }
+    return {start,stop,update,preview,thumbnail,mouthScreen,duelPose:pose=>{if(state){state.duel=pose;setBattleResult(state,pose.result||null);}},castSkill:(skill,color)=>{if(state?.view&&!state.view.dead&&!state.view.egg)state.previewAttack={attackAt:Date.now(),facing:0,kind:state.view.form.kind,level:state.view.level,skill,skillColor:color||state.view.form.color,previewMelee:petUsesMelee(state.view.form,skill)};},feed:()=>{if(state)state.fedAt=state.t;}};
 }
 const AttendancePet3D=createAttendancePet3D();
 
@@ -12016,12 +12037,37 @@ function appendPetAttackFx(fx,skill,count){
     if(custom?.beam){
         const beam=document.createElement('i');beam.className='pet-skill-beam';fx.appendChild(beam);
     }
+    if(custom?.beamOnly)return;
     for(let i=0;i<count;i++){
         const spark=document.createElement('span');
         spark.textContent=custom?.alternate&&i%2?custom.alternate:glyph;
         spark.style.setProperty('--i',String(i));
         spark.style.setProperty('--y',`${Math.sin(i*2.399+skill.variant)*(28+skill.variant%15)}px`);
         fx.appendChild(spark);
+    }
+}
+function placePetProjectileFx(fx,renderer,container,source,target,followMouth){
+    const update=()=>{
+        const area=container.getBoundingClientRect();
+        const from=source.getBoundingClientRect(),to=target?.getBoundingClientRect();
+        const mouth=followMouth?renderer?.mouthScreen?.():null;
+        const x=mouth?.x??from.left+from.width/2,y=mouth?.y??from.top+from.height/2;
+        const dx=(to?to.left+to.width/2:area.left+area.width*.96)-x;
+        const dy=to?to.top+to.height/2-y:0;
+        fx.style.setProperty('--strike-x',`${x-area.left}px`);
+        fx.style.setProperty('--strike-y',`${y-area.top}px`);
+        fx.style.setProperty('--strike-dx',`${dx}px`);
+        fx.style.setProperty('--strike-dy',`${dy}px`);
+        fx.style.setProperty('--beam-length',`${Math.hypot(dx,dy)}px`);
+        fx.style.setProperty('--beam-angle',`${Math.atan2(dy,dx)}rad`);
+    };
+    update();
+    if(followMouth&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
+        const follow=()=>{
+            if(!fx.isConnected)return;
+            update();requestAnimationFrame(follow);
+        };
+        requestAnimationFrame(follow);
     }
 }
 function appendPetMeleeFx(fx,skill){
@@ -12044,6 +12090,7 @@ function previewAttendancePetSkill(){
         fx.style.setProperty('--slash-delay','450ms');
     }else{
         appendPetAttackFx(fx,skill,10);
+        if(skill.motion==='breath')placePetProjectileFx(fx,AttendancePet3D,preview,preview,null,true);
     }
     const caption=document.createElement('strong');caption.textContent=skill.label;fx.appendChild(caption);preview.appendChild(fx);
     setTimeout(()=>fx.remove(),1500);
@@ -13215,26 +13262,16 @@ const PetBattleGame=(()=>{
         fx.style.setProperty('--power',String(1+tier*.35));
         const index=m.players.findIndex(player=>player.uid===attacker.uid);
         const arena=stage.getBoundingClientRect();
-        const source=el(`petBattleModel${index}`).getBoundingClientRect();
-        const target=el(`petBattleModel${1-index}`).getBoundingClientRect();
-        const x=source.left+source.width/2,y=source.top+source.height/2;
-        fx.style.setProperty('--strike-x',`${x-arena.left}px`);
-        fx.style.setProperty('--strike-y',`${y-arena.top}px`);
-        const dx=target.left+target.width/2-x,dy=target.top+target.height/2-y;
-        fx.style.setProperty('--strike-dx',`${dx}px`);
-        fx.style.setProperty('--strike-dy',`${dy}px`);
-        if(custom?.beam){
-            fx.style.setProperty('--beam-length',`${Math.hypot(dx,dy)}px`);
-            fx.style.setProperty('--beam-angle',`${Math.atan2(dy,dx)}rad`);
-        }
+        const source=el(`petBattleModel${index}`),target=el(`petBattleModel${1-index}`);
         const element=PET_BATTLE_ELEMENTS.get(attacker.element);
         if(petUsesMelee(attacker.appearance.form,skill)){
             if(play.last.dodged)return;
             fx.className='pet-battle-skill';
             appendPetMeleeFx(fx,skill);
             fx.style.setProperty('--skill-color',custom?.color||element?.color||attacker.appearance.form.color);
-            fx.style.setProperty('--strike-x',`${target.left+target.width/2-arena.left}px`);
-            fx.style.setProperty('--strike-y',`${target.top+target.height/2-arena.top}px`);
+            const hit=target.getBoundingClientRect();
+            fx.style.setProperty('--strike-x',`${hit.left+hit.width/2-arena.left}px`);
+            fx.style.setProperty('--strike-y',`${hit.top+hit.height/2-arena.top}px`);
             const age=Date.now()-petBattleTime(m.startedAt)-(m.introMs===5000?5000:2000)-(play.count-1)*PET_BATTLE_STEP_MS;
             fx.style.setProperty('--slash-delay',`${630-age}ms`);
             if(custom){
@@ -13249,6 +13286,7 @@ const PetBattleGame=(()=>{
             const caption=document.createElement('strong');caption.textContent=label;fx.appendChild(caption);
         }
         stage.appendChild(fx);
+        placePetProjectileFx(fx,state.models[index],stage,source,target,skill.motion==='breath');
     }
     function renderStatComparison(players,stats){
         const comparison=el('petBattleStatComparison');
