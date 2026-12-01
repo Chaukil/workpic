@@ -1170,7 +1170,7 @@ test('same-level guardian round robin checks balance before ascension',()=>{
  }
 });
 
-test('level 30 guardian round robin stays within five points of an even win rate',()=>{
+test('level 30 guardian round robin preserves the balance range with the requested Qilin nerf',()=>{
  const keys=['wood','fire','water','metal','kitsune','pixiu','griffin','cerberus','centaur','qilin'];
  const fields=['attack','magic','defense','magicReduction','physicalReduction','dodge','luck','health'];
  const builds=[
@@ -1194,8 +1194,16 @@ test('level 30 guardian round robin stays within five points of an even win rate
  }
  for(const [guardian,score] of Object.entries(scores)){
   const rate=100*score/(rounds*(keys.length-1));
-  assert.ok(rate>=45&&rate<=55,`${guardian} at level 30 scored ${rate.toFixed(2)}%`);
+  const floor=guardian==='qilin'?35:45;
+  assert.ok(rate>=floor&&rate<=55,`${guardian} at level 30 scored ${rate.toFixed(2)}%`);
  }
+ const stats=builds[0],players=[
+  {uid:'a',element:'qilin',stats,appearance:{level:30,branch:'swamp'}},
+  {uid:'b',element:'metal',stats,appearance:{level:30,branch:'swamp'}}
+ ];
+ const reflected=petBattleSimulation(players,'a','reflection-cap').turns.filter(turn=>turn.reflectedDamage>0);
+ assert.ok(reflected.some(turn=>Math.abs(turn.reflectedDamage-turn.damage*.35)<=.011),'the ultimate can reach 35%');
+ assert.ok(reflected.every(turn=>turn.reflectedDamage<=turn.damage*.35+.011),'reflection never exceeds 35%');
 });
 
 test('level 30 boosts guardian effects once, including levels beyond 30',()=>{
@@ -2607,7 +2615,8 @@ try {
     usersDirectorySnapshot={docs:[{id:'opponent',data:()=>({uid:'opponent',displayName:'Rival',petBattleLocks:{'ui-incoming':{role:'challenger',peerUid:'me',createdAt:Date.now(),expiresAt:incoming.expiresAt}}})}]};
     PetBattleGame.sync();const inviteSnapshot=noteSnapshot;
     inviteSnapshot({id:incoming.id,exists:()=>true,data:()=>incoming});
-    check(document.getElementById('petBattleDialog').open&&battleState.active===incoming.id&&!document.getElementById('petBattleAccept').hidden,'directory invitation opens recipient room with accept button');
+    const roomReady=document.getElementById('petBattleReady');
+    check(document.getElementById('petBattleDialog').open&&battleState.active===incoming.id&&!roomReady.hidden&&roomReady.closest('#petBattleSide1')&&!document.getElementById('petBattleReject'),'recipient has one ready button beside their pet');
     check(document.getElementById('petBattleGuardianAdvice').hidden&&guardianButtons.every(button=>!button.classList.contains('is-recommended')&&!button.title.includes('Chu Tước')),'human-duel setup hides opponent-specific guardian recommendations and matchup hints');
     check(!document.getElementById('petBattleInvite').hidden&&document.getElementById('petBattleBadge').textContent==='1','incoming invite has a persistent banner and count');
     document.getElementById('petBattleClose').click();inviteSnapshot({id:incoming.id,exists:()=>true,data:()=>incoming});
@@ -2645,6 +2654,8 @@ try {
     check(!document.getElementById('petBattleRpsReveal').hidden&&document.getElementById('petBattleRpsWinner').textContent.includes('Trainer')&&document.getElementById('petBattleRpsHands').textContent.includes('✌'),'RPS reveal shows both hands and first attacker');
     check(petBattlePlayback(revealFixture).count===0&&document.getElementById('petBattleRpsCountdown').textContent.includes('5'),'five second reveal precedes combat');
     const readyFixture={...battleFixture,id:'ui-ready',roomFlow:true,status:'ready',startedAt:null,turns:[],maxHp:[],winnerUid:null,ready:{me:true},readyDeadline:Date.now()+120000};
+    battleState.matches.set(readyFixture.id,{...readyFixture,ready:{opponent:true}});PetBattleGame.open(readyFixture.id);
+    check(!roomReady.hidden&&roomReady.closest('#petBattleSide0'),'the host uses the same ready button beside their pet');
     battleState.matches.set(readyFixture.id,readyFixture);PetBattleGame.open(readyFixture.id);
     check(!document.getElementById('petBattleReadyPanel').hidden&&document.getElementById('petBattleReady').hidden&&document.getElementById('petBattleReady0').textContent==='Đã sẵn sàng','the ready badge appears next to the pet while waiting');
     const done={...battleFixture,id:'ui-done',status:'finished',startedAt:Date.now()-999999};battleState.matches.set(done.id,done);PetBattleGame.open(done.id);

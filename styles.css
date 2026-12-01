@@ -16104,7 +16104,7 @@ body.theme-dark .pet-power-badge { border-color:#fbbf2480; background:linear-gra
 .pet-battle-note { color:var(--muted); font-size:.7rem; line-height:1.65; margin:10px 0; }
 .pet-battle-note.invalid { color:var(--danger); font-weight:600; }
 .pet-battle-actions { display:flex; flex-wrap:wrap; gap:8px; margin:14px 0; }
-#petBattleCreate,#petBattleAccept { background:linear-gradient(130deg,#a78038,#d6b773); color:#17202a; border-color:#bb954d; font-weight:700; }
+#petBattleCreate { background:linear-gradient(130deg,#a78038,#d6b773); color:#17202a; border-color:#bb954d; font-weight:700; }
 .pet-battle-room-head { display:flex; justify-content:space-between; flex-wrap:wrap; gap:8px; padding:13px 0; font-size:.8rem; }
 .pet-battle-room-head span { color:#b99552; }
 .pet-battle-arena {
@@ -16163,14 +16163,14 @@ body.theme-dark .pet-power-badge { border-color:#fbbf2480; background:linear-gra
 .pet-battle-bot-levels { grid-template-columns:repeat(2,minmax(0,1fr)); }
 .pet-battle-draft-host:has(> .pet-battle-bot-levels) { grid-template-rows:22px 130px minmax(38px,auto) auto 28px auto auto; }
 .pet-battle-draft-host > #petBattleBotRecovery { grid-row:7; color:var(--muted); font-size:.65rem; font-variant-numeric:tabular-nums; }
-#petBattleReady,#petBattleBotStart,#petBattleAccept {
+#petBattleReady,#petBattleBotStart {
     min-width:124px; min-height:38px; padding:8px 15px;
     border:1px solid #ffe0a0; color:#211405;
     background:linear-gradient(160deg,#fff1b5,#f2c35e 55%,#c88527);
     font-weight:900; letter-spacing:.045em; text-transform:uppercase;
     box-shadow:0 3px 0 #80531f,0 0 15px #ffbd5238;
 }
-#petBattleReady:not(:disabled):hover,#petBattleBotStart:not(:disabled):hover,#petBattleAccept:not(:disabled):hover { filter:brightness(1.12); }
+#petBattleReady:not(:disabled):hover,#petBattleBotStart:not(:disabled):hover { filter:brightness(1.12); }
 .pet-battle-ready-under-power { display:block; margin:5px auto 8px; }
 .pet-battle-draft-host > .pet-battle-ready-under-power { grid-row:5; justify-self:center; margin:0; }
 @media(max-width:760px) {
