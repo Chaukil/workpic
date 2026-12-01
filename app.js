@@ -11491,8 +11491,12 @@ function initPetAdminPanel() {
                 await runTransaction(db,async tx=>{
                     if(!canControlPets()||auth.currentUser.uid!==uid)throw new Error('Phiên đăng nhập đã thay đổi.');
                     const snapshot=await tx.get(item.ref);
-                    if(snapshot.data()?.uid!==item.uid)throw new Error('Hồ sơ đã thay đổi.');
-                    const usage=petBotBattleUsage(snapshot.data());
+                    const profile=snapshot.data();
+                    if(profile?.uid!==item.uid)throw new Error('Hồ sơ đã thay đổi.');
+                    const day=attendancePetDay(Date.now());
+                    const saved=profile.petBotDailyBattles;
+                    // Leave recovery to the normal Bot battle flow.
+                    const usage={day,easy:0,medium:0,hard:0,extreme:0,...(saved?.day===day?saved:{})};
                     const bonus={...usage.bonus,[difficulty]:(Number(usage.bonus?.[difficulty])||0)+count};
                     tx.update(item.ref,{petBotDailyBattles:{...usage,bonus}});
                 },{maxAttempts:3});

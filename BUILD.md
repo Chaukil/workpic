@@ -245,6 +245,22 @@ This is not server-authoritative anti-cheat.
 
 The control center updates `attendancePet` for care and `petBotDailyBattles`
 for extra attempts of any difficulty, including Siêu khó.
+If your deployed rules already use `validAdminBotGrant()`, edit that function
+in [Firestore Rules](https://console.firebase.google.com/project/workpic-eb555/firestore/rules).
+Replace its `after.keys().hasOnly(...)` condition with the following conditions
+and publish. Omitted timestamps are treated as null for older profiles.
+
+```firestore
+        && after.keys().hasOnly(['day', 'easy', 'medium', 'hard', 'extreme', 'bonus', 'nextRecoveryAt'])
+        && after.get('nextRecoveryAt', null) == previous.get('nextRecoveryAt', null)
+```
+
+The control center preserves the stored counters and recovery timestamp for
+the current day. On the first grant of a new day it starts with zero used
+attempts and grants the selected bonus. The existing rule still limits a
+grant to 1–100 attempts in one difficulty.
+
+For older deployments without the pet admin care rule, add the care rule below.
 In [Firestore Rules](https://console.firebase.google.com/project/workpic-eb555/firestore/rules),
 add this rule inside the existing `match /users/{userId}` block and publish.
 Replace `ADMIN_AUTH_UID` with the Firebase Authentication UID for
@@ -257,10 +273,6 @@ allow update: if request.auth != null
   && request.resource.data.attendancePet is map
   && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['attendancePet']);
 
-allow update: if request.auth != null
-  && request.auth.uid == "ADMIN_AUTH_UID"
-  && request.resource.data.petBotDailyBattles is map
-  && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['petBotDailyBattles']);
 ```
 
 ### Firestore-only pet mode
@@ -324,33 +336,108 @@ service cloud.firestore {
         && data.get(field, '') == request.auth.uid;
     }
 
+    function isPetAdmin() {
+      return signedIn()
+        && request.auth.uid == 'M5ZnmEC8JdYbSFHN6K5rjK5YMQw1';
+    }
+
     function battleParticipant(data) {
       return signedIn()
         && data.participantUids is list
         && request.auth.uid in data.participantUids;
     }
 
+    function botUsage(data) {
+      return data.get('petBotDailyBattles', {});
+    }
+
+    function botBonus(data) {
+      return botUsage(data).get('bonus', {});
+    }
+
+    function ownerKeepsBotBonus() {
+      let before = botUsage(resource.data);
+      let after = botUsage(request.resource.data);
+      return after is map
+        && (
+          botBonus(request.resource.data) == botBonus(resource.data)
+          || (
+            after.get('day', '') != before.get('day', '')
+            && botBonus(request.resource.data) == {}
+          )
+        );
+    }
+
+    function validBotBonus(bonus) {
+      return bonus is map
+        && bonus.keys().hasOnly(['easy', 'medium', 'hard', 'extreme'])
+        && bonus.get('easy', 0) is int
+        && bonus.get('medium', 0) is int
+        && bonus.get('hard', 0) is int
+        && bonus.get('extreme', 0) is int
+        && bonus.get('easy', 0) >= 0
+        && bonus.get('medium', 0) >= 0
+        && bonus.get('hard', 0) >= 0
+        && bonus.get('extreme', 0) >= 0;
+    }
+
+    function onlyOneBotBonusIncreased(before, after) {
+      let easy = after.get('easy', 0) - before.get('easy', 0);
+      let medium = after.get('medium', 0) - before.get('medium', 0);
+      let hard = after.get('hard', 0) - before.get('hard', 0);
+      let extreme = after.get('extreme', 0) - before.get('extreme', 0);
+      let total = easy + medium + hard + extreme;
+      return easy >= 0 && medium >= 0 && hard >= 0 && extreme >= 0
+        && total >= 1 && total <= 100
+        && (easy == total || medium == total || hard == total || extreme == total);
+    }
+
+    function validAdminBotGrant() {
+      let before = botUsage(resource.data);
+      let after = botUsage(request.resource.data);
+      let sameDay = after.get('day', '') == before.get('day', '');
+      let previous = sameDay ? before : {};
+      let oldBonus = previous.get('bonus', {});
+      let newBonus = after.get('bonus', {});
+      return request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly(['petBotDailyBattles'])
+        && after is map
+        && after.keys().hasAll(['day', 'easy', 'medium', 'hard', 'bonus'])
+        && after.keys().hasOnly(['day', 'easy', 'medium', 'hard', 'extreme', 'bonus', 'nextRecoveryAt'])
+        && after.get('nextRecoveryAt', null) == previous.get('nextRecoveryAt', null)
+        && after.day is string
+        && after.day.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+        && after.easy is int
+        && after.medium is int
+        && after.hard is int
+        && after.get('extreme', 0) is int
+        && after.easy == previous.get('easy', 0)
+        && after.medium == previous.get('medium', 0)
+        && after.hard == previous.get('hard', 0)
+        && after.get('extreme', 0) == previous.get('extreme', 0)
+        && validBotBonus(oldBonus)
+        && validBotBonus(newBonus)
+        && onlyOneBotBonusIncreased(oldBonus, newBonus);
+    }
+
     match /users/{id} {
       allow read: if signedIn();
 
-      allow create: if owns(request.resource.data, 'uid');
+      allow create: if owns(request.resource.data, 'uid')
+        && botBonus(request.resource.data) == {};
 
       allow update: if owns(resource.data, 'uid')
-        && request.resource.data.uid == resource.data.uid;
+        && request.resource.data.uid == resource.data.uid
+        && ownerKeepsBotBonus();
 
-      allow delete: if false;
-
-      allow update: if request.auth != null
-        && request.auth.uid == "M5ZnmEC8JdYbSFHN6K5rjK5YMQw1"
+      allow update: if isPetAdmin()
         && request.resource.data.attendancePet is map
         && request.resource.data.diff(resource.data).affectedKeys()
           .hasOnly(['attendancePet']);
 
-      allow update: if request.auth != null
-        && request.auth.uid == "M5ZnmEC8JdYbSFHN6K5rjK5YMQw1"
-        && request.resource.data.petBotDailyBattles is map
-        && request.resource.data.diff(resource.data).affectedKeys()
-          .hasOnly(['petBotDailyBattles']);
+      allow update: if isPetAdmin() && validAdminBotGrant();
+
+      allow delete: if false;
     }
 
     match /petProfiles/{uid} {
@@ -377,17 +464,16 @@ service cloud.firestore {
     }
 
     match /petBattles/{battleId} {
-      // Transaction tạo trận đọc ID chưa tồn tại trước khi ghi.
-      // Trận đã tồn tại chỉ hai người tham gia được đọc.
       allow get: if signedIn()
         && (
-          !exists(
-            /databases/$(database)/documents/petBattles/$(battleId)
-          )
+          !exists(/databases/$(database)/documents/petBattles/$(battleId))
           || battleParticipant(resource.data)
         );
 
-      allow list: if battleParticipant(resource.data);
+      allow list: if signedIn()
+        && request.query.limit != null
+        && request.query.limit <= 50
+        && request.auth.uid in resource.data.participantUids;
 
       allow create: if signedIn()
         && request.resource.data.version == 1
@@ -416,32 +502,18 @@ service cloud.firestore {
         && request.resource.data.winnerUid == null
         && request.resource.data.startedAt == null;
 
-      // Giữ nguyên danh tính hai bên, mức cược và dữ liệu tạo trận.
       allow update: if battleParticipant(resource.data)
         && request.resource.data.version == resource.data.version
-        && request.resource.data.challengerUid
-          == resource.data.challengerUid
-        && request.resource.data.opponentUid
-          == resource.data.opponentUid
-        && request.resource.data.participantUids
-          == resource.data.participantUids
-        && request.resource.data.stakeGrams
-          == resource.data.stakeGrams
-        && request.resource.data.createdAt
-          == resource.data.createdAt
-        && request.resource.data.createdMs
-          == resource.data.createdMs
-        && request.resource.data.expiresAt
-          == resource.data.expiresAt
+        && request.resource.data.challengerUid == resource.data.challengerUid
+        && request.resource.data.opponentUid == resource.data.opponentUid
+        && request.resource.data.participantUids == resource.data.participantUids
+        && request.resource.data.stakeGrams == resource.data.stakeGrams
+        && request.resource.data.createdAt == resource.data.createdAt
+        && request.resource.data.createdMs == resource.data.createdMs
+        && request.resource.data.expiresAt == resource.data.expiresAt
         && request.resource.data.status in [
-          'invited',
-          'ready',
-          'rps',
-          'fighting',
-          'finished',
-          'rejected',
-          'cancelled',
-          'expired'
+          'invited', 'ready', 'rps', 'fighting',
+          'finished', 'rejected', 'cancelled', 'expired'
         ];
 
       allow delete: if false;
@@ -449,7 +521,6 @@ service cloud.firestore {
 
     match /notifications/{id} {
       allow read, delete: if owns(resource.data, 'userId');
-
       allow create: if signedIn();
 
       allow update: if owns(resource.data, 'userId')
@@ -458,7 +529,6 @@ service cloud.firestore {
 
     match /dayOffs/{id} {
       allow read: if signedIn();
-
       allow create: if owns(request.resource.data, 'userId');
 
       allow update: if owns(resource.data, 'userId')
@@ -469,7 +539,6 @@ service cloud.firestore {
 
     match /jobDayOverrides/{id} {
       allow read, delete: if owns(resource.data, 'userId');
-
       allow create: if owns(request.resource.data, 'userId');
 
       allow update: if owns(resource.data, 'userId')
@@ -494,6 +563,11 @@ service cloud.firestore {
 
     match /departments/{id} {
       allow read, write: if signedIn();
+    }
+
+    match /userDirectory/{uid} {
+      allow read: if signedIn();
+      allow write: if false;
     }
 
     match /{document=**} {
