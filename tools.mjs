@@ -996,8 +996,13 @@ test('pet nickname is bounded, normalized, idempotent and retained through evolu
  assert.equal(attendancePetView(cleared.pet,now).displayName,attendancePetView(cleared.pet,now).name);
 });
 
-test('nine evolution branches unlock at ray level, finish at level 30', () => {
- for(const branch of ['arctic','savanna','swamp','plant']){
+test('twelve evolution branches unlock at ray level, finish at level 30', () => {
+ assert.equal(Object.keys(ATTENDANCE_PET_BRANCHES).length,12);
+ assert.equal(ATTENDANCE_PET_BRANCHES.robot.name,'Transformer');
+ assert.equal(ATTENDANCE_PET_BRANCHES.gorilla.name,'Godzilla');
+ assert.ok(ATTENDANCE_PET_BRANCHES.gorilla.forms.every(form=>form.kind==='godzilla'));
+ assert.equal(ATTENDANCE_PET_BRANCHES.titanape.name,'King Kong');
+ for(const branch of ['arctic','savanna','swamp','plant','robot','gorilla','titanape']){
   const forms=attendancePetCatalog(branch).slice(9);
   assert.equal(new Set(forms.map(form=>form.color)).size,forms.length,'each new species has its own palette');
   assert.equal(new Set(forms.map(form=>form.shape)).size,forms.length,'each new species has its own model key');
@@ -1057,6 +1062,9 @@ test('nine evolution branches unlock at ray level, finish at level 30', () => {
  const small=attendancePetView({...pet,branch:'bird',checkins:90},now),big=attendancePetView({...pet,branch:'fish',checkins:170},now);
  assert.ok(attendancePetScale(big)>attendancePetScale(small));
  const level29Scale=attendancePetScale({level:29});
+ for(let level=2;level<=30;level++){
+  assert.ok(attendancePetScale({level})>attendancePetScale({level:level-1}),`level ${level} is larger than its previous level`);
+ }
  for(const branch of Object.keys(ATTENDANCE_PET_BRANCHES)){
   assert.equal(attendancePetScale({level:30,branch}),level29Scale*1.5);
  }
@@ -1472,10 +1480,9 @@ test('two-client battle escrow, hidden RPS, automatic fight, payout and refunds 
  const beforeBad=writes;use('a');await game.mutate('create',{...payload('a',statsA),stakeGrams:999999});assert.equal(writes,beforeBad,'failed reservation writes neither profile nor match');
  const roomReads=reads,roomWrites=writes;
  use('a');await game.mutate('create',{...payload('a',statsA),roomFlow:true,configureLater:true});const room=game.inspect().active;
- use('b',room);await game.mutate('accept',payload('b',statsB));
+ use('b',room);await game.mutate('accept',{...payload('b',statsB),element:'water',readyOnAccept:true});
  assert.equal(battles.get(room).status,'ready');
  assert.equal(battles.get(room).players.length,2);
- use('b',room);await game.mutate('ready');
  assert.deepEqual(battles.get(room).ready,{b:true});
  assert.equal(battles.get(room).startedAt,null,'one ready player cannot start the match');
  const readyWrites=writes;await game.mutate('ready');assert.equal(writes,readyWrites);
@@ -1495,8 +1502,8 @@ test('two-client battle escrow, hidden RPS, automatic fight, payout and refunds 
  use('a',room);await game.mutate('claim');
  use('b',room);await game.mutate('claim');
  assert.deepEqual(battles.get(room).claims,{a:true,b:true});
- assert.equal(reads-roomReads,15,'the host reads their profile once when saving the draft');
- assert.equal(writes-roomWrites,15,'the host saves the draft alongside the ready transition');
+ assert.equal(reads-roomReads,14,'the guest does not need a separate ready transaction');
+ assert.equal(writes-roomWrites,14,'the guest accepts and becomes ready in the same transaction');
  const rematchWeights=['a','b'].map(uid=>attendancePetView(profiles.get(uid).attendancePet,clock).weightGrams);
  use('a',room);await game.mutate('rematch');
  assert.equal(battles.get(room).status,'finished','one request keeps the current result');
@@ -1604,11 +1611,11 @@ test('cloud pets migrate once and the server settles both profiles once without 
  const player=(profile,stats)=>({petId:attendancePetRecords(profile.attendancePet,clock)[0].id,element:'water',stats});
  const created=await battle('a',{action:'create',opponentUid:'b',stakeGrams:200,...player(a,{attack:60,defense:20,health:20})});
  const id=created.match.id;
- const accepted=await battle('b',{action:'accept',id,...player(b,{attack:20,defense:70,health:10})});
+ const accepted=await battle('b',{action:'accept',id,readyOnAccept:true,...player(b,{attack:20,defense:70,health:10})});
+ assert.equal(accepted.match.ready.b,true);
  assert.equal(documents.get('petProfiles/a').petBattleStatsByPet[created.match.players[0].petId].attack,60,'cloud battle stores selected stats for power ranking');
  assert.equal(documents.get('petProfiles/b').petBattleStatsByPet[accepted.match.players[1].petId].health,10);
- await battle('a',{action:'ready',id});
- const {match}=await battle('b',{action:'ready',id});
+ const {match}=await battle('a',{action:'ready',id});
  assert.equal(match.status,'fighting');
  assert.equal(match.winnerUid,'a');
  const end=deadline(match);
@@ -2381,7 +2388,7 @@ try {
     check(!document.getElementById('attendancePetBranchDialog').open&&document.getElementById('attendancePetDialog').open,'successful choice closes only branch form');
 
     petRecord.attendancePet={...petRecord.attendancePet,checkins:90};attendancePetData=petRecord.attendancePet;renderAttendancePet();
-    check(document.querySelectorAll('.pet-road-shared li').length===10&&document.querySelectorAll('.pet-road-branch').length===9,'journey shows the shared path and all nine branches');
+    check(document.querySelectorAll('.pet-road-shared li').length===10&&document.querySelectorAll('.pet-road-branch').length===12,'journey shows the shared path and all twelve branches');
     check([...document.querySelectorAll('.pet-road-branch')].every(branch=>branch.querySelectorAll('li').length===21&&branch.textContent.includes('Cấp 30')),'every branch shows twenty species and a final evolution');
     const guide=document.getElementById('petGuideDialog');
     document.querySelector('[data-pet-guide="care"]').click();
@@ -2550,7 +2557,8 @@ try {
     check(!hostModel.hidden&&modelViews.get(hostModel.id)?.mode==='draft','host slot shows the selected pet model');
     document.querySelector('[data-battle-element="water"]').click();
     check(elementPicker.value==='water'&&document.querySelectorAll('[data-battle-element][aria-pressed="true"]').length===1,'element buttons select exactly one element');
-    check(hostModel.classList.contains('has-element-aura')&&hostModel.style.getPropertyValue('--pet-battle-element-color')==='#38bdf8','draft model shows the selected element aura immediately');
+    const draftLevel=attendancePetView(attendancePetSelected(attendancePetData,document.getElementById('petBattlePet').value)).level;
+    check(hostModel.classList.contains('has-element-aura')===(draftLevel===30)&&hostModel.style.getPropertyValue('--pet-battle-element-color')==='#38bdf8','draft only shows the selected element aura at level 30');
     elementPicker.value='';elementPicker.dispatchEvent(new Event('change'));
     check(!hostModel.classList.contains('has-element-aura'),'clearing the draft element removes its aura');
     document.querySelector('#petBattleDialog [data-pet-guide="battle"]').click();
@@ -2576,12 +2584,14 @@ try {
     const fightOther=petBattleFighter({uid:'opponent',displayName:'Rival',attendancePet:opponentRaw},'opponent',opponentId,{attack:34,defense:33,health:33});
     const timeline=petBattleSimulation([fightMe,fightOther],'me'),battleState=PetBattleGame.inspect();
     const auraButton=document.getElementById('attendancePetSwimmer'),auraPet={...battlePet,battleWinStreak:3,victoryAuraUntil:Date.now()+3600000};
-    renderPetHungerBubble(auraButton,attendancePetView({...auraPet,battleWinStreak:2}));
+    renderPetHungerBubble(auraButton,{...attendancePetView(auraPet),level:29});
+    check(!auraButton.classList.contains('pet-victory-aura'),'there is no victory aura before level 30');
+    renderPetHungerBubble(auraButton,{...attendancePetView({...auraPet,battleWinStreak:2}),level:30});
     check(!auraButton.classList.contains('pet-victory-aura'),'the victory aura starts at three wins');
-    renderPetHungerBubble(auraButton,attendancePetView(auraPet));
+    renderPetHungerBubble(auraButton,{...attendancePetView(auraPet),level:30});
     check(auraButton.classList.contains('pet-victory-aura')&&!auraButton.querySelector('.pet-victory-halo'),'winner glows without a ring');
     const defeatedPet={...auraPet,battleWinStreak:0,battleLossStreak:2,defeatAuraUntil:auraPet.victoryAuraUntil+1000,defeatOpponentName:'Rival'};
-    renderPetHungerBubble(auraButton,attendancePetView(defeatedPet));
+    renderPetHungerBubble(auraButton,{...attendancePetView(defeatedPet),level:30});
     check(auraButton.classList.contains('pet-defeat-aura')&&!auraButton.classList.contains('pet-victory-aura'),'newer loss displays the dark aura');
     const defeatBubble=auraButton.querySelector('.pet-hunger-bubble');
     check(!defeatBubble.hidden&&defeatBubble.textContent==='2 trận thua liên tiếp','defeat bubble shows the loss streak');
@@ -2869,10 +2879,11 @@ if(process.argv.includes('--pet')||process.argv.includes('--pet-portraits')) awa
  const portraits=process.argv.includes('--pet-portraits');
  const latePortraits=portraits&&process.argv.includes('--portrait-late');
  const portraitBranches=portraits?(process.argv.find(arg=>arg.startsWith('--portrait-finals='))?.split('=')[1]?.split(',')||[]):[];
+ const expandedBranches=portraits?(process.argv.find(arg=>arg.startsWith('--portrait-branches='))?.split('=')[1]?.split(',')||[]):[];
  const chrome=['C:/Program Files/Google/Chrome/Application/chrome.exe','C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe'].find(fs.existsSync);assert.ok(chrome,'browser required');
  const temp=fs.mkdtempSync(path.join(os.tmpdir(),'workpic-pet-'));
  try{
-  if(latePortraits||portraitBranches.length)await copyFile('pet-portraits.webp',path.join(temp,'prior.webp'));
+  if(latePortraits||portraitBranches.length||expandedBranches.length)await copyFile('pet-portraits.webp',path.join(temp,'prior.webp'));
   const source=fs.readFileSync('app.js','utf8').replace(/\r\n/g,'\n');
   const shared=source.split('// BEGIN SHARED HELPERS\n')[1].split('// END SHARED HELPERS')[0];
   let code=source.slice(source.indexOf('function attendancePetSvg('),source.indexOf('let attendancePetData ='));
@@ -2909,46 +2920,34 @@ try {
   atlas.width=width*10;atlas.height=height*Math.ceil(views.length/10);
   const ctx=atlas.getContext('2d');
   const selected=${JSON.stringify(portraitBranches)};
+  const expanded=${JSON.stringify(expandedBranches)};
   const lateOnly=${JSON.stringify(latePortraits)};
-  if(lateOnly||selected.length){
+  if(lateOnly||selected.length||expanded.length){
    const image=new Image();
    await new Promise((resolve,reject)=>{image.onload=resolve;image.onerror=reject;image.src='./prior.webp';});
-   check(image.width===atlas.width&&image.height===atlas.height,'portrait atlas dimensions match');
+   const firstExpanded=views.findIndex(view=>expanded.includes(view.branch));
+   const minimumHeight=expanded.length?Math.ceil(firstExpanded/10)*height:atlas.height;
+   check(image.width===atlas.width&&image.height>=minimumHeight&&image.height<=atlas.height,'portrait atlas dimensions match the retained branches');
    ctx.drawImage(image,0,0);
   }
+  state.renderer.setPixelRatio(1);
+  state.renderer.setSize(width,height,false);
+  state.camera.aspect=width/height;
   for(const [i,view] of views.entries()){
    const late=view.level>=ATTENDANCE_PET_MAX_LEVEL-1;
    if(lateOnly&&!late)continue;
    if(selected.length&&(!selected.includes(view.branch)||view.level!==ATTENDANCE_PET_MAX_LEVEL))continue;
-   renderer.update(view);
-   state.renderer.setPixelRatio(1);
-   state.renderer.setSize(width,height,false);
-   state.model.rotation.y=.34;
-   state.model.scale.setScalar(late?state.model.userData.visualScale*attendancePetScale(view):1);
-   const bounds=new THREE.Box3();
-   for(const part of state.model.children)if(!part.isSprite)bounds.expandByObject(part);
-   const center=bounds.getCenter(new THREE.Vector3()),size=bounds.getSize(new THREE.Vector3());
-   if(late){
-    const halfHeight=3.3,halfWidth=halfHeight*width/height;
-    const camera=new THREE.OrthographicCamera(-halfWidth,halfWidth,halfHeight,-halfHeight,.1,30);
-    camera.position.set(center.x,center.y,center.z+10);
-    camera.lookAt(center);
-    state.renderer.render(state.scene,camera);
-   }else{
-   const zoom=Math.max(size.y,size.x/(width/height),.3);
-   state.camera.aspect=width/height;state.camera.zoom=1;
-   const progression=view.egg?.60:.66+.014*view.level;
-   state.camera.position.set(center.x+.08,center.y+zoom*.15,center.z+(zoom*2.02+size.z*.43)/progression);
-   state.camera.lookAt(center);
-   state.camera.updateProjectionMatrix();
-   state.renderer.render(state.scene,state.camera);
-   }
+   if(expanded.length&&!expanded.includes(view.branch))continue;
+   const portrait=await renderer.thumbnail(view,true,true);
+   check(portrait instanceof HTMLCanvasElement,view.form.name+' renders in 3D');
    const x=(i%10)*width,y=Math.floor(i/10)*height;
    ctx.clearRect(x,y,width,height);
-   const glow=ctx.createRadialGradient(x+width/2,y+height*.56,4,x+width/2,y+height*.56,width*.47);
-   glow.addColorStop(0,view.form.color+'43');glow.addColorStop(1,view.form.color+'00');
-   ctx.fillStyle=glow;ctx.fillRect(x,y,width,height);
-   ctx.drawImage(state.renderer.domElement,x,y,width,height);
+   if(view.level===ATTENDANCE_PET_MAX_LEVEL){
+    const glow=ctx.createRadialGradient(x+width/2,y+height*.56,4,x+width/2,y+height*.56,width*.47);
+    glow.addColorStop(0,view.form.color+'43');glow.addColorStop(1,view.form.color+'00');
+    ctx.fillStyle=glow;ctx.fillRect(x,y,width,height);
+   }
+   ctx.drawImage(portrait,x,y,width,height);
   }
   renderer.stop();
   document.body.innerHTML='<pre id="pet-result">PASS:'+atlas.toDataURL('image/webp',.84).split(',')[1]+'</pre>';
@@ -3042,7 +3041,7 @@ try {
   fs.writeFileSync(path.join(temp,'pet.html'),'<!doctype html><meta charset="utf-8"><style>'+fs.readFileSync('styles.css','utf8')+'body{background:#0c1524!important;color:white;padding:20px;height:auto;overflow:auto}.pet-gallery{display:grid;grid-template-columns:repeat(5,1fr);gap:14px}.pet-gallery article{display:grid;justify-items:center;gap:8px;padding:15px;background:#172337;border:1px solid #29405c;border-radius:14px}.pet-gallery img{width:190px;height:137px;object-fit:contain}.pet-gallery strong{font:13px sans-serif}#pet-result{color:#7dd3fc}</style><body><button id="attendancePetSwimmer" class="attendance-pet-swimmer"><span id="attendancePetArt"></span></button><script type="module">'+script.replace('PORTRAITS_MODE',String(portraits))+'</script>');
   const mobileBattle=process.argv.includes('--pet-mobile');
   if(!portraits&&!mobileBattle)fs.mkdirSync('.artifacts',{recursive:true});
-  const result=spawnSync(chrome,['--headless','--no-first-run','--disable-extensions','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--allow-file-access-from-files','--user-data-dir='+path.join(temp,'profile'),...(portraits?['--window-size=800,600']:mobileBattle?['--window-size=390,844','--force-device-scale-factor=3']:['--window-size=1500,3900','--screenshot='+path.resolve(process.argv.includes('--pet-fleet-only')?'.artifacts/attendance-pet-fleet.png':'.artifacts/attendance-pet-stages.png')]),'--dump-dom','--virtual-time-budget=30000',pathToFileURL(path.join(temp,'pet.html')).href],{encoding:'utf8',timeout:180000,windowsHide:true,maxBuffer:12*1024*1024});
+  const result=spawnSync(chrome,['--headless','--no-first-run','--disable-extensions','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--allow-file-access-from-files','--user-data-dir='+path.join(temp,'profile'),...(portraits?['--window-size=800,600']:mobileBattle?['--window-size=390,844','--force-device-scale-factor=3']:['--window-size=1500,3900','--screenshot='+path.resolve(process.argv.includes('--pet-fleet-only')?'.artifacts/attendance-pet-fleet.png':'.artifacts/attendance-pet-stages.png')]),'--dump-dom',(portraits?'--virtual-time-budget=120000':'--virtual-time-budget=30000'),pathToFileURL(path.join(temp,'pet.html')).href],{encoding:'utf8',timeout:480000,windowsHide:true,maxBuffer:12*1024*1024});
   const output=result.stdout?.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi,'').match(/<pre id="pet-result">([\s\S]*?)<\/pre>/)?.[1];assert.ok(output?.startsWith('PASS:'),output||result.error?.message||result.stderr?.slice(-1500)||'No pet result');
   if(portraits)await writeFile('pet-portraits.webp',Buffer.from(output.slice(5),'base64'));
   else console.log(output);

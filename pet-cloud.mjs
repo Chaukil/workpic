@@ -226,7 +226,8 @@ async function battle(uid, data) {
                 const pet = petBattleChangeWeight(owner.attendancePet, player.petId, -match.stakeGrams, now);
                 profilePatch = { ...activityPatch(pet, now), petBattleStatsByPet:{...(owner.petBattleStatsByPet||{}),[player.petId]:player.stats}, petBattleLocks: { ...owner.petBattleLocks,
                     [id]: { petId: player.petId, stakeGrams: match.stakeGrams } } };
-                match = { ...match, players: [...match.players, player], status: 'ready', readyDeadline: now + 120000 };
+                match = { ...match, players: [...match.players, player], status: 'ready', readyDeadline: now + 120000,
+                    ready: data.readyOnAccept === true ? { [uid]: true } : {} };
             } else if (action === 'ready') {
                 if (match.ready[uid]) return { match: { id, ...match } };
                 if (match.status !== 'ready' || now >= match.readyDeadline) throw new HttpsError('failed-precondition', 'Phòng đã hết thời gian sẵn sàng.');
