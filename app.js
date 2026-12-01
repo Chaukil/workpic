@@ -777,7 +777,7 @@ const PET_BATTLE_ELEMENTS = new Map([
 ]);
 const PET_BATTLE_SPIRITS={
     wood:{name:'Thanh Long',move:'Long Vũ Tái Sinh',icon:'bi-heart-pulse',passive:'+3% HP tối đa.',ultimate:'Hồi HP ngay và hồi thêm trong hai lượt kế tiếp.',color:'#48e0ad',motion:'slam',effect:'wave',ability:'heal'},
-    fire:{name:'Chu Tước',move:'Liệt Diễm Tam Thức',icon:'bi-fire',passive:'Đòn trúng gây Thiêu Đốt 0,15% HP tối đa mỗi lượt trong 2 lượt. Đòn trúng làm mới thời gian.',ultimate:'Thiêu Đốt hai lượt, cộng dồn với nội tại.',color:'#ff633d',motion:'dive',effect:'fire',ability:'burn'},
+    fire:{name:'Chu Tước',move:'Liệt Diễm Tam Thức',icon:'bi-fire',passive:'Đòn trúng gây Thiêu Đốt 2% HP tối đa mỗi lượt trong 2 lượt. Đòn trúng làm mới thời gian, không cộng dồn nội tại.',ultimate:'Thiêu Đốt hai lượt, cộng dồn với nội tại.',color:'#ff633d',motion:'dive',effect:'fire',ability:'burn'},
     water:{name:'Huyền Vũ',move:'Huyền Giáp Hộ Thân',icon:'bi-shield-shaded',passive:'Giảm 6% sát thương nhận.',ultimate:'Trong hai lượt đối thủ tấn công, chặn một đòn đến giới hạn khiên.',color:'#48c9ee',motion:'shield',effect:'wave',ability:'shield'},
     metal:{name:'Bạch Hổ',move:'Hổ Gầm Trời',icon:'bi-crosshair',passive:'Tăng 12 điểm phần trăm chí mạng; yếu trước né tránh và khiên.',ultimate:'Hai đòn trúng tiếp theo chắc chắn chí mạng với hệ số tăng thêm.',color:'#f5d477',motion:'claw',effect:'claw',ability:'critical'},
     kitsune:{name:'Cửu Vĩ Hồ',move:'Cửu Ảnh Mê Tung',icon:'bi-eye',passive:'Có 8% né đòn. Mỗi lần bị trúng tăng thêm 2,5 điểm phần trăm né (tối đa cộng thêm 30%).',ultimate:'Trong hai lượt đối thủ tấn công, tăng né. Né thành công hồi HP và xóa Thiêu Đốt.',color:'#fb7185',motion:'dive',effect:'wind',ability:'evasion'},
@@ -789,11 +789,15 @@ const PET_BATTLE_SPIRITS={
 };
 function petBattleSpirit(element){return PET_BATTLE_SPIRITS[element]||null;}
 const PET_ULTIMATE_TUNING={
-    wood:[2.08,1.46,1.529],fire:[3.48,2.34,2.302],water:[.58,.45,2.881],metal:[.65,.95,1.390],kitsune:[.84,.98,.466],
+    wood:[2.08,1.46,1.529],water:[.58,.45,2.881],metal:[.65,.95,1.390],kitsune:[.84,.98,.466],
     pixiu:[.85,1.06,.625],griffin:[1.08,1.54,1.181],cerberus:[.93,1.00,.808],centaur:[1.24,.89,.836],qilin:[.38,.53,.296]
 };
 function petGuardianAscension(level){return level>=ATTENDANCE_PET_MAX_LEVEL?1.5:1;}
 const PET_WOOD_HEAL_NOW=.0194,PET_WOOD_HEAL_OVER_TIME=.00715,PET_CENTAUR_SHIELD_HEAL=.00625,PET_QILIN_ULTIMATE_REFLECT=.403;
+const PET_FIRE_PASSIVE_RATE=.02,PET_FIRE_ULTIMATE_RATES=[.10,.08];
+function petBurnDamage(effect,hp,maxHp){
+    return Math.min(hp,petBattleNumber((effect.burnTurns>0?maxHp*PET_FIRE_PASSIVE_RATE:0)+hp*(effect.ultimateBurns[0]||0)));
+}
 function petQilinReflection(bonus,ultimate=0){return Math.min(.35,.14*bonus+PET_QILIN_ULTIMATE_REFLECT*ultimate);}
 function petFoxDodgeHealRate(level){return level>=ATTENDANCE_PET_MAX_LEVEL?.02375:.00825;}
 function petUltimateTuning(element,level){
@@ -809,7 +813,7 @@ function petUltimateDetail(element,level){
     const fmt=value=>Number(value.toFixed(2)).toLocaleString('vi-VN');
     return ({
         wood:()=>`Hồi ${fmt(100*PET_WOOD_HEAL_NOW*factor)}% HP tối đa ngay, rồi ${fmt(100*PET_WOOD_HEAL_OVER_TIME*factor)}% mỗi lượt.`,
-        fire:()=>`Đốt lần lượt ${fmt(1.3*factor)}% và ${fmt(.9*factor)}% HP tối đa.`,
+        fire:()=>`Đốt lần lượt ${fmt(100*PET_FIRE_ULTIMATE_RATES[0])}% và ${fmt(100*PET_FIRE_ULTIMATE_RATES[1])}% HP còn lại của đối thủ, tính ở đầu mỗi lượt.`,
         water:()=>`Chặn tối đa ${fmt(10*factor)}% HP tối đa.`,
         metal:()=>`Đòn chí mạng gây ×${fmt(1.5*(1+.15*factor))} sát thương.`,
         kitsune:()=>`Tăng ${fmt(20*factor)} điểm phần trăm né và hồi ${fmt(100*petFoxDodgeHealRate(level)*factor)}% HP tối đa mỗi lần né.`,
@@ -825,7 +829,6 @@ function petGuardianPassiveDetail(element,level){
     if(petGuardianAscension(level)===1)return passive;
     return ({
         wood:'+4,5% HP tối đa.',
-        fire:'Thiêu Đốt 0,225% HP tối đa mỗi lượt trong 2 lượt. Đòn trúng làm mới thời gian.',
         water:'Giảm 9% sát thương nhận.',
         metal:'Tăng 18 điểm phần trăm chí mạng.',
         kitsune:'Có 12% né đòn. Mỗi lần bị trúng tăng 3,75 điểm phần trăm né, tối đa cộng thêm 45%.',
@@ -885,7 +888,7 @@ function petBattleSimulation(players,firstUid,matchId=''){
         !p.budgetVersion&&Object.values(p.stats||{}).reduce((sum,value)=>sum+Number(value),0)===petBattleBudget(p.appearance.level,true),p.statBudget));
     const stats=players.map((player,index)=>petBattleEffectiveStats(player,players[1-index]));
     const hp=stats.map((value,index)=>petBattleNumber(petBattleMaxHp(value,players[index].appearance)*(players[index].element==='wood'?1+.03*petGuardianAscension(players[index].appearance.level):1))),maxHp=[...hp],turns=[];
-    const effects=players.map(()=>({count:0,burns:[],ultimateBurns:[],regen:0,criticalTurns:0,foxDodgeBonus:0,evasion:0,storedDamage:0,armorBreak:0,healingReduction:0,healingReductionTurns:0,blockDamage:0,blockTurns:0,shieldHp:0,shieldTurns:0,reflectTurns:0}));
+    const effects=players.map(()=>({count:0,burnTurns:0,ultimateBurns:[],regen:0,criticalTurns:0,foxDodgeBonus:0,evasion:0,storedDamage:0,armorBreak:0,healingReduction:0,healingReductionTurns:0,blockDamage:0,blockTurns:0,shieldHp:0,shieldTurns:0,reflectTurns:0}));
     let attacker=players.findIndex(p=>p.uid===firstUid);
     let seed=2166136261;for(const c of JSON.stringify([players,firstUid],(key,value)=>key==='element'?undefined:value))seed=Math.imul(seed^c.charCodeAt(0),16777619)>>>0;
     for(const char of matchId)seed=Math.imul(seed^char.charCodeAt(0),16777619)>>>0;
@@ -898,10 +901,9 @@ function petBattleSimulation(players,firstUid,matchId=''){
         const bonus=petGuardianAscension(players[attacker].appearance.level),rivalBonus=petGuardianAscension(players[defender].appearance.level);
         const ultimate=petUltimateTuning(element,players[attacker].appearance.level),rivalUltimate=petUltimateTuning(rival,players[defender].appearance.level);
         const special=++self.count%4===0&&!!spirit;
-        const burnRate=self.burns.reduce((sum,burn)=>sum+burn.rate,0)+(self.ultimateBurns[0]?.rate||0);
-        const scorched=Math.min(hp[attacker],petBattleNumber(maxHp[attacker]*burnRate));
+        const scorched=petBurnDamage(self,hp[attacker],maxHp[attacker]);
         hp[attacker]=petBattleNumber(hp[attacker]-scorched);
-        self.burns=self.burns.map(burn=>({...burn,left:burn.left-1})).filter(burn=>burn.left>0);
+        if(self.burnTurns>0)self.burnTurns--;
         self.ultimateBurns.shift();
         if(hp[attacker]===0){
             turns.push({index:turns.length+1,attacker:players[attacker].uid,defender:players[defender].uid,
@@ -927,7 +929,7 @@ function petBattleSimulation(players,firstUid,matchId=''){
             if(target.armorBreak>0)target.armorBreak--;
             if(hitDodged&&rival==='kitsune'){
                 target.foxDodgeBonus=0;
-                if(target.evasion>0){foxDodges++;target.burns=[];target.ultimateBurns=[];}
+                if(target.evasion>0){foxDodges++;target.burnTurns=0;target.ultimateBurns=[];}
             }
             if(!hitDodged)landed++;
             hitResults.push({damage:hitDamage,dodged:hitDodged,critical:hitCritical});
@@ -977,11 +979,9 @@ function petBattleSimulation(players,firstUid,matchId=''){
         if(rival==='kitsune'&&landed>0)target.foxDodgeBonus=Math.min(.3*rivalBonus,target.foxDodgeBonus+landed*.025*rivalBonus);
         if(element==='cerberus'&&landed&&hp[defender]>0){target.healingReduction=.35*bonus;target.healingReductionTurns=3;}
         if(element==='fire'&&landed&&hp[defender]>0){
-            target.burns=[{left:2,rate:.0015*bonus}];
-            if(special)[.013,.009].forEach((rate,i)=>{
-                target.ultimateBurns[i]={rate:rate*ultimate+(target.ultimateBurns[i]?.rate||0)};
-            });
-            appliedBurn=petBattleNumber(maxHp[defender]*(target.burns.reduce((sum,burn)=>sum+burn.rate,0)+(target.ultimateBurns[0]?.rate||0)));
+            target.burnTurns=2;
+            if(special)target.ultimateBurns=[...PET_FIRE_ULTIMATE_RATES];
+            appliedBurn=petBurnDamage(target,hp[defender],maxHp[defender]);
         }
         if(element==='wood'&&special){
             const healedNow=Math.min(maxHp[attacker]-hp[attacker],petBattleNumber(maxHp[attacker]*PET_WOOD_HEAL_NOW*ultimate*(1-(self.healingReductionTurns>0?self.healingReduction:0))));
@@ -1026,7 +1026,7 @@ function petBattleSimulation(players,firstUid,matchId=''){
 }
 function petBattleStatus(effect,element){
     return {
-        burning:effect.burns.length>0||effect.ultimateBurns.length>0,
+        burning:effect.burnTurns>0||effect.ultimateBurns.length>0,
         healing:element==='wood'&&effect.regen>0,
         shielded:effect.blockDamage>0||effect.shieldHp>0,
         evasion:effect.evasion>0||element==='kitsune'&&effect.foxDodgeBonus>0,
