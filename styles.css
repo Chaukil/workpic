@@ -15751,6 +15751,7 @@ body.modal-open .attendance-pet-swimmer,body:has(dialog[open]) .attendance-pet-s
 #attendancePetDialog .attendance-pet-actions .btn { min-width:0; flex:1 1 150px; padding:11px 12px; border-radius:10px; font-size:.8rem; line-height:1.5; }
 #attendancePetDialog .attendance-pet-actions .btn-primary { background:linear-gradient(135deg,#b18c43,#d3b56d); border-color:#b18c43; color:#17202a; font-weight:700; }
 .attendance-pet-swimmer > span[id$='-art'] { display:block; width:100%; height:100%; pointer-events:none; }
+.pet-roam-sprite .pet-road-portrait { width:100%; height:100%; }
 @media(max-width:760px) {
  #settingsModal.modal .modal-body { grid-template-columns:minmax(0,1fr); padding:14px; }
  #settingsModal.modal .settings-section { grid-column:auto; }
@@ -16314,6 +16315,21 @@ body.theme-dark .pet-power-badge { border-color:#fbbf2480; background:linear-gra
     box-shadow:0 0 15px currentColor; animation:pet-skill-beam .85s ease-out both;
 }
 .skill-water-jet .pet-skill-beam { height:9px; }
+.skill-lightning .pet-skill-beam {
+    height:44px; border-radius:0; box-shadow:none;
+    background:linear-gradient(0deg,#3b82f6,#83eaff 38%,#f1fdff 55%,#79e9ff 73%,#3b82f6);
+    clip-path:polygon(0 49%,18% 28%,28% 45%,24% 8%,31% 48%,43% 66%,56% 29%,60% 33%,69% 1%,64% 37%,77% 54%,100% 48%,77% 65%,58% 41%,44% 78%,35% 69%,29% 97%,31% 65%,18% 39%,0 54%);
+}
+.pet-lightning-impact {
+    position:absolute; left:calc(var(--strike-x) + var(--strike-dx)); top:calc(var(--strike-y) + var(--strike-dy));
+    width:56px; aspect-ratio:1; border:2px solid currentColor; border-radius:50%;
+    box-shadow:0 0 14px currentColor,inset 0 0 14px currentColor;
+    animation:pet-lightning-impact .42s .23s ease-out both;
+}
+@keyframes pet-lightning-impact {
+    from { opacity:.8; transform:translate(-50%,-50%) scale(.2); }
+    to { opacity:0; transform:translate(-50%,-50%) scale(1.4); }
+}
 .skill-nuclear .pet-skill-beam {
     height:26px; border-radius:0;
     clip-path:polygon(0 46%,14% 35%,36% 24%,56% 29%,80% 13%,100% 0,100% 100%,79% 88%,57% 72%,34% 79%,12% 66%,0 54%);
