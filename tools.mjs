@@ -996,13 +996,12 @@ test('pet nickname is bounded, normalized, idempotent and retained through evolu
  assert.equal(attendancePetView(cleared.pet,now).displayName,attendancePetView(cleared.pet,now).name);
 });
 
-test('twelve evolution branches unlock at ray level, finish at level 30', () => {
- assert.equal(Object.keys(ATTENDANCE_PET_BRANCHES).length,12);
- assert.equal(ATTENDANCE_PET_BRANCHES.robot.name,'Transformer');
+test('eleven evolution branches unlock at ray level, finish at level 30', () => {
+ assert.equal(Object.keys(ATTENDANCE_PET_BRANCHES).length,11);
  assert.equal(ATTENDANCE_PET_BRANCHES.gorilla.name,'Godzilla');
  assert.ok(ATTENDANCE_PET_BRANCHES.gorilla.forms.every(form=>form.kind==='godzilla'));
  assert.equal(ATTENDANCE_PET_BRANCHES.titanape.name,'King Kong');
- for(const branch of ['arctic','savanna','swamp','plant','robot','gorilla','titanape']){
+ for(const branch of ['arctic','savanna','swamp','plant','gorilla','titanape']){
   const forms=attendancePetCatalog(branch).slice(9);
   assert.equal(new Set(forms.map(form=>form.color)).size,forms.length,'each new species has its own palette');
   assert.equal(new Set(forms.map(form=>form.shape)).size,forms.length,'each new species has its own model key');
@@ -1011,6 +1010,10 @@ test('twelve evolution branches unlock at ray level, finish at level 30', () => 
  const now=Date.UTC(2026,10,19),pet={...newAttendancePet(now-7200000),checkins:80,lastCheckinAt:now};
  assert.equal(attendancePetView(pet,now).level,9);
  assert.equal(attendancePetView(pet,now).needsBranch,true);
+ const retired={...pet,branch:'retired',checkins:290};
+ assert.equal(attendancePetView(retired,now).needsBranch,true);
+ const rebranched=transitionAttendancePet(retired,'branch:titanape',now);
+ assert.equal(attendancePetView(rebranched.pet,now).level,30,'selecting a new branch retains earned progress');
  assert.equal(transitionAttendancePet({...pet,checkins:79},'branch:fish',now).result,'branch-locked');
  for(const branch of Object.keys(ATTENDANCE_PET_BRANCHES)){
   assert.equal(ATTENDANCE_PET_BRANCHES[branch].forms.length,21);
@@ -1022,12 +1025,6 @@ test('twelve evolution branches unlock at ray level, finish at level 30', () => 
   for(let i=1;i<stages.length;i++)assert.notEqual(stages[i].shape,stages[i-1].shape,'each level changes species silhouette');
 
   const change=transitionAttendancePet(pet,'branch:'+branch,now);
-  if(branch==='robot'){
-   assert.equal(change.result,'invalid','retired Transformer cannot be selected');
-   const legacy=attendancePetView({...pet,branch:'robot',checkins:290},now);
-   assert.equal(legacy.form.name,stages.at(-1).name,'retired branch pets retain their original progress');
-   continue;
-  }
   assert.equal(change.pet.checkins,80);assert.equal(change.pet.branch,branch);
   assert.equal(attendancePetView(JSON.parse(JSON.stringify(change.pet)),now).branch,branch);
   const first=attendancePetView({...change.pet,checkins:90},now),last=attendancePetView({...change.pet,checkins:290},now);
@@ -1055,6 +1052,7 @@ test('twelve evolution branches unlock at ray level, finish at level 30', () => 
  const branchMoves=Object.entries(ATTENDANCE_PET_BRANCHES).flatMap(([branch,data])=>data.forms.map((form,index)=>({form,level:10+index,branch})));
  for(const appearance of [...common,...branchMoves]){
   const label=petBattleSkill(appearance).label;
+  assert.ok(label && label!==appearance.form.name,'each evolution has a dedicated attack name');
   assert.ok(!moves.has(label),'each evolution has its own attack name');
   moves.add(label);
  }

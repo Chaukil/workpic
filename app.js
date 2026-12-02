@@ -418,15 +418,12 @@ const PET_EXTENDED_BRANCHES={
         'Thằn lằn bóng','Tắc kè hoa','Thằn lằn mào','Rùa hộp','Thằn lằn cổ diềm','Kỳ đà nước','Rắn ráo nước','Rùa cá sấu','Kỳ nhông biển','Rồng Komodo','Cá sấu lùn','Cá sấu mõm dài','Cá sấu Xiêm','Cá sấu Mỹ','Cá sấu sông Nile','Cá sấu nước mặn','Trăn gấm','Trăn Anaconda','Mãng Xà Giáp Đầm','Long Ngạc Đầm Sâu','Cửu Đầu Xà']],
     plant:['Thực vật Bậc Cao','bi-flower2','#8dc851','plant',[
         'Dương xỉ','Cỏ đuôi ngựa','Cây trinh nữ','Cây gọng vó','Sen nước','Lan mặt khỉ','Cây bắt ruồi','Cây nắp ấm','Xương rồng trụ','Hoa titan','Dây leo gai','Đỗ quyên đỏ','Tre khổng lồ','Cây bao báp','Đước rễ chống','Đa cổ thụ','Cự Diệp Ăn Thịt','Thụ Vệ Gai','Mộc Vệ Hổ Phách','Thụ Vương Ngàn Rễ','Mộc Linh Cổ Thụ']],
-    robot:['Transformer','bi-robot','#54caf4','robot',[
-        'Mầm Máy Biến Hình','Tiểu Xa Hộ Vệ','Cơ Giáp Trinh Sát','Cơ Giáp Bánh Xích','Cơ Giáp Cánh Quạt','Cơ Giáp Hàn Mạch','Cơ Giáp Khai Khoáng','Xa Giáp Hộ Tống','Xa Giáp Đồng','Cơ Giáp Điện Từ','Cơ Giáp Hàn Băng','Cơ Giáp Lõi Nhiệt','Cơ Giáp Bốn Chân','Cơ Giáp Hộ Thành','Cơ Giáp Phản Lực','Cơ Giáp Lõi Plasma','Cơ Giáp Hợp Kim','Cơ Giáp Lôi Quang','Cơ Giáp Sao Băng','Titan Cơ Giới','Cơ Thần Thiên Lôi']],
     gorilla:['Godzilla','bi-lightning','#f080b8','godzilla',[
         'Godzilla Con','Godzilla Bãi Đá','Godzilla Vảy Xám','Godzilla Đuôi Dài','Godzilla Rạn Sâu','Godzilla Vách Biển','Godzilla Gai Đá','Godzilla Biển Đêm','Godzilla Vực Thẳm','Godzilla Lưng Thép','Godzilla Đảo Lửa','Godzilla Gai Obsidian','Godzilla Bão Biển','Godzilla Xung Điện','Godzilla Phóng Xạ','Godzilla Lõi Nhiệt','Godzilla Gai Hồng','Godzilla Hạch Tâm','Godzilla Vương Vực','Godzilla Bừng Tỉnh','Godzilla Tiến Hóa']],
     titanape:['King Kong','bi-triangle','#dbac61','titanape',[
         'Vượn Đảo Con','Vượn Vách Đảo','Vượn Bờ Biển','Vượn Hang Đá','Vượn Đảo Mù','Vượn Đá Đen','Vượn Núi Lửa','Cự Vượn Đảo Đá','Cự Vượn Bão Biển','Cự Vượn Chóp Núi','Cự Vượn Đá Tổ','Cự Vượn Hổ Phách','Cự Vượn Đá Lửa','Cự Vượn Hẻm Núi','Cự Vượn Trụ Đá','Cự Vượn Hoàng Nham','Cự Vượn Hoàng Kim','Cự Vượn Chấn Sơn','Cự Vượn Hộ Đảo','Vua Vượn Hoàng Nham','King Kong Cổ Nham']]
 };
 const PET_EXTENDED_COLORS={
-    robot:'758699 98afbe 517e9f 857864 53a7a9 d49254 987b56 708fba b47d58 557dbc 6aa8ca c87359 717e90 396b93 6f78a8 687eb8 8eacb9 445982 7891ce 526785 466e9d',
     gorilla:'6f7b74 63716d 7c837c 576564 48656c 5b626c 77737b 414c58 475961 525961 6d5853 46464f 526272 4c536b 555a70 665259 5d505c 56505f 4c4a58 514e59 46434d',
     titanape:'8e695c 7f695b 927a64 66564e 67646a 484649 754d42 5d5650 5a646d 727074 715952 8e634a 825047 6d5a47 766557 936845 a58055 675448 77644c 927750 706047',
     arctic:'8b674e f0ecde b78d62 e4edf5 c9d4dc 697784 88736e 513a31 a9967b b6babc 8e6550 594539 a67869 52666f dbe6ed 6d7d9d 65513e f5edd8 6191ae abc8de dbefff',
@@ -440,7 +437,7 @@ for(const [key,[name,icon,,kind,species]] of Object.entries(PET_EXTENDED_BRANCHE
         petForm(label,kind,key+'-'+i,'#'+colors[i],.58+i*.057+(i===20?.20:0),{stage:i,...(i===20?{crest:true}:{})}))};
 }
 function attendancePetCatalog(branch){return ATTENDANCE_PET_FORMS.concat(ATTENDANCE_PET_BRANCHES[branch]?.forms||[]);}
-const selectablePetBranches=Object.entries(ATTENDANCE_PET_BRANCHES).filter(([key])=>key!=='robot');
+const selectablePetBranches=Object.entries(ATTENDANCE_PET_BRANCHES);
 // Approximate adult body length (or wingspan for flying birds), in meters.
 // Fictional forms use game estimates. Compress the range for small screens.
 const PET_SPECIES_METERS={
@@ -473,8 +470,7 @@ function attendancePetMotion(view) {
     if(view?.form.kind==='bird')return 'fly';
     if(view?.branch==='arctic'&&view.form.stage===4)return 'fly';
     if(view?.branch==='arctic'&&[5,6,12,13,14,15].includes(view.form.stage))return 'swim';
-    if(view?.form.kind==='robot'&&[4,14].includes(view.form.stage))return 'fly';
-    if(['arctic','savanna','swamp','plant','robot','godzilla','titanape'].includes(view?.form.kind))return 'walk';
+    if(['arctic','savanna','swamp','plant','godzilla','titanape'].includes(view?.form.kind))return 'walk';
     if(view?.form.kind==='arthropod'){
         if(['bee','dragonfly'].includes(view.form.shape))return 'fly';
         return ['lobster','mantisShrimp','spiderCrab'].includes(view.form.shape)?'swim':'walk';
@@ -548,7 +544,7 @@ function transitionAttendancePet(raw, action, now = Date.now(), { ignoreFeedingC
     if (view.dead) return {pet,changed:false,result:'dead'};
     if (action.startsWith('branch:')) {
         const branch=action.slice(7);
-        if(branch==='robot'||!Object.hasOwn(ATTENDANCE_PET_BRANCHES,branch))return {pet,changed:false,result:'invalid'};
+        if(!Object.hasOwn(ATTENDANCE_PET_BRANCHES,branch))return {pet,changed:false,result:'invalid'};
         if(!view.branchUnlocked||view.branch)return {pet,changed:false,result:'branch-locked'};
         if(branch===view.branch)return {pet,changed:false,result:'already-branch'};
         return {pet:{...pet,branch,updatedAt:now},changed:true,result:'branched'};
@@ -590,7 +586,7 @@ function adjustAdminPet(raw, action, level, now = Date.now()) {
     } else if (action === 'revive') { keepAlive(); }
     else if (action === 'hatch') { pet.hatchAt = Math.min(pet.hatchAt,now); }
     else if(action.startsWith('branch:')){
-        const branch=action.slice(7);if(branch==='robot'||!Object.hasOwn(ATTENDANCE_PET_BRANCHES,branch))throw new Error('Invalid branch');
+        const branch=action.slice(7);if(!Object.hasOwn(ATTENDANCE_PET_BRANCHES,branch))throw new Error('Invalid branch');
         pet.branch=branch;
     } else if(action.startsWith('weight:')){
         const delta=Number(action.slice(7));
@@ -1151,14 +1147,68 @@ function petBattleRecordResult(root,petId,entry,now){
     });
     return {...root,...records[0],companions:records.slice(1)};
 }
+// Branch entries follow catalog order from level 10 to level 30.
 const PET_BATTLE_SKILL_NAMES={
-    base:['Bọt Ngân','Vẫy Kim Lân','Vũ Điệu San Hô','Cánh Nước','Đuôi Chớp','Gai Xoáy','Cầu Gai','Mũi Kiếm','Lướt Đáy Biển'],
-    fish:['Búa Xé Sóng','Hàm Trắng','Vây Sát Thủ','Đuôi Lưng Gù','Âm Vang Đại Dương','Khúc Ca Biển','Sóng Lam','Nanh Cổ Đại','Đại Triều Xanh','Vực Leviathan','Mai Huyền Vũ'],
-    dino:['Móng Xé','Tam Giác Xung Kích','Phiến Giáp','Chùy Giáp','Móng Liềm','Hàm Bạo Chúa','Sống Gai','Quật Cổ Dài','Hơi Thở Rồng','Long Viêm Cổ','Thanh Long Giáng Thế'],
-    bird:['Mũi Mổ Lam','Lông Vũ Ngũ Sắc','Đêm Tuyết','Ưng Lao','Hạc Xuyên Mây','Quạt Công','Sải Cánh Andes','Gió Hải Âu','Phượng Hỏa','Thiên Hỏa','Chu Tước Hỏa Vũ'],
-    beast:['Vồ Cỏ','Chớp Tai Nhọn','Vuốt Hoa Mai','Bóng Đen','Vồ Vách Đá','Hổ Vồ Xé Gió','Vuốt Băng','Sư Tử Gầm','Bờm Ánh Trăng','Nanh Kiếm','Bạch Hổ Phá Sơn'],
-    arthropod:['Vũ Điệu Đốm Đỏ','Kim Châm Hoàng Ong','Cước Gió','Song Liêm Lan','Giáp Ngọc Xoay','Cự Sừng Xung Kích','Giáp Goliath','Song Càng Lam','Vĩ Châm Hoàng Đế','Bát Trảo Đại Dương','Thiên Vĩ Phá Giáp']
+    base:'Bọt Nước Long Lanh|Ánh Vảy Vàng|Xoáy Rạn San Hô|Cánh Bạc Rẽ Nước|Quật Đuôi Gai|Xoáy Vây Sư Tử|Cầu Gai Ngọc|Kiếm Ngư Rạch Sóng|Sóng Cánh Hải',
+    fish:[
+        'Hàm Búa Xé Sóng|Nanh Vực Tối|Bạch Nha Xé Triều|Hàm Vằn Săn Mồi|Kình Đen Dậy Sóng|Hàm Lao Đáy Biển',
+        'Khúc Kình Ca|Sóng Vây Bạc|Dội Âm Vực Sâu|Kình Nha Cổ Đại|Hải Khúc Mê Hồn|Xà Ngư Cuộn Nước',
+        'Lam Kình Dựng Sóng|Răng Cưa Rẽ Biển|Cự Hàm Nuốt Sóng|Thiết Hàm Đáy Vực|Lam Kình Dậy Đại Triều|Thủy Long Cuốn Biển',
+        'Leviathan Dậy Vực|Hải Long Thời Cổ|Huyền Thủy Phá Triều'],
+    dino:[
+        'Vũ Bộ Gọi Lửa|Song Mào Bùng Hỏa|Tam Sừng Phá Đất|Vương Miện Gai Bốc Lửa|Giáp Lưng Dậy Hỏa|Gai Đuôi Gọi Lửa',
+        'Chùy Giáp Giáng Hỏa|Thiết Chùy Đập Đất|Hỏa Liềm Săn Mồi|Cự Liềm Bùng Cháy|Bạo Chúa Nện Đất|Cự Long Dậy Hỏa',
+        'Sống Gai Rực Lửa|Hỏa Kích Bờ Sông|Long Bộ Rung Núi|Cổ Dài Dập Đất|Long Hỏa Khai Sơn|Dực Long Gọi Lửa',
+        'Cổ Long Triệu Hỏa|Nham Long Nứt Đất|Thanh Lôi Xuyên Vân'],
+    bird:[
+        'Lam Vũ Xé Gió|Xích Vũ Rạch Không|Vũ Tiễn Ngũ Sắc|Bạch Mào Rải Vũ|Tuyết Vũ Tĩnh Dạ|Ám Vũ Săn Đêm',
+        'Ưng Vũ Tập Kích|Vũ Tiễn Cắt Gió|Bạch Vũ Xuyên Vân|Phi Vũ Trường Cước|Vũ Tiễn Khổng Tước|Kim Vũ Rải Nắng',
+        'Vũ Trận Andes|Râu Bạc Phóng Vũ|Hải Vũ Vượt Sóng|Lôi Điểu Rải Vũ|Phượng Vũ Đỏ Thắm|Vũ Tiễn Bình Minh',
+        'Thiên Phượng Tán Vũ|Kim Sí Liên Vũ|Chu Tước Liệt Vũ'],
+    beast:[
+        'Miêu Trảo Rẽ Cỏ|Vuốt Rẽ Dòng|Linh Miêu Bạt Trảo|Xích Nhĩ Tập Kích|Hoa Mai Liên Trảo|Tật Ảnh Xé Gió',
+        'Hắc Báo Đoạt Ảnh|Tuyết Báo Phi Trảo|Sơn Báo Bạt Trảo|Báo Đốm Truy Ảnh|Bengal Liệt Trảo|Hổ Taiga Tuyệt Trảo',
+        'Bạch Văn Xé Gió|Hàn Trảo Đông Phong|Sư Trảo Vờn Mồi|Cổ Sư Xé Hang|Nguyệt Sư Liên Trảo|Nemea Kim Trảo',
+        'Kiếm Nha Xé Giáp|Nham Hổ Liệt Trảo|Bạch Hổ Đoạn Sơn'],
+    arthropod:[
+        'Hồng Giáp Nện Đất|Đuôi Én Cuộn Lửa|Hoàng Châm Bổ Gió|Lam Dực Xuyên Phong|Châu Chấu Dậm Lửa|Gai Trúc Chạm Đất',
+        'Liêm Vũ Phong Lan|Quỷ Liêm Đoạt Ảnh|Giáp Ngọc Hỏa Kích|Kìm Sừng Nện Đất|Độc Giác Húc Lửa|Hercules Phá Địa',
+        'Goliath Giáng Hỏa|Càng Chớp Rẽ Nước|Lam Ngao Liên Kích|Càng Dừa Bạt Giáp|Hoàng Vĩ Xé Giáp|Sa Vĩ Tập Kích',
+        'Bát Cước Liên Trảm|Hổ Phách Song Ngao|Thiên Vĩ Đoạn Giáp'],
+    arctic:[
+        'Vuốt Nhỏ Rẽ Tuyết|Bạch Thố Cào Gió|Ngân Chồn Xé Tuyết|Bạch Hồ Tuyết Trảo|Tuyết Cú Liên Trảo|Hải Cẩu Vòng Bạt Vây',
+        'Vây Râu Xé Băng|Chồn Sói Phá Tuyết|Linh Miêu Hàn Trảo|Băng Lang Tập Kích|Tuần Lộc Phá Gió|Bò Xạ Hộ Bộ',
+        'Hải Mã Quét Băng|Hải Báo Xé Sóng|Bạch Kình Quật Vây|Độc Giác Rẽ Băng|Hùng Xám Bạt Sơn|Bạch Hùng Liệt Trảo',
+        'Lang Trảo Bão Tuyết|Giáp Băng Tồi Trảo|Băng Hùng Khai Cực'],
+    savanna:[
+        'Tiểu Cầy Dậm Cát|Dik-dik Lướt Bụi|Gazelle Dậm Gió|Lợn Bướu Cày Đất|Vằn Phi Đạp Cát|Linh Cẩu Đạp Bụi',
+        'Ngưu Linh Dậm Đồng|Linh Dương Kiếm Bộ|Báo Tốc Đạp Gió|Eland Đạp Đất|Hắc Ngưu Nện Đồng|Trường Lộc Giáng Cước',
+        'Hà Mã Nện Bờ|Tê Đen Phá Đất|Bạch Tê Rền Đất|Lâm Tượng Nện Rừng|Đại Tượng Dậm Đồng|Bão Cát Nứt Địa',
+        'Đồng Tượng Nghiền Đá|Mãnh Tượng Gọi Sấm|Lôi Tượng Nện Đất'],
+    swamp:[
+        'Lân Bóng Táp Bờ|Tắc Kè Ẩn Táp|Mào Xanh Tập Kích|Hộp Giáp Hàm Kẹp|Cổ Diềm Táp Gió|Kỳ Đà Ngoạm Nước',
+        'Thủy Xà Nhe Nanh|Ngạc Quy Hàm Kẹp|Hải Lân Táp Rạn|Komodo Đoạt Mồi|Tiểu Ngạc Táp Bùn|Trường Ngạc Liên Táp',
+        'Xiêm Ngạc Ngoạm Bờ|Mỹ Ngạc Phục Kích|Nile Ngạc Xé Nước|Diêm Ngạc Cự Nha|Cẩm Mãng Táp Ảnh|Anaconda Nanh Đầm',
+        'Giáp Mãng Hàm Khóa|Long Ngạc Đoạt Vực|Cửu Xà Độc Triều'],
+    plant:[
+        'Dương Xỉ Dội Sóng|Đuôi Ngựa Rung Đất|Trinh Nữ Khép Lá|Gọng Vó Sập Bẫy|Liên Bộ Dội Nước|Lan Ảnh Rung Nền',
+        'Phiến Lá Sập Bẫy|Nắp Ấm Dội Dịch|Cự Trụ Rung Gai|Titan Nở Chấn|Gai Leo Quét Đất|Hồng Quyên Dội Sóng',
+        'Cự Tre Nện Đốt|Bao Báp Rung Gốc|Đước Chống Triều|Đa Già Rung Rễ|Cự Diệp Dập Bẫy|Thụ Vệ Nện Gai',
+        'Hổ Phách Chấn Mộc|Ngàn Rễ Rền Đất|Vạn Diệp Phong Bạo'],
+    gorilla:[
+        'Hơi Nhiệt Non|Hỏa Tuyến Bãi Đá|Xám Lân Tụ Hỏa|Hỏa Tức Vảy Dài|Tia Nhiệt Rạn Sâu|Nhiệt Tuyến Xé Vách',
+        'Hỏa Tuyến Gai Đá|Dạ Hải Nhiệt Tức|Tia Nhiệt Vực Thẳm|Nhiệt Tuyến Lưng Thép|Hỏa Tuyến Đảo Lửa|Hắc Nham Bức Xạ',
+        'Nhiệt Tuyến Xé Bão|Xung Nhiệt Nguyên Tử|Hỏa Tức Phóng Xạ|Lõi Nhiệt Khai Hỏa|Hồng Quang Hạch Nhiệt|Hạch Tâm Xuyên Phá',
+        'Vương Hỏa Xé Trời|Lõi Hạch Bừng Cháy|Hạch Hỏa Tận Thế'],
+    titanape:[
+        'Song Chưởng Tiểu Đảo|Đôi Tay Nện Vách|Song Quyền Rung Bờ|Nện Hang Hai Nhịp|Song Chưởng Xé Sương|Hắc Nham Song Kích',
+        'Song Quyền Nện Núi Lửa|Cự Chưởng Rung Đảo|Song Chưởng Dập Bão|Song Quyền Dập Đỉnh|Đá Tổ Song Chấn|Hổ Phách Song Quyền',
+        'Hỏa Nham Song Kích|Song Chưởng Dội Hẻm|Song Quyền Phá Trụ|Hoàng Nham Song Chấn|Kim Quyền Nện Đất|Song Chưởng Chấn Sơn',
+        'Hộ Đảo Song Kích|Vương Quyền Rung Nham|Song Quyền Vỡ Núi']
 };
+for(const key of Object.keys(PET_BATTLE_SKILL_NAMES)){
+    PET_BATTLE_SKILL_NAMES[key]=(Array.isArray(PET_BATTLE_SKILL_NAMES[key])?PET_BATTLE_SKILL_NAMES[key].join('|'):PET_BATTLE_SKILL_NAMES[key]).split('|');
+}
 const PET_BRANCH_ATTACK_FX={
     nuclear:{color:'#c37bff',beam:true,beamOnly:true,path:'M5 35H66M20 25l43 5M20 45l43-5',description:'Phun luồng lửa nguyên tử về phía đối thủ.'},
     feather:{glyph:'🪶',color:'#d4e8ff',path:'M12 52Q9 16 59 11Q49 50 12 52L44 22M23 42l12-2',description:'Phóng một loạt lông vũ về phía đối thủ.'},
@@ -1177,23 +1227,21 @@ function petBattleSkill({form,level,branch},element=null,special=false){
     }
     const branchLevel=level-ATTENDANCE_PET_FORMS.length-1;
     if(branchLevel>=0&&Object.hasOwn(PET_EXTENDED_BRANCHES,branch)){
-        const skills={arctic:['Băng Hùng Phá Băng','claw','claw'],savanna:['Lôi Tượng Chấn Địa','slam','fire'],
-            swamp:['Cửu Xà Xung Kích','bite','fang'],plant:['Cổ Thụ Trói Rễ','slam','wave'],
-            robot:['Thiên Lôi Quá Tải','slam','fire'],gorilla:['Phun Lửa Hạt Nhân','breath','nuclear'],
-            titanape:['Song Thủ Chấn Địa','double-slam','double-slam']};
-        let [ultimate,motion,effect]=skills[branch];
-        if(level>=ATTENDANCE_PET_MAX_LEVEL&&branch==='swamp')[ultimate,motion,effect]=['Cửu Xà Phun Độc','breath','venom'];
-        if(level>=ATTENDANCE_PET_MAX_LEVEL&&branch==='plant')[ultimate,motion,effect]=['Cổ Thụ Phóng Lá','breath','leaf'];
-        const suffix=branch==='gorilla'?' phun lửa hạt nhân':branch==='titanape'?' giậm hai tay':' xung kích';
-        return {label:level>=ATTENDANCE_PET_MAX_LEVEL?ultimate:form.name+suffix,motion,effect,variant:176+Object.keys(skills).indexOf(branch)*24+Math.min(20,branchLevel)};
+        const skills={arctic:['claw','claw'],savanna:['slam','fire'],swamp:['bite','fang'],plant:['slam','wave'],
+            gorilla:['breath','nuclear'],titanape:['double-slam','double-slam']};
+        let [motion,effect]=skills[branch];
+        if(level>=ATTENDANCE_PET_MAX_LEVEL&&branch==='swamp')[motion,effect]=['breath','venom'];
+        if(level>=ATTENDANCE_PET_MAX_LEVEL&&branch==='plant')[motion,effect]=['breath','leaf'];
+        const index=Math.min(PET_BATTLE_SKILL_NAMES[branch].length-1,branchLevel);
+        return {label:PET_BATTLE_SKILL_NAMES[branch][index],motion,effect,variant:176+Object.keys(skills).indexOf(branch)*24+index};
     }
     const key=branchLevel>=0&&PET_BATTLE_SKILL_NAMES[branch]?branch:'base';
-    const index=key==='base'?level-1:Math.floor(branchLevel/2);
-    const label=(key!=='base'&&branchLevel%2?form.name:PET_BATTLE_SKILL_NAMES[key][index])||form.name;
+    const index=key==='base'?level-1:branchLevel;
+    const label=PET_BATTLE_SKILL_NAMES[key][index]||form.name;
     const variant=Object.keys(PET_BATTLE_SKILL_NAMES).indexOf(key)*32+Math.max(0,key==='base'?index:branchLevel);
     if(key==='bird')return {label,motion:'breath',effect:level>=ATTENDANCE_PET_MAX_LEVEL?'flame-feather':'feather',variant};
-    if(level>=ATTENDANCE_PET_MAX_LEVEL&&key==='dino')return {label:'Thanh Long Phóng Sấm Sét',motion:'breath',effect:'lightning',variant};
-    if(level>=ATTENDANCE_PET_MAX_LEVEL&&key==='fish')return {label:'Huyền Vũ Phun Nước',motion:'breath',effect:'water-jet',variant};
+    if(level>=ATTENDANCE_PET_MAX_LEVEL&&key==='dino')return {label,motion:'breath',effect:'lightning',variant};
+    if(level>=ATTENDANCE_PET_MAX_LEVEL&&key==='fish')return {label,motion:'breath',effect:'water-jet',variant};
     const motion=form.kind==='arthropod'?(['bee','dragonfly'].includes(form.shape)?'dive':/mantis|crab|scorpion|lobster/i.test(form.shape)?'claw':'slam')
         :form.kind==='bird'?'dive':form.kind==='beast'?'claw':form.shape==='tortoise'?'shield'
         :form.shape==='mermaid'?'song':form.kind==='dino'?'slam':form.kind==='shark'?'bite':'swim';
@@ -1203,7 +1251,7 @@ function petBattleSkill({form,level,branch},element=null,special=false){
 function petUsesMelee(form,skill){
     if(skill.motion==='breath')return false;
     if(skill.motion==='double-slam')return true;
-    return ['beast','savanna','titanape'].includes(form.kind)||form.shape==='tortoise'||
+    return ['beast','titanape'].includes(form.kind)||form.shape==='tortoise'||
         ['claw','bite'].includes(skill.motion);
 }
 async function petBattleCommitment(id,uid,round,choice,nonce){
@@ -9210,7 +9258,6 @@ function toggleQuickChatPanel() {
 
 function attendancePetSvg(view){
         const color=view.dead?'#94a3b8':view.form.color;
-        if(!view.egg&&view.form.kind==='robot')return `<svg viewBox="0 0 140 100" aria-hidden="true"><g fill="${color}" stroke="#27364d" stroke-width="4" stroke-linejoin="round"><path d="M60 24V13M44 44 25 55 24 79 40 79 45 63M95 44l20 12 2 23h-16l-6-16M52 73l-5 18h16l6-17 8 17h16l-4-18" stroke-linecap="round"/><rect x="43" y="39" width="53" height="38" rx="8"/><rect x="48" y="22" width="46" height="30" rx="8"/><path d="M57 34h28" fill="none" stroke="#8ef2ff"/><circle cx="70" cy="62" r="7" fill="#8ef2ff"/></g></svg>`;
         if(!view.egg&&view.form.kind==='godzilla')return `<svg viewBox="0 0 140 100" aria-hidden="true"><path d="M25 79 19 62 34 69 33 49 47 59 46 32 60 47 62 24 75 42 87 57 58 80Z" fill="#f18fb8"/><path d="M11 76Q19 92 48 75L62 44 71 27 89 16 111 19 104 33 87 35 80 55 103 55 104 63 82 66 81 77 92 89 67 89 62 73 54 91 38 91 43 80Q18 96 11 76Z" fill="${color}" stroke="#252631" stroke-width="3" stroke-linejoin="round"/><circle cx="91" cy="23" r="2" fill="#ffe1f4"/></svg>`;
         if(!view.egg&&['gorilla','titanape'].includes(view.form.kind))return `<svg viewBox="0 0 140 100" aria-hidden="true"><g fill="${color}" stroke="#292832" stroke-width="4" stroke-linejoin="round"><path d="M49 38Q27 34 18 61l-8 21 22 4 14-28m44-20q22-4 31 23l9 21-22 4-14-28M49 68 41 90h20l9-18 9 18h20l-8-22"/><path d="M41 49Q43 26 69 29 97 27 99 48l-6 28H46Z"/><ellipse cx="70" cy="34" rx="20" ry="23"/><ellipse cx="72" cy="41" rx="13" ry="9" fill="#b18b70"/><path d="M62 29h4m11 0h4" stroke="#ffe1a5" stroke-linecap="round"/></g></svg>`;
         if(view.form.kind==='arthropod'){
@@ -9243,7 +9290,7 @@ function attendancePetSvg(view){
 function createAttendancePet3D(buttonId='attendancePetSwimmer',artId='attendancePetArt',previewId='attendancePetPreview',presentation='roam'){
     const sprite=presentation==='roam-sprite';
     let state=null,generation=0;
-    const staged=presentation!=='roam';
+    const staged=presentation!=='roam'&&!sprite;
     const arena=presentation==='arena';
     const fallback = view => {
         const art=document.getElementById(artId);
@@ -9390,7 +9437,7 @@ function createAttendancePet3D(buttonId='attendancePetSwimmer',artId='attendance
         const markAttackMouth=(x,y,z=0,parent=group)=>{s.attackMouth={point:new T.Vector3(x,y,z),parent};};
         const battlePresentation=presentation==='arena'||presentation==='portrait';
         const divineForm=view.level>=ATTENDANCE_PET_MAX_LEVEL&&view.branch&&!view.dead&&!view.egg;
-        const divineColor={dino:'#42d9b2',bird:'#ff6842',fish:'#45c8e8',beast:'#f0d283',arthropod:'#b29aff',arctic:'#72daff',swamp:'#a4dd5a',plant:'#63e79d',robot:'#54caf4',gorilla:'#fa7ec7',titanape:'#ffaf62'}[view.branch]||view.form.color;
+        const divineColor={dino:'#42d9b2',bird:'#ff6842',fish:'#45c8e8',beast:'#f0d283',arthropod:'#b29aff',arctic:'#72daff',swamp:'#a4dd5a',plant:'#63e79d',gorilla:'#fa7ec7',titanape:'#ffaf62'}[view.branch]||view.form.color;
         if(arena){
             s.button.classList.toggle('has-divine-glow',divineForm);
             s.button.style.setProperty('--divine-glow',divineColor);
@@ -9612,235 +9659,6 @@ function createAttendancePet3D(buttonId='attendancePetSwimmer',artId='attendance
             s.rig.push({mesh:tail,axis:'z',amount:.19,phase:0});
             applyBattleResult();return;
         }
-        if(kind==='robot'){
-            const stage=view.form.stage,final=stage===20,hover=[4,14].includes(stage),tracks=[3,6].includes(stage),quad=stage===12;
-            const kit=['seed','helper','sensor','tracks','rotor','welder','miner','escort','bronze','magnet','frost','thermal',
-                'walker','bastion','jet','plasma','alloy','storm','meteor','titan','divine'][stage];
-            const alloy=new T.MeshStandardMaterial({color:mainColor,roughness:.36,metalness:.19});
-            const edge=material([5,8].includes(stage)?'#dfb582':stage>=16?'#d3def2':'#91a9b9');
-            const joint=material('#232e3e'),dark=material('#101d30');
-            const enamel=material(stage>=12?'#ae453b':'#9c654c'),cobalt=material(stage>=10?'#37569b':mainColor);
-            const glass=material('#304b6c'),rubber=material('#141a24'),axle=material('#a1b1c4');
-            const [emission,panel]=({
-                seed:['#75dbaa','#c8ffd0'],welder:['#ffaf42','#ffe1a1'],bronze:['#eaa95c','#ffe3a3'],
-                magnet:['#6e75ff','#c9bfff'],frost:['#42d7ee','#dafaff'],thermal:['#fb652a','#ffbd78'],
-                plasma:['#af52ff','#ecc9ff'],meteor:['#ff8544','#ffe0a3'],divine:['#5fbcff','#d9f8ff']
-            })[kit]||['#37aafe','#a4eeff'];
-            const light=new T.MeshStandardMaterial({color:panel,emissive:emission,emissiveIntensity:final?1.5:.65});
-            const plateShape=new T.Shape();
-            plateShape.moveTo(-.36,-.50);plateShape.lineTo(.33,-.50);plateShape.lineTo(.50,-.31);plateShape.lineTo(.50,.23);
-            plateShape.lineTo(.28,.50);plateShape.lineTo(-.30,.50);plateShape.lineTo(-.50,.27);plateShape.lineTo(-.50,-.31);plateShape.closePath();
-            const plateGeometry=new T.ExtrudeGeometry(plateShape,{depth:1,steps:1,bevelEnabled:false});
-            plateGeometry.translate(0,0,-.5);
-            const plate=(parent,x,y,z,w,h,d,mat)=>{const mesh=new T.Mesh(plateGeometry,mat);mesh.position.set(x,y,z);mesh.scale.set(w,h,d);parent.add(mesh);return mesh;};
-            const hub=(parent,x,y,z,radius,depth,mat)=>{const mesh=new T.Mesh(new T.CylinderGeometry(radius,radius,depth,12),mat);mesh.rotation.x=Math.PI/2;mesh.position.set(x,y,z);parent.add(mesh);return mesh;};
-            const ring=(parent,x,y,z,radius,thickness,mat)=>{const mesh=new T.Mesh(new T.TorusGeometry(radius,thickness,7,20),mat);mesh.position.set(x,y,z);parent.add(mesh);return mesh;};
-            const strut=(parent,from,to,radius)=>tube(parent,[from,to],[radius,radius*.77],edge);
-            const profiles=[[.48,.44,.49],[.51,.48,.50],[.48,.44,.72],[.53,.58,1.01],[.42,.66,.69],[.62,.51,.60],[.57,.70,1.07],
-                [.73,.69,.67],[.78,.61,.72],[.82,.69,.58],[.83,.72,.63],[.94,.77,.68],[.63,.82,1.04],[.94,.81,.65],
-                [.81,.77,.64],[.88,.84,.74],[.93,.91,.70],[.96,.89,.76],[1.02,.96,.75],[1.10,1.02,.83],[1.15,1.09,.85]];
-            const [height,wide,length]=profiles[stage],ground=tracks||hover||quad?-.12:0,headY=ground+height*.76,front=length*.50;
-            if([1,7,8].includes(stage)){
-                const compact=stage===1,bronze=stage===8,bodyLength=compact?1.10:1.62,track=wide*.84;
-                plate(group,-.05,-.16,0,bodyLength,.19,wide*1.63,joint);
-                plate(group,.02,-.035,0,bodyLength,.29,wide*1.55,alloy);
-                plate(group,.49,.11,0,compact?.45:.65,.19,wide*1.42,enamel).rotation.z=-.09;
-                const cab=plate(group,-.05,.262,0,compact?.46:.58,.40,wide*1.24,bronze?edge:cobalt);
-                cab.rotation.z=.12;
-                plate(group,.21,.289,0,.094,.173,wide*1.05,glass).rotation.z=.23;
-                plate(group,.54,-.026,0,compact?.09:.26,.105,wide*.91,edge);
-                for(const side of [-1,1]){
-                    plate(group,-.01,.30,side*wide*.64,.32,.13,.036,glass).rotation.z=.12;
-                    plate(group,compact?.59:.81,.043,side*wide*.39,.037,.067,.091,light);
-                    for(const x of [-bodyLength*.35,bodyLength*.31]){
-                        hub(group,x,-.255,side*track,.173,.138,rubber);
-                        hub(group,x,-.255,side*(track+.076),.111,.042,axle);
-                        hub(group,x,-.255,side*(track+.102),.052,.032,joint);
-                        plate(group,x,-.062,side*track,.32,.088,.17,bronze?edge:enamel);
-                    }
-                    if(!compact){
-                        strut(group,[.08,-.07,side*track],[-.54,-.07,side*track],.039);
-                        plate(group,-.53,.16,side*wide*.41,.30,.34,.16,cobalt).rotation.z=.29;
-                    }
-                }
-                applyBattleResult();return;
-            }
-            plate(group,-.05,ground+height*.24,0,length,height,wide,alloy);
-            plate(group,front-.09,ground+height*.25,0,.27,height*.74,wide*.89,edge);
-            plate(group,front-.005,ground+height*.24,0,.13,height*.56,wide*.72,dark);
-            const core=new T.Mesh(new T.OctahedronGeometry(.15+stage*.002),light);
-            core.scale.set(.47,1,.91);core.position.set(front+.07,ground+height*.24,0);group.add(core);
-            plate(group,.02,headY,0,.43,.34,wide*.72,joint);
-            plate(group,.10,headY+.039,0,.47,.26,wide*.77,alloy);
-            plate(group,.34,headY+.038,0,.035,.12,wide*.64,dark);
-            for(const z of stage<3?[0]:[-wide*.145,wide*.145])sphere(group,.365,headY+.038,z,.018,.038,.067,light);
-            if(stage>=7){
-                plate(group,.343,headY-.046,0,.08,.11,wide*.42,edge);
-                plate(group,.10,headY+.176,0,.23,.13,wide*.27,cobalt).rotation.z=-.27;
-                for(let i=0;i<4;i++)plate(group,front+.061,ground+.025-i*.053,0,.066,.025,wide*.49,i%2?edge:joint);
-            }
-            if(stage>=7){
-                const frame=ring(group,front+.08,ground+height*.24,0,.185+stage*.002,.018,edge);
-                frame.rotation.y=Math.PI/2;
-                plate(group,front+.085,ground-height*.01,0,.08,.055,wide*.50,joint);
-                for(let i=0;i<4;i++)plate(group,front+.123,ground+height*.075,(i-1.5)*wide*.12,.024,.025,.045,i===1||i===2?light:edge);
-            }
-            for(const side of [-1,1])for(let i=0;i<3;i++){
-                const vent=plate(group,front+.05,ground+height*.12+i*.048,side*wide*.31,.03,.017,.085,edge);
-                vent.rotation.x=side*.23;
-            }
-            if(stage<6){
-                tube(group,[[0,headY+.13,0],[-.16,headY+.30,0],[-.18,headY+.41,0]],[.032,.021,.011],edge);
-                sphere(group,-.18,headY+.41,0,.051,.043,.047,light);
-            }
-            for(const side of [-1,1]){
-                const z=side*wide*.59;
-                if(stage>=7){
-                    const chest=plate(group,front-.05,ground+height*.37,z*.59,.29,height*.42,wide*.36,enamel);
-                    chest.rotation.z=.25;chest.rotation.y=side*.29;
-                    const windshield=plate(group,front+.075,ground+height*.47,z*.63,.053,height*.19,wide*.26,glass);
-                    windshield.rotation.y=side*.29;windshield.rotation.z=.20;
-                    plate(group,front+.12,ground+height*.34,z*.66,.030,.047,wide*.17,light).rotation.y=side*.29;
-                    plate(group,.24,headY-.015,z*.58,.19,.22,.080,cobalt).rotation.z=-.29;
-                    if(stage>=14)fin(group,[[.05,headY+.02],[-.11,headY+.35],[.15,headY+.25],[.24,headY+.06]],cobalt,z*.52);
-                    if(!hover&&!quad){
-                        const radius=.135+stage*.0038;
-                        hub(group,-front*.48,height*.38,z*1.43,radius,.132,rubber);
-                        hub(group,-front*.48,height*.38,z*1.57,radius*.65,.042,axle);
-                        hub(group,-front*.48,height*.38,z*1.61,radius*.26,.036,joint);
-                        const fender=plate(group,-front*.49,height*.54,z*1.35,.35,.114,.21,enamel);fender.rotation.z=-.27;
-                    }
-                }
-                if(tracks){
-                    plate(group,-.05,-.27,z,length*1.18,.35,.25,joint);
-                    for(const x of [-length*.40,0,length*.35]){
-                        hub(group,x,-.28,z,.135,.25,dark);
-                        hub(group,x,-.28,z+side*.14,.083,.047,edge);
-                    }
-                    for(let i=0;i<8;i++)for(const y of [-.414,-.126])plate(group,-length*.49+i*length*.14,y,z,.10,.046,.28,edge);
-                    if(kit==='tracks'){
-                        const fender=plate(group,-.05,-.092,z,length*1.13,.13,.30,alloy);fender.rotation.z=.10;
-                    }else{
-                        const cutter=new T.Mesh(new T.ConeGeometry(.20,.41,10),edge);
-                        cutter.rotation.z=-Math.PI/2;cutter.position.set(front+.25,-.18,z);group.add(cutter);
-                        hub(group,front+.08,-.18,z,.16,.27,dark).rotation.x=0;
-                    }
-                }else if(hover){
-                    tube(group,[[.09,0,z*.69],[-.18,.06,z*1.52],[-.21,.04,z*1.92]],[.082,.071,.05],edge);
-                    hub(group,-.20,.04,z*1.85,.20,.13,alloy).rotation.x=0;
-                    const rotor=new T.Group();rotor.position.set(-.20,.13,z*1.85);group.add(rotor);
-                    const hubMesh=hub(rotor,0,0,0,.092,.094,light);hubMesh.rotation.x=0;
-                    plate(rotor,0,.045,0,.64,.035,.09,dark);
-                    plate(rotor,0,.046,0,.09,.035,.64,dark);
-                    s.rig.push({mesh:rotor,axis:'y',amount:1.45,phase:side});
-                    if(kit==='jet'){
-                        const nacelle=hub(group,-.24,-.16,z*1.46,.16,.56,dark);nacelle.rotation.z=Math.PI/2;nacelle.rotation.x=0;
-                        ring(group,-.51,-.16,z*1.46,.126,.025,light).rotation.y=Math.PI/2;
-                        fin(group,[[-.60,.03],[-.51,.52],[-.23,.37],[.06,.04]],alloy,z*1.45).rotation.x=-side*.42;
-                    }
-                }else for(const x of quad?[-.25,.25]:[0]){
-                    const leg=new T.Group();leg.position.set(x,-.12,z*.69);group.add(leg);
-                    const shin=stage>15?.55:.41;
-                    tube(leg,[[0,0,0],[-.08,-shin*.47,0],[.055,-shin,0]],[.099,.109,.077],joint);
-                    hub(leg,-.08,-shin*.47,0,.107,.23,edge);
-                    const guard=plate(leg,.027,-shin*.75,0,.19,.27,stage>15?.26:.19,alloy);guard.rotation.z=.17;
-                    plate(leg,.12,-shin-.032,0,.39,.13,.26,joint);
-                    plate(leg,.25,-shin-.005,0,.13,.068,.22,edge);
-                    strut(leg,[-.10,-.08,side*.076],[.055,-shin*.83,side*.105],.024);
-                    if(stage>=13){
-                        plate(leg,.064,-shin*.58,side*.117,.23,shin*.76,.12,cobalt).rotation.z=-.24;
-                        plate(leg,.19,-shin*.82,side*.144,.12,.13,.079,enamel).rotation.z=-.24;
-                        hub(leg,-.12,-shin*.68,side*.168,.122,.105,rubber);
-                        hub(leg,-.12,-shin*.68,side*.23,.074,.034,axle);
-                    }
-                    if(stage>=16)plate(leg,.136,-shin*.67,side*.179,.077,.068,.028,light).rotation.z=-.22;
-                    s.rig.push({mesh:leg,axis:'z',amount:.19,phase:side+x});
-                }
-                const arm=new T.Group();arm.position.set(-.04,ground+height*.49,z);group.add(arm);
-                tube(arm,[[0,0,0],[-.07,-.21,side*.13],[.15,-.39,side*.15]],[.091,.079,.076],joint);
-                hub(arm,-.065,-.22,side*.13,.092,.19,edge);
-                plate(arm,-.02,-.08,side*.08,.26,.23,stage>=12?.36:.22,edge).rotation.z=.22;
-                plate(arm,.15,-.38,side*.14,.36,stage>=16?.28:.18,.24,alloy).rotation.z=.14;
-                if(stage>=7)plate(arm,.29,-.38,side*.14,.049,.089,.146,light);
-                const toolLength=[5,6].includes(stage)?.22:.13;
-                for(const prong of [-1,1])tube(arm,[[.29,-.39,side*.14+prong*.055],[.34+toolLength,-.37,side*.14+prong*.082],[.31+toolLength,-.42,side*.14+prong*.022]],[.039,.029,.008],edge);
-                s.rig.push({mesh:arm,axis:'z',amount:.17,phase:side*Math.PI/2});
-                if(stage>=14){
-                    const shoulder=plate(group,-.08,height*.55,z,.52,.27,.43,alloy);
-                    shoulder.rotation.x=side*.26;
-                    const pack=plate(group,-front*.92,height*.54,z*.79,.22,.53,.23,dark);pack.rotation.z=-.20;
-                    plate(group,-front*.99,height*.68,z*.83,.17,.16,.142,light).rotation.z=-.20;
-                    plate(group,-.045,height*.61,z*1.31,.42,.20,.18,cobalt).rotation.x=side*.37;
-                    plate(group,-.01,height*.622,z*1.48,.25,.073,.050,enamel).rotation.x=side*.37;
-                    plate(arm,.15,-.365,side*.28,.27,.16,.08,enamel).rotation.z=.20;
-                    const door=plate(arm,-.05,-.19,side*.30,.33,.35,.068,cobalt);
-                    door.rotation.z=.33;door.rotation.x=-side*.21;
-                    plate(arm,-.075,-.065,side*.337,.17,.095,.024,glass).rotation.z=.33;
-                }
-                if(kit==='helper'){
-                    const carrier=plate(group,-.30,.085,z,.26,.24,.25,edge);carrier.rotation.z=-.15;
-                    plate(group,-.29,.19,z,.18,.06,.16,light);
-                }else if(kit==='sensor'){
-                    strut(group,[-.28,.14,z],[-.49,.61,z],.034);
-                    const sensor=hub(group,-.49,.61,z,.19,.066,edge);sensor.rotation.y=side*.30;
-                    sphere(group,-.49,.61,z+side*.051,.10,.10,.018,light);
-                }else if(kit==='welder'){
-                    const cylinder=hub(group,-.39,.18,z,.109,.38,edge);cylinder.rotation.x=0;
-                    strut(group,[-.38,.34,z],[.13,.11,z*1.18],.035);
-                    plate(arm,.36,-.38,side*.14,.14,.064,.084,light);
-                }else if(kit==='escort'||kit==='bronze'||kit==='alloy'){
-                    const shield=plate(group,.13,height*.25,z*1.36,.47,kit==='alloy'?.58:.44,.121,edge);
-                    shield.rotation.z=side*.19;
-                    plate(group,.15,height*.25,z*1.48,.24,.25,.035,alloy).rotation.z=side*.19;
-                    if(kit==='bronze')hub(group,.15,height*.26,z*1.53,.108,.034,joint);
-                    if(kit==='alloy')plate(group,.15,height*.33,z*1.51,.17,.055,.035,light);
-                }else if(kit==='magnet'||kit==='plasma'){
-                    ring(group,-.08,height*.46,z*1.60,kit==='magnet'?.218:.25,.051,edge);
-                    ring(group,-.08,height*.46,z*1.65,.151,.023,light);
-                    sphere(group,-.08,height*.46,z*1.68,.115,.115,.048,dark);
-                    if(kit==='plasma')sphere(group,-.08,height*.46,z*1.77,.077,.077,.067,light);
-                }else if(kit==='frost'||kit==='meteor'){
-                    for(let i=0;i<3;i++){
-                        const shard=new T.Mesh(new T.OctahedronGeometry(1),i===1?light:edge);
-                        shard.position.set(.05-i*.20,height*.65+i*.05,z*1.10);
-                        shard.scale.set(.11,.20+i*.038,.105);shard.rotation.z=.31+i*.12;group.add(shard);
-                    }
-                }else if(kit==='thermal'||kit==='bastion'){
-                    for(let i=0;i<3;i++){
-                        const vent=plate(group,-.29+i*.19,height*.31+i*.09,z*1.39,.17,.31,.14,kit==='thermal'?dark:alloy);
-                        vent.rotation.z=-.34;
-                        plate(group,-.29+i*.19,height*.31+i*.09,z*1.53,.083,.24,.037,kit==='thermal'?light:edge).rotation.z=-.34;
-                    }
-                }else if(kit==='walker'){
-                    strut(group,[-.29,-.04,z],[.38,-.07,z*1.12],.055);
-                    plate(group,.04,.11,z*1.23,.69,.21,.083,edge);
-                }else if(kit==='storm'||kit==='titan'||final){
-                    for(let i=0;i<(final?3:2);i++){
-                        const tip=fin(group,[[-.45-i*.12,.36],[-.43-i*.14,.99+i*.12],[-.17-i*.14,1.11+i*.12],[.10-i*.08,.49]],
-                            i%2?alloy:edge,z*(1.05+i*.28));
-                        tip.rotation.x=side*(.15+i*.13);
-                        if(kit==='storm'||final)strut(group,[-.31-i*.12,.43,z*(1.07+i*.28)],[-.35-i*.14,.85+i*.10,z*(1.07+i*.34)],.037);
-                    }
-                    if(kit==='titan')plate(group,.21,.36,z*1.38,.37,.51,.25,dark).rotation.z=.23;
-                }
-                if(final){
-                    const crest=fin(group,[[-.49,.41],[-.67,.86],[-.48,1.27],[-.19,1.10],[.23,.66],[.18,.49]],edge,z);
-                    crest.rotation.x=side*.23;
-                    tube(group,[[.10,.61,z],[.11,.83,z],[-.21,1.07,z]],[.031,.042,.007],light);
-                }
-            }
-            if(final){
-                const spine=plate(group,-front,height*.69,0,.21,.67,.22,alloy);spine.rotation.z=-.37;
-                tube(group,[[-front+.04,.54,0],[-front-.04,.83,0],[-front-.19,1.05,0]],[.045,.053,.010],light);
-                const crest=ring(group,-.36,1.22,0,.29,.024,light);crest.rotation.y=Math.PI/2;
-                plate(group,-.35,1.49,0,.16,.12,.095,edge).rotation.z=.35;
-                for(const side of [-1,1]){
-                    const stack=hub(group,-.49,1.04,side*wide*.43,.075,.65,axle);stack.rotation.x=0;stack.rotation.z=-.22;
-                    hub(group,-.54,1.34,side*wide*.43,.059,.05,joint).rotation.x=0;
-                }
-            }
-            applyBattleResult();return;
-        }
         if(kind==='godzilla'){
             const stage=view.form.stage,final=stage===20;
             const [height,bulk,tailLength]=[
@@ -9907,86 +9725,60 @@ function createAttendancePet3D(buttonId='attendancePetSwimmer',artId='attendance
             }
             applyBattleResult();return;
         }
-        if(kind==='gorilla'||kind==='titanape'){
-            const stage=view.form.stage,final=stage===20,titan=kind==='titanape';
-            const forms=titan?
-                [[.60,.36,.29],[.63,.40,.29],[.66,.38,.34],[.72,.45,.26],[.71,.46,.31],[.76,.49,.28],[.82,.50,.27],
-                 [.84,.54,.25],[.87,.54,.32],[.92,.52,.31],[.95,.58,.24],[.97,.60,.28],[.99,.62,.23],[1.04,.57,.32],
-                 [1.10,.66,.22],[1.13,.66,.26],[1.15,.69,.24],[1.19,.72,.26],[1.23,.74,.23],[1.26,.74,.29],[1.30,.79,.21]]:
-                [[.55,.35,.43],[.59,.37,.47],[.60,.34,.51],[.62,.36,.54],[.66,.40,.44],[.69,.43,.49],[.76,.41,.48],
-                 [.78,.47,.43],[.73,.50,.52],[.83,.54,.42],[.89,.54,.46],[.94,.54,.42],[.92,.59,.46],[.97,.60,.42],
-                 [1.00,.56,.51],[1.04,.61,.48],[1.08,.63,.47],[1.08,.67,.53],[1.14,.66,.47],[1.19,.69,.42],[1.23,.74,.42]];
-            const [height,wide,lean]=forms[stage];
-            const hide=material(titan?'#6d594d':'#4f4f4d'),chest=material(titan?'#938075':stage>=9?'#a4ab9f':'#857a70');
-            const furMat=titan?material(mainColor.clone().lerp(new T.Color('#382c24'),.62)):bodyMat;
-            const armor=material(titan?'#4b4255':'#446651'),accent=material(titan?'#dcb66e':'#b7cdb6');
-            const mane=material(mainColor.clone().multiplyScalar(.64)),muscle=material(mainColor.clone().lerp(new T.Color(titan?'#c69674':'#bac6b6'),.27));
-            const glow=new T.MeshStandardMaterial({color:titan?'#ffe1a1':'#dcffc6',emissive:titan?'#ff872f':'#67d992',emissiveIntensity:.88});
-            const fur=stage<5?.88:1;
-            sphere(group,-.19,.11,0,.42,height*.44,wide*.72,furMat);
-            sphere(group,-.03,height*.45,0,.53,height*.48,wide*.89,furMat);
-            sphere(group,.18,height*.61,0,.39,height*.34,wide*.84,muscle);
-            sphere(group,.38,height*.36,0,.20,height*.27,wide*.46,hide);
-            sphere(group,lean+.05,height*.86,0,.27,.24,wide*.44,mane);
-            sphere(group,lean+.09,height*.97,0,.28,.25+stage*.004,wide*.51,furMat);
-            sphere(group,lean+.28,height*.83,0,.20,.147,wide*.40,hide);
-            sphere(group,lean+.43,height*.86,0,.091,.067,wide*.28,muscle);
-            sphere(group,lean+.33,height*.722,0,.16,.079,wide*.32,hide);
+        if(kind==='titanape'){
+            const stage=view.form.stage, maturity=stage/20;
+            const height=.76+.39*maturity, width=.39+.31*maturity;
+            const silver=stage>=11?(stage-10)/10:0;
+            const coat=mainColor.clone().lerp(new T.Color('#252323'),.65);
+            const furMat=material(coat), shadowFur=material(coat.clone().multiplyScalar(.72));
+            const guardHair=material(coat.clone().lerp(new T.Color('#a99c8f'),.18+silver*.34));
+            const skin=material(coat.clone().lerp(new T.Color('#77716c'),.49));
+            const palm=material('#383332'), iris=material('#a76b38');
+            const stance=.16+.09*maturity;
+            const headX=.21+.07*(1-maturity),headY=height*.95;
+            sphere(group,-.18,-.09,0,.33,.29,width*.71,shadowFur);
+            sphere(group,-.13,height*.28,0,.43,height*.48,width*.82,furMat);
+            sphere(group,-.09,height*.63,0,.45,height*.34,width,furMat);
+            sphere(group,-.34,height*.60,0,.27,height*.31,width*.84,guardHair);
+            sphere(group,.24,height*.27,0,.14,height*.27,width*.55,skin);
+            sphere(group,.08,height*.82,0,.30,height*.28,width*.56,shadowFur);
+            sphere(group,headX,headY,0,.24,.23,width*.42,furMat);
+            sphere(group,headX+.13,headY-.07,0,.15,.165,width*.38,skin);
+            sphere(group,headX+.24,headY-.14,0,.14,.082,width*.29,palm);
+            sphere(group,headX+.23,headY-.075,0,.079,.059,width*.22,skin);
+            tube(group,[[headX+.32,headY-.157,-width*.23],[headX+.366,headY-.155,0],[headX+.32,headY-.157,width*.23]],[.004,.011,.004],shadowFur);
             for(const side of [-1,1]){
-                const cheek=side*wide;
-                const pectoral=sphere(group,.34,height*.63,cheek*.32,.22,height*.19,wide*.38,chest);
-                if(titan){
-                    pectoral.rotation.x=side*.18;pectoral.rotation.z=-.22;
-                    sphere(group,.49,height*.31,cheek*.16,.092,height*.20,wide*.22,chest).rotation.x=side*.21;
-                    tube(group,[[lean+.39,height*.879,cheek*.19],[lean+.48,height*.82,cheek*.16],[lean+.39,height*.76,cheek*.30]],[.022,.033,.004],hide);
+                const shoulder=side*width*.86;
+                sphere(group,.27,height*.61,side*width*.32,.16,height*.17,width*.33,skin).rotation.x=side*.25;
+                sphere(group,headX-.065,headY-.025,side*width*.41,.054,.077,.035,palm);
+                sphere(group,headX+.158,headY+.015,side*width*.28,.052,.043,.040,shadowFur);
+                sphere(group,headX+.188,headY+.013,side*width*.29,.028,.017,.019,iris);
+                sphere(group,headX+.205,headY+.013,side*width*.296,.017,.012,.009,black);
+                tube(group,[[headX+.228,headY+.034,side*width*.13],[headX+.173,headY+.066,side*width*.28],[headX+.082,headY+.041,side*width*.43]],[.026,.049,.009],shadowFur);
+                sphere(group,headX+.296,headY-.09,side*width*.10,.017,.012,.019,black);
+                for(let i=0;i<3;i++){
+                    const x=-.34+i*.076, y=height*(.82-i*.035);
+                    tube(group,[[x+.075,y,side*width*.58],[x,y-.12,side*width*.76],[x-.08,y-.27,side*width*.72]],[.015,.044,.004],guardHair);
                 }
-                sphere(group,-.22,height*.77,cheek*.49,.30,.19,wide*.32,stage>=8&&!titan?chest:mane);
-                sphere(group,lean+.01,height*.94,cheek*.51,.085,.107,.077,hide);
-                sphere(group,lean+.29,height*.992,cheek*.39,.061,.041,.032,final?glow:accent);
-                sphere(group,lean+.31,height*.992,cheek*.42,.026,.029,.015,black);
-                tube(group,[[lean+.37,height*1.029,cheek*.24],[lean+.26,height*1.057,cheek*.41],[lean+.13,height*.997,cheek*.48]],[.026,.061,.013],mane);
-                sphere(group,lean+.47,height*.861,cheek*.124,.026,.017,.022,black);
-                tube(group,[[lean+.46,height*.77,cheek*.12],[lean+.39,height*.753,cheek*.27],[lean+.24,height*.78,cheek*.33]],[.013,.017,.003],black);
-                for(let i=0;i<3;i++)tube(group,[[lean+.14,height*.89-i*.052,cheek*.47],[lean+.01,height*.82-i*.047,cheek*.53],[lean-.13,height*.77-i*.048,cheek*.45]],[.037,.046,.004],i%2?muscle:mane);
-                const arm=new T.Group();arm.position.set(.10,height*.66,cheek*.75);group.add(arm);
-                const handX=titan?.28:lean+.13,handY=titan?-height*.85:-height*.66-.53;
-                const elbowY=handY*.48;
-                sphere(arm,0,-.11,side*.051,wide*.48*fur,.24,wide*.45,muscle);
-                tube(arm,[[0,0,0],[lean*.47,elbowY,side*.17],[handX,handY,side*.10]],[wide*.46,wide*.34,wide*.23],bodyMat);
-                sphere(arm,handX-.09,handY+.13,side*.12,wide*(titan?.41:.34),.24,wide*.32,titan?furMat:muscle);
-                if(titan)for(let i=0;i<3;i++){
-                    const tuft=cone(arm,handX-.17+i*.08,handY+.25-i*.07,side*wide*.27,.066,.22,mane,Math.PI*.64);
-                    tuft.rotation.x=side*.25;
-                }
-                sphere(arm,handX,handY,side*.12,wide*.34,.114,wide*.30,hide);
-                for(let i=-1;i<=1;i++)sphere(arm,handX+.082,handY-.032,side*.12+i*wide*.16,.085,.069,wide*.091,hide);
-                for(let i=0;i<3;i++)tube(arm,[[.01-i*.053,-.10,side*wide*.39],[.03-i*.061,elbowY*.64,side*wide*.55],[.11-i*.045,elbowY*.91,side*wide*.52]],[.028,.047,.004],i%2?muscle:mane);
-                s.rig.push({mesh:arm,axis:'z',amount:titan?.17:.12,phase:side*Math.PI/2,slamArm:titan});
-                const leg=new T.Group();leg.position.set(-.24,.02,cheek*.53);group.add(leg);
-                const footY=titan?-.61-stage*.009:-.55;
-                sphere(leg,-.04,-.10,side*.05,.24,.23,wide*.38,bodyMat);
-                tube(leg,[[0,0,0],[-.13,footY*.49,side*.09],[.04,footY,side*.085]],[wide*.43,wide*.29,wide*.19],bodyMat);
-                sphere(leg,.135,footY-.015,side*.09,.23,.095,wide*.29,hide);
-                for(let i=-1;i<=1;i++)sphere(leg,.27,footY-.037,side*.09+i*wide*.15,.065,.051,wide*.083,hide);
-                s.rig.push({mesh:leg,axis:'z',amount:.19,phase:-side*Math.PI/2});
-                if((titan&&stage>=6)||stage>=15){
-                    for(let i=0;i<(final?4:2+stage%2);i++){
-                        const ridge=new T.Mesh(new T.DodecahedronGeometry(1),i%2?material(mainColor):armor);
-                        ridge.position.set(.10-i*.16,height*.80+i*.014,cheek*.76+side*.035);
-                        ridge.scale.set(.20+i*.014,.15+i*.02,.19);
-                        ridge.rotation.set(side*.32,-side*.37,i*.31);group.add(ridge);
-                    }
-                    sphere(arm,handX*.72,handY+.22,side*.19,wide*.32,.20,wide*.26,armor);
-                    if(titan||final)tube(arm,[[handX*.45,handY+.35,side*.22],[handX*.83,handY+.24,side*.24],[handX,handY+.10,side*.23]],[.020,.034,.004],final?glow:accent);
-                    for(let i=0;i<3;i++)cone(group,-.18-i*.12,height*.89+i*.04,cheek*.70,.08,.24+i*.041,accent,.49);
-                }
+                const arm=new T.Group();arm.position.set(-.035,height*.66,shoulder);group.add(arm);
+                const handX=.37-.17*maturity,handY=-height*.66-.52,elbowY=handY*.45;
+                sphere(arm,-.035,-.07,side*.039,width*.43,.23,width*.44,furMat);
+                tube(arm,[[0,0,0],[-.07,elbowY*.62,side*.16],[.02,elbowY,side*.19],[handX,handY,side*.13]],
+                    [width*.38,width*.33,width*.245,width*.19],furMat);
+                sphere(arm,handX*.69,handY*.78,side*.16,width*.31,.23,width*.28,furMat).rotation.z=.27;
+                for(let i=0;i<3;i++)tube(arm,[[.02-i*.054,elbowY*.67,side*width*.47],[handX*.64-i*.05,handY*.72,side*width*.63],[handX-i*.045,handY*.93,side*width*.48]],[.013,.037,.003],i===1?guardHair:shadowFur);
+                sphere(arm,handX,handY,side*.13,.132,.099,width*.28,palm);
+                for(let i=0;i<4;i++)sphere(arm,handX+.077,handY-.049,side*.13+(i-1.5)*width*.12,.068,.055,width*.071,skin);
+                sphere(arm,handX+.047,handY+.018,side*(.13-width*.25),.070,.069,width*.085,palm).rotation.z=-.42;
+                s.rig.push({mesh:arm,axis:'z',amount:.13,phase:side*Math.PI/2,slamArm:true});
+                const leg=new T.Group();leg.position.set(-.23,-.08,side*(width*.51+stance*.24));group.add(leg);
+                tube(leg,[[0,0,0],[.11,-.21,side*stance*.44],[-.025,-.44,side*stance*.5]],[width*.44,width*.35,width*.19],furMat);
+                sphere(leg,.075,-.44,side*stance*.55,.22,.083,width*.26,palm);
+                for(let i=0;i<4;i++)sphere(leg,.234-i*.012,-.467,side*stance*.55+(i-1.5)*width*.098,.069,.043,width*.059,skin);
+                s.rig.push({mesh:leg,axis:'z',amount:.15,phase:-side*Math.PI/2});
             }
-            if(final){
-                const heart=new T.Mesh(new T.OctahedronGeometry(.16),glow);heart.position.set(.54,height*.55,0);heart.scale.x=.54;group.add(heart);
-                for(const side of [-1,1]){
-                    tube(group,[[.48,height*.51,side*.095],[.51,height*.69,side*.23],[.29,height*.83,side*.44]],[.041,.056,.008],accent);
-                    tube(group,[[lean+.08,height*1.13,side*.13],[lean-.08,height*1.29,side*.22],[lean-.35,height*1.35,side*.31]],[.073,.059,.005],accent);
-                }
+            if(stage>=15){
+                for(let i=0;i<2;i++)tube(group,[[.386,height*(.72-i*.065),-.18],[.41,height*(.64-i*.06),-.10],[.39,height*(.55-i*.05),-.033]],[.004,.014,.003],palm);
             }
             applyBattleResult();return;
         }
@@ -11932,7 +11724,7 @@ function renderAttendancePetRoster(){
         host.dataset.signature=key;host.replaceChildren(...records.map(p=>{
             const v=attendancePetView(p),card=document.createElement('div'),button=document.createElement('button'),eye=document.createElement('button');
             card.className='pet-roster-card'+(p.id===selected?' is-selected':'');button.type='button';button.dataset.petId=p.id;button.className='pet-roster-select';button.setAttribute('aria-pressed',String(p.id===selected));
-            const icon=document.createElement('span'),name=document.createElement('strong'),meta=document.createElement('small');            icon.className='pet-roster-icon';icon.textContent=v.dead?'💤':v.egg?'🥚':{fish:'🐠',shark:'🦈',whale:'🐋',dino:'🦖',bird:'🦅',beast:'🦁',arthropod:'🦂',arctic:'🐻‍❄️',savanna:'🐘',swamp:'🐊',plant:'🌿',robot:'🤖',godzilla:'🦖',gorilla:'🦖',titanape:'🦍'}[v.form.kind];name.textContent=v.displayName;meta.textContent=`Cấp ${v.level} · ${petWeightLabel(v.weightGrams)} · ${v.dead?'Đã chết':v.egg?'Đang ấp':v.maxed?'Dạng cuối':v.hungry?'Đang đói':'No bụng'}`;button.append(icon,name,meta);
+            const icon=document.createElement('span'),name=document.createElement('strong'),meta=document.createElement('small');            icon.className='pet-roster-icon';icon.textContent=v.dead?'💤':v.egg?'🥚':{fish:'🐠',shark:'🦈',whale:'🐋',dino:'🦖',bird:'🦅',beast:'🦁',arthropod:'🦂',arctic:'🐻‍❄️',savanna:'🐘',swamp:'🐊',plant:'🌿',godzilla:'🦖',gorilla:'🦖',titanape:'🦍'}[v.form.kind];name.textContent=v.displayName;meta.textContent=`Cấp ${v.level} · ${petWeightLabel(v.weightGrams)} · ${v.dead?'Đã chết':v.egg?'Đang ấp':v.maxed?'Dạng cuối':v.hungry?'Đang đói':'No bụng'}`;button.append(icon,name,meta);
             const visible=!hiddenAttendancePetIds.has(p.id);
             eye.type='button';eye.className='pet-roster-eye';eye.dataset.petVisibility=p.id;
             eye.innerHTML=`<i class="bi ${visible?'bi-eye-fill':'bi-eye-slash'}" aria-hidden="true"></i>`;
@@ -12121,7 +11913,7 @@ function renderPetOwnSkill(view){
     const illustrations={
         claw:['M8 49Q32 12 49 8M22 57Q44 24 62 15M37 60Q54 35 68 28','Lao tới và tung vuốt, tạo ba vệt chém.'],
         wind:['M4 25Q40 7 67 24M8 36Q39 19 61 32M17 48Q35 36 51 42','Bổ nhào từ trên cao, tạo luồng gió quét.'],
-        fire:['M18 55Q5 41 25 28L30 12Q36 30 43 30L50 19Q70 45 50 55Z','Dồn lực rồi tung đòn với hiệu ứng lửa.'],
+        fire:['M18 55Q5 41 25 28L30 12Q36 30 43 30L50 19Q70 45 50 55Z','Dồn lực rồi nện xuống, bùng lửa tại điểm va chạm.'],
         wave:['M4 45Q17 12 34 33T68 30M5 55Q22 26 36 44T67 43','Tạo làn sóng lan về phía đối thủ.'],
         fang:['M13 15L36 36L13 55M36 15L59 36L36 55','Lao nhanh tới đối thủ với động tác cắn.'],
         water:['M8 45Q30 19 61 31M22 51Q37 36 66 43M43 16a5 5 0 1 0 10 0a5 5 0 1 0-10 0','Tung luồng nước về phía trước.']
@@ -12541,7 +12333,7 @@ function initAttendancePetUi() {
     document.getElementById('attendancePetFeed').addEventListener('click',interact);
     document.getElementById('attendancePetSwimmer').addEventListener('click',interact);
     document.getElementById('attendancePetRetry').addEventListener('click',startAttendancePet);
-    document.getElementById('attendancePetBranchOptions').innerHTML=selectablePetBranches.map(([key,branch])=>`<button type="button" data-pet-branch="${key}" aria-pressed="false"><span class="pet-branch-symbol" aria-hidden="true">${{fish:'🐋',dino:'🦖',bird:'🦅',beast:'🦁',arthropod:'🦂',arctic:'🐻‍❄️',savanna:'🐘',swamp:'🐊',plant:'🌿',robot:'🤖',godzilla:'🦖',gorilla:'🦖',titanape:'🦍'}[key]}</span><strong>${branch.name}</strong><small>${branch.forms.length} cấp tiến hóa</small></button>`).join('');
+    document.getElementById('attendancePetBranchOptions').innerHTML=selectablePetBranches.map(([key,branch])=>`<button type="button" data-pet-branch="${key}" aria-pressed="false"><span class="pet-branch-symbol" aria-hidden="true">${{fish:'🐋',dino:'🦖',bird:'🦅',beast:'🦁',arthropod:'🦂',arctic:'🐻‍❄️',savanna:'🐘',swamp:'🐊',plant:'🌿',godzilla:'🦖',gorilla:'🦖',titanape:'🦍'}[key]}</span><strong>${branch.name}</strong><small>${branch.forms.length} cấp tiến hóa</small></button>`).join('');
     document.getElementById('attendancePetBranchOptions').addEventListener('click',event=>{const button=event.target.closest('[data-pet-branch]');if(button&&!button.disabled)actOnAttendancePet('branch:'+button.dataset.petBranch);});
 }
 
