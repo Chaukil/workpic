@@ -9,7 +9,7 @@ Hướng dẫn chia ba cột. Trên màn hình nhỏ các khung tự xếp lại
 ## Build and publish
 
 Run `npm.cmd ci` and `npm.cmd run build` to regenerate `dist/`.
-Publish only `dist/index.html` and `dist/sw.js` when using the bundled version.
+Publish `dist/index.html`, `dist/sw.js` and `dist/pet-portraits.webp` when using the bundled version.
 Do not upload `node_modules/` or `.artifacts/` to GitHub or hosting.
 
 The source version requires `index.html`, `app.js`, `styles.css` and `sw.js` together.
@@ -87,12 +87,13 @@ floor, and bird forms fly in the upper viewport. Cats, tigers and lions also wal
 Eggs and dead pets rest; reduced-motion mode stops roaming and articulation.
 
 Levels 1–9 are shared, ending with the ray. At 80 XP (level 9), users
-unlock nine branches, including Arthropods, Arctic Animals, Savanna Animals,
+unlock eleven branches, including Arthropods, Arctic Animals, Savanna Animals,
 Wetland Reptiles and Higher Plants. Each branch has twenty distinct forms at
-levels 10–29 and a final form at level 30 (290 XP). Each pet keeps its chosen
+levels 10–29, a divine form at level 30 (290 XP) and an ascended portrait
+at level 40 (390 XP). Each pet keeps its chosen
 branch; transactions persist the selected
-`branch` in the same profile. The last form is capped at level 30, but daily
-check-ins continue to keep it alive. Legacy profiles without a branch retain all
+`branch` in the same profile. Level 40 grants 4,000 extra battle HP and a 1.5×
+guardian multiplier over level 30, subject to existing combat caps. Legacy profiles without a branch retain all
 check-ins and display the ray until a branch is chosen. Resurrection resets the
 branch along with evolution; admin revival that keeps progress retains it.
 Floating canvas size follows species scale and is bounded by viewport dimensions.

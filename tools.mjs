@@ -1028,30 +1028,44 @@ test('eleven evolution branches unlock at ray level, finish at level 30', () => 
   assert.equal(change.pet.checkins,80);assert.equal(change.pet.branch,branch);
   assert.equal(attendancePetView(JSON.parse(JSON.stringify(change.pet)),now).branch,branch);
   const first=attendancePetView({...change.pet,checkins:90},now),last=attendancePetView({...change.pet,checkins:290},now);
-  assert.equal(first.branchLevel,1);assert.equal(last.branchLevel,21);assert.equal(last.maxed,true);
+  assert.equal(first.branchLevel,1);assert.equal(last.branchLevel,21);assert.equal(last.maxed,false);
   const previousCap=attendancePetView({...change.pet,checkins:180},now);
   assert.equal(previousCap.level,19);assert.equal(previousCap.maxed,false,'old capped pets can continue growing without rewriting progress');
   assert.equal(attendancePetView(adjustAdminPet(change.pet,'level',29,now),now).branchLevel,20);
   assert.equal(attendancePetView(adjustAdminPet(change.pet,'level',30,now),now).level,30);
   const beyondFinal=attendancePetView({...change.pet,checkins:300},now);
-  assert.equal(beyondFinal.level,30);assert.equal(beyondFinal.form.name,stages.at(-1).name);
-  assert.equal(beyondFinal.branchLevel,21);assert.equal(beyondFinal.maxed,true);
-  assert.equal(beyondFinal.nextEvolutionIn,0,'no next level after the final form');
+  assert.equal(beyondFinal.level,31);assert.equal(beyondFinal.form.name,stages.at(-1).name);
+  assert.equal(beyondFinal.branchLevel,21);assert.equal(beyondFinal.maxed,false);
+  assert.equal(beyondFinal.nextEvolutionIn,10);
 
-  assert.equal(attendancePetView({...change.pet,checkins:999},now).level,30);
+  const ascended=attendancePetView({...change.pet,checkins:999},now);
+  assert.equal(ascended.level,40);assert.equal(ascended.maxed,true);
+  assert.notEqual(ascended.form.name,stages.at(-1).name);
+  assert.equal(attendancePetView(adjustAdminPet(change.pet,'level',40,now),now).level,40);
   const switched=transitionAttendancePet({...change.pet,checkins:120},'branch:'+(branch==='bird'?'beast':'bird'),now);
   assert.equal(switched.pet.checkins,120);assert.equal(switched.pet.branch,branch);assert.equal(switched.changed,false);
  }
  const moves=new Set();
- const attackFor=(branch,level)=>petBattleSkill({form:attendancePetCatalog(branch)[level-1],level,branch},'metal',true);
+ const attackFor=(branch,level)=>petBattleSkill({form:attendancePetCatalog(branch)[level-1],level,branch});
  for(const [branch,level,effect] of [['gorilla',10,'nuclear'],['gorilla',30,'nuclear'],['bird',29,'feather'],['bird',30,'flame-feather'],
      ['dino',30,'lightning'],['plant',30,'leaf'],['swamp',30,'venom'],['titanape',30,'double-slam'],['fish',30,'water-jet']]){
   assert.equal(attackFor(branch,level).effect,effect);
  }
+ const ascendedAttacks={fish:'hammer',dino:'lightning',bird:'flame-feather',beast:'silver-claw',
+  arthropod:'pincer',arctic:'frost-claw',savanna:'tusk',swamp:'venom',plant:'leaf',gorilla:'nuclear',titanape:'double-slam'};
+ const ascendedNames=new Set();
+ for(const [branch,effect] of Object.entries(ascendedAttacks)){
+  const skill=attackFor(branch,40);
+  assert.equal(skill.effect,effect);
+  assert.notEqual(skill.label,attackFor(branch,30).label);
+  ascendedNames.add(skill.label);
+ }
+ assert.equal(ascendedNames.size,Object.keys(ATTENDANCE_PET_BRANCHES).length);
  const common=attendancePetCatalog(null).map((form,index)=>({form,level:index+1}));
  const branchMoves=Object.entries(ATTENDANCE_PET_BRANCHES).flatMap(([branch,data])=>data.forms.map((form,index)=>({form,level:10+index,branch})));
  for(const appearance of [...common,...branchMoves]){
   const label=petBattleSkill(appearance).label;
+  assert.ok(!ascendedNames.has(label),'ascended names are distinct from all earlier forms');
   assert.ok(label && label!==appearance.form.name,'each evolution has a dedicated attack name');
   assert.ok(!moves.has(label),'each evolution has its own attack name');
   moves.add(label);
@@ -1076,6 +1090,7 @@ test('eleven evolution branches unlock at ray level, finish at level 30', () => 
  }
  for(const branch of Object.keys(ATTENDANCE_PET_BRANCHES)){
   assert.equal(attendancePetScale({level:30,branch}),level29Scale*1.5);
+  assert.equal(attendancePetScale({level:40,branch}),attendancePetScale({level:30,branch})*1.5);
  }
  const bounds=attendancePetTravelBounds(big,1366,768);assert.ok(bounds.maxY+104*attendancePetScale(big)<=768);
 });
@@ -1215,13 +1230,15 @@ test('level 30 guardian round robin checks balance outside the Phoenix buff',()=
  assert.ok(reflected.every(turn=>turn.reflectedDamage<=turn.damage*.35+.011),'reflection never exceeds 35%');
 });
 
-test('level 30 boosts guardian effects once, including levels beyond 30',()=>{
+test('level 30 and 40 boost guardian effects at their respective milestones',()=>{
  for(const level of [1,15,29])assert.equal(petGuardianAscension(level),1);
- for(const level of [30,31,100])assert.equal(petGuardianAscension(level),1.5);
+ for(const level of [30,31,39])assert.equal(petGuardianAscension(level),1.5);
+ for(const level of [40,100])assert.equal(petGuardianAscension(level),2.25);
  for(const element of ['wood','water','metal','kitsune','pixiu','griffin','cerberus','centaur','qilin']){
   assert.equal(petUltimateTuning(element,30),petUltimateTuning(element,31));
   const endpoint=petUltimateTuning(element,29);
   assert.ok(Math.abs(petUltimateTuning(element,30)-endpoint*1.5)<1e-10);
+  assert.ok(Math.abs(petUltimateTuning(element,40)-petUltimateTuning(element,30)*1.5)<1e-10);
  }
 });
 
@@ -1328,7 +1345,7 @@ test('guardian combat effects, durations and visible statuses follow the selecte
  const recovered=criticalAgainstQilin.turns.find(turn=>turn.criticalHeal);
  assert.ok(recovered?.critical&&recovered.defender==='a');
  assert.equal(recovered.criticalHeal,Number((criticalAgainstQilin.maxHp[0]*.01).toFixed(2)));
- assert.equal(petBattleSkill({form:{kind:'beast'},level:30,branch:'beast'},'metal',true).label,'Hổ Gầm Trời');
+ assert.equal(petBattleSkill({form:{kind:'beast'},level:30,branch:'beast'}).label,'Bạch Hổ Đoạn Sơn');
 });
 
 test('five elements resolve resolve across every unique matchup',()=>{
@@ -1359,6 +1376,7 @@ test('eight battle stats split damage and produce reproducible dodge and critica
  assert.equal(petBattleMaxHp(stats,{level:8,branch:'fish'}),590);
  assert.equal(petBattleMaxHp(stats,{level:9,branch:'fish'}),1090);
  assert.equal(petBattleMaxHp(stats,{level:30,branch:'fish'}),2590);
+ assert.equal(petBattleMaxHp(stats,{level:40,branch:'fish'}),6590);
  assert.throws(()=>petBattleStats({...stats,magic:21},1));assert.throws(()=>petBattleStats({...stats,dodge:0,health:20},1));
  const players=[{uid:'a',stats,appearance:{level:1}},{uid:'b',stats:{...stats},appearance:{level:1}}];
  const battle=petBattleSimulation(players,'a');assert.deepEqual(battle,petBattleSimulation(JSON.parse(JSON.stringify(players)),'a'));
@@ -1826,12 +1844,12 @@ test('feeding grants XP every two hours but never postpones the attendance death
  assert.equal(transitionAttendancePet(lateFed,'feed',midnight).changed,false,'crossing midnight does not reset feeding cooldown');
 });
 
-test('household maximum level grants exactly one new egg and attendance cares for all living pets once a day', () => {
+test('level 30 grants exactly one new egg and attendance cares for all living pets once a day', () => {
  const now=Date.UTC(2026,10,20,6),lastDay=now-86400000;
  let root={...newAttendancePet(now-7200000),checkins:288,feedingXp:1,branch:'fish',nickname:'Ocean',lastCheckinAt:lastDay,lastCheckinDay:attendancePetDay(lastDay)};
  let change=transitionPetHousehold(root,'feed',now);root=change.pet;
  assert.equal(change.spawned,1);assert.equal(attendancePetRecords(root,now).length,2);assert.equal(attendancePetView(root,now).egg,true);
- let veteran=attendancePetRecords(root,now)[1];assert.equal(attendancePetView(veteran,now).maxed,true);assert.equal(veteran.nickname,'Ocean');
+ let veteran=attendancePetRecords(root,now)[1];assert.equal(attendancePetView(veteran,now).level,30);assert.equal(veteran.nickname,'Ocean');
  assert.equal(veteran.eggGrantedAt,now);assert.equal(veteran.lastCheckinAt,lastDay);
  const originalVeteran=veteran.id,newborn=attendancePetRecords(root,now)[0].id;
  change=transitionPetHousehold(root,'init',now+1000);assert.equal(change.changed,false);assert.equal(change.spawned,0);
@@ -1851,7 +1869,7 @@ test('household maximum level grants exactly one new egg and attendance cares fo
  const admin=transitionPetHousehold({...capped,checkins:80},'level',now,null,30);
  assert.equal(admin.spawned,1,'admin level-up follows the same one-egg rule');
  const adminVeteran=attendancePetRecords(admin.pet,now).find(p=>p.branch==='bird');
- assert.throws(()=>adjustAdminPet(adminVeteran,'level',31,now),/1.*30/);
+ assert.throws(()=>adjustAdminPet(adminVeteran,'level',41,now),/1.*40/);
  const expired={...root,companions:root.companions.map(p=>({...p,lastCheckinAt:now-73*3600000,bornAt:now-100*3600000}))};
  const survivorId=attendancePetRecords(expired)[0].id;
  const day2=now+86400000,updated=transitionPetHousehold(expired,'checkin',day2,survivorId).pet;
@@ -2416,7 +2434,7 @@ try {
 
     petRecord.attendancePet={...petRecord.attendancePet,checkins:90};attendancePetData=petRecord.attendancePet;renderAttendancePet();
     check(document.querySelectorAll('.pet-road-shared li').length===10&&document.querySelectorAll('.pet-road-branch').length===11,'journey shows the shared path and eleven selectable branches');
-    check([...document.querySelectorAll('.pet-road-branch')].every(branch=>branch.querySelectorAll('li').length===21&&branch.textContent.includes('Cấp 30')),'every branch shows twenty species and a final evolution');
+    check([...document.querySelectorAll('.pet-road-branch')].every(branch=>branch.querySelectorAll('li').length===22&&branch.textContent.includes('Cấp 30')&&branch.textContent.includes('Cấp 40')),'every branch shows both divine and ascended evolutions');
     const guide=document.getElementById('petGuideDialog');
     document.querySelector('[data-pet-guide="care"]').click();
     check(guide.open&&!document.getElementById('petGuideCare').hidden&&document.getElementById('attendancePetRoad').closest('dialog')===guide,'care guide opens separately with the evolution journey');
@@ -2441,7 +2459,7 @@ try {
     check(document.querySelectorAll('.attendance-pet-swimmer').length===2,'veteran and egg have independent floating renderers');
     const veteran=attendancePetRecords(petRecord.attendancePet)[1];
     document.querySelector('#attendancePetRoster [data-pet-id="'+veteran.id+'"]').click();
-    check(selectedAttendancePetView().maxed&&document.getElementById('petGameXp').textContent==='290 XP','roster selects veteran independently');
+    check(selectedAttendancePetView().level===30&&document.getElementById('petGameXp').textContent==='290 XP','roster selects veteran independently');
     petRecord.attendancePet.companions[0].lastFedAt=Date.now()-7200000;attendancePetData=petRecord.attendancePet;renderAttendancePet();
     await actOnAttendancePet('feed');
     check(attendancePetRecords(petRecord.attendancePet).length===2,'feeding a max veteran does not create another reward egg');
@@ -2913,7 +2931,7 @@ if(process.argv.includes('--pet')||process.argv.includes('--pet-portraits')) awa
  const chrome=['C:/Program Files/Google/Chrome/Application/chrome.exe','C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe'].find(fs.existsSync);assert.ok(chrome,'browser required');
  const temp=fs.mkdtempSync(path.join(os.tmpdir(),'workpic-pet-'));
  try{
-  if(latePortraits||portraitBranches.length||expandedBranches.length)await copyFile('pet-portraits.webp',path.join(temp,'prior.webp'));
+  if(portraits)await copyFile('pet-portraits.webp',path.join(temp,'prior.webp'));
   const source=fs.readFileSync('app.js','utf8').replace(/\r\n/g,'\n');
   const shared=source.split('// BEGIN SHARED HELPERS\n')[1].split('// END SHARED HELPERS')[0];
   let code=source.slice(source.indexOf('function attendancePetSvg('),source.indexOf('let attendancePetData ='));
@@ -2947,19 +2965,15 @@ try {
   const views=[{form:common[0],egg:true,level:0},...common.map((form,i)=>({form,level:i+1})),
    ...Object.entries(ATTENDANCE_PET_BRANCHES).flatMap(([branch,data])=>data.forms.map((form,i)=>({form,branch,level:10+i})))];
   const atlas=document.createElement('canvas'),width=144,height=102;
-  atlas.width=width*10;atlas.height=height*Math.ceil(views.length/10);
+  atlas.width=width*10;atlas.height=height*Math.ceil((views.length+Object.keys(PET_ASCENDED_NAMES).length)/10);
   const ctx=atlas.getContext('2d');
   const selected=${JSON.stringify(portraitBranches)};
   const expanded=${JSON.stringify(expandedBranches)};
   const lateOnly=${JSON.stringify(latePortraits)};
-  if(lateOnly||selected.length||expanded.length){
-   const image=new Image();
-   await new Promise((resolve,reject)=>{image.onload=resolve;image.onerror=reject;image.src='./prior.webp';});
-   const firstExpanded=views.findIndex(view=>expanded.includes(view.branch));
-   const minimumHeight=expanded.length?Math.ceil(firstExpanded/10)*height:atlas.height;
-   check(image.width===atlas.width&&image.height>=minimumHeight&&image.height<=atlas.height,'portrait atlas dimensions match the retained branches');
-   ctx.drawImage(image,0,0);
-  }
+  const image=new Image();
+  await new Promise((resolve,reject)=>{image.onload=resolve;image.onerror=reject;image.src='./prior.webp';});
+  check(image.width===atlas.width&&image.height===atlas.height,'portrait atlas dimensions match the evolution catalog');
+  ctx.drawImage(image,0,0);
   state.renderer.setPixelRatio(1);
   state.renderer.setSize(width,height,false);
   state.camera.aspect=width/height;
@@ -2989,8 +3003,10 @@ try {
  for(let i=0;i<50&&!AttendancePet3D.inspect()?.renderer;i++)await new Promise(resolve=>setTimeout(resolve,100));
  const s=AttendancePet3D.inspect();check(s?.renderer,'real WebGL pet renderer starts');
  const cards=[];
- const capture=(view,label)=>{
-  AttendancePet3D.update(view);s.model.rotation.y=.25;s.model.rotation.z=0;s.renderer.render(s.scene,s.camera);
+ const capture=(view,label,angle=.25)=>{
+  AttendancePet3D.update(view);s.model.rotation.y=angle;s.model.rotation.z=0;
+  if(view.level===ATTENDANCE_PET_ASCENDED_LEVEL&&s.divineAura)s.divineAura.visible=false;
+  s.renderer.render(s.scene,s.camera);
   const gl=s.renderer.getContext(),pixels=new Uint8Array(s.renderer.domElement.width*s.renderer.domElement.height*4);gl.readPixels(0,0,s.renderer.domElement.width,s.renderer.domElement.height,gl.RGBA,gl.UNSIGNED_BYTE,pixels);
   check(pixels.some((value,index)=>index%4===3&&value>0),'visible 3D creature: '+label);
   cards.push('<article><img src="'+s.renderer.domElement.toDataURL()+'"><strong>'+label+'</strong></article>');
@@ -3005,11 +3021,19 @@ try {
   for(const branch of Object.keys(ATTENDANCE_PET_BRANCHES))capture(attendancePetView({...pet,branch,checkins:290},now),ATTENDANCE_PET_BRANCHES[branch].forms.at(-1).name);
   capture(attendancePetView({...pet,branch:'fish',checkins:200},now),'Nàng tiên cá');
  }
+ for(const branch of Object.keys(ATTENDANCE_PET_BRANCHES)){
+  const ascended=attendancePetView({...pet,branch,checkins:390},now);
+  capture(ascended,ascended.name);
+  if(branch==='fish'){
+   capture(ascended,ascended.name+' · mặt trước',-1.08);
+   capture(ascended,ascended.name+' · mặt mai',1.95);
+  }
+ }
  const petDialog=document.createElement('dialog');petDialog.id='attendancePetDialog';petDialog.innerHTML='<div id="attendancePetPreview"></div>';document.body.appendChild(petDialog);petDialog.showModal();
  AttendancePet3D.preview(true);
  check(s.renderer.domElement.parentElement.id==='attendancePetPreview','real 3D canvas moves into care form');
  const previewBox=document.getElementById('attendancePetPreview');
- check(Math.abs(s.camera.aspect-Math.min(360,previewBox.clientWidth||320)/(previewBox.clientHeight||220))<.001,'preview camera resizes without distortion');
+ check(Math.abs(s.camera.aspect-(previewBox.clientWidth||320)/(previewBox.clientHeight||220))<.001,'preview camera resizes without distortion');
  s.renderer.render(s.scene,s.camera);
  petDialog.close();AttendancePet3D.preview(false);
  check(s.renderer.domElement.parentElement.id==='attendancePetArt','closing care form restores swimming model');
