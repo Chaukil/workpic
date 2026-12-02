@@ -9288,9 +9288,8 @@ function attendancePetSvg(view){
 }
 
 function createAttendancePet3D(buttonId='attendancePetSwimmer',artId='attendancePetArt',previewId='attendancePetPreview',presentation='roam'){
-    const sprite=presentation==='roam-sprite';
     let state=null,generation=0;
-    const staged=presentation!=='roam'&&!sprite;
+    const staged=presentation!=='roam';
     const arena=presentation==='arena';
     const fallback = view => {
         const art=document.getElementById(artId);
@@ -10740,13 +10739,13 @@ function createAttendancePet3D(buttonId='attendancePetSwimmer',artId='attendance
         if(!button)return;
         const s={button,raf:0,renderer:null,view:null,signature:'',x:12+Math.random()*Math.max(1,window.innerWidth-180),y:80+Math.random()*Math.max(1,window.innerHeight-240),targetX:80,targetY:150,last:0,t:0,hover:false,fedAt:-100,nextTarget:0,facingAngle:0};state=s;
         s.mobile3D=presentation!=='portrait'&&matchMedia('(max-width: 700px), (pointer: coarse)').matches;
-        if(!sprite)button.dataset.modelLoading='true';
+        button.dataset.modelLoading='true';
         s.enter=()=>{s.hover=true;};s.leave=()=>{s.hover=false;};button.addEventListener('mouseenter',s.enter);button.addEventListener('mouseleave',s.leave);button.addEventListener('focus',s.enter);button.addEventListener('blur',s.leave);
         const frame=now=>{
             if(state!==s||document.hidden)return;s.raf=requestAnimationFrame(frame);
             const nowMs=Date.now();
             const arenaAction=arena&&(s.duel?.result||nowMs-(s.duel?.attackAt||0)<1200||nowMs-(s.duel?.hitAt||0)<550);
-            const interval=sprite?85:s.mobile3D?(arenaAction?48:66):(arena?33:50);
+            const interval=s.mobile3D?(arenaAction?48:66):(arena?33:50);
             if(s.last&&now-s.last<interval)return;
             const dt=s.last?Math.min(.10,(now-s.last)/1000):.05;s.last=now;s.t+=dt;
             const petDialogOpen=document.getElementById('attendancePetDialog')?.open;
@@ -10888,9 +10887,8 @@ function createAttendancePet3D(buttonId='attendancePetSwimmer',artId='attendance
                 }
             }
         };
-        s.visibility=()=>{cancelAnimationFrame(s.raf);if(!document.hidden){s.last=0;s.raf=requestAnimationFrame(frame);if(!sprite)renderAttendancePet();}};
+        s.visibility=()=>{cancelAnimationFrame(s.raf);if(!document.hidden){s.last=0;s.raf=requestAnimationFrame(frame);if(staged||previewId)renderAttendancePet();}};
         document.addEventListener('visibilitychange',s.visibility);s.raf=requestAnimationFrame(frame);
-        if(sprite)return;
         const endLoading=()=>{
             delete button.dataset.modelLoading;
             const preview=document.getElementById(previewId);if(preview)delete preview.dataset.modelLoading;
@@ -10931,10 +10929,7 @@ function createAttendancePet3D(buttonId='attendancePetSwimmer',artId='attendance
             if(s.view)fallback(s.view);
         });
     }
-    function update(view){const s=state;if(!s)return;s.view=view;if(!staged)s.button.style.cursor=view.hungry&&!view.dead&&!view.egg?attendancePetFoodCursor(view):'pointer';resizePet(s);const key=`${view.egg?'egg':view.level}:${view.branch}:${view.form.name}:${view.dead}`;if(s.signature===key)return;s.signature=key;if(sprite){
-        document.getElementById(artId).innerHTML=attendancePetRoadArt(view.egg?0:view.level,view.egg?null:view.branch);
-        s.button.classList.toggle('pet-is-dead',view.dead);
-    }else if(s.renderer)build(s,view);else if(s.loadFailed)fallback(view);}
+    function update(view){const s=state;if(!s)return;s.view=view;if(!staged)s.button.style.cursor=view.hungry&&!view.dead&&!view.egg?attendancePetFoodCursor(view):'pointer';resizePet(s);const key=`${view.egg?'egg':view.level}:${view.branch}:${view.form.name}:${view.dead}`;if(s.signature===key)return;s.signature=key;if(s.renderer)build(s,view);else if(s.loadFailed)fallback(view);}
     function preview(open){
         const s=state;if(!s)return;s.previewMode=open;
         const container=document.getElementById(open?previewId:artId);
@@ -11694,13 +11689,13 @@ function renderAttendancePetFleet(){
         let entry=attendancePetFleet.get(pet.id);
         if(!entry){
             const button=document.createElement('button'),art=document.createElement('span');
-            const suffix=pet.id.replace(/[^a-z0-9-]/gi,'');button.id='pet-peer-'+suffix;art.id=button.id+'-art';button.type='button';button.className='attendance-pet-swimmer pet-roam-sprite';button.appendChild(art);document.body.appendChild(button);
+            const suffix=pet.id.replace(/[^a-z0-9-]/gi,'');button.id='pet-peer-'+suffix;art.id=button.id+'-art';button.type='button';button.className='attendance-pet-swimmer';button.appendChild(art);document.body.appendChild(button);
             button.addEventListener('click',()=>{
                 if(attendancePetBusy||!attendancePetReady)return;
                 const view=attendancePetView(attendancePetSelected(attendancePetData,pet.id));
                 actOnAttendancePet(view.dead?'revive':'feed',pet.id);
             });
-            entry={button,renderer:createAttendancePet3D(button.id,art.id,null,'roam-sprite')};attendancePetFleet.set(pet.id,entry);entry.renderer.start();
+            entry={button,renderer:createAttendancePet3D(button.id,art.id,null)};attendancePetFleet.set(pet.id,entry);entry.renderer.start();
         }
         const view=attendancePetView(pet);entry.button.dataset.petSlot=peerIndex+Number(selectedVisible);entry.button.dataset.petCount=visibleCount;entry.button.title=`${view.displayName} · Cấp ${view.level} · Bấm để chăm sóc`;entry.button.setAttribute('aria-label',entry.button.title);entry.button.disabled=attendancePetBusy;entry.renderer.update(view);
         renderPetHungerBubble(entry.button,view);
