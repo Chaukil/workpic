@@ -879,8 +879,9 @@ function petBattlePower(stats){
     return base;
 }
 function petBattleBudget(level,legacy=false){
-    const evolutionLevel=Math.min(Math.max(1,Math.floor(Number(level)||1)),ATTENDANCE_PET_MAX_LEVEL);
-    return 100+evolutionLevel-1+(legacy?0:Math.max(0,evolutionLevel-9));
+    const petLevel=Math.min(Math.max(1,Math.floor(Number(level)||1)),ATTENDANCE_PET_ASCENDED_LEVEL);
+    const evolutionLevel=Math.min(petLevel,ATTENDANCE_PET_MAX_LEVEL);
+    return 100+evolutionLevel-1+(legacy?0:Math.max(0,evolutionLevel-9)+3*(petLevel-evolutionLevel));
 }
 function petBattleStats(stats,level,legacy=false,budgetOverride=0){
     const keys=Object.hasOwn(stats||{},'magic')?['attack','magic','defense','magicReduction','physicalReduction','dodge','luck','health']:['attack','defense','health'];
@@ -1240,17 +1241,22 @@ const PET_BRANCH_ATTACK_FX={
     pincer:{color:'#dfb0ff',path:'M13 16Q38 9 40 32T13 50M57 16Q32 9 30 32T57 50',description:'Khép hai càng giáp tím vào đối thủ trong một cú kẹp.'}
 };
 const PET_ASCENDED_ATTACKS={
-    fish:['Trấn Hải Chùy · Vỡ Đại Triều','hammer','hammer'],dino:['Thanh Long Lôi Kiếp','breath','lightning'],
-    bird:['Liệt Nhật Vũ Tiễn','breath','flame-feather'],beast:['Bạch Hổ Trảo Xé Thiết Thành','claw','silver-claw'],
-    arthropod:['Tử Giáp Song Ngao Nghiền Nham','pincer','pincer'],arctic:['Băng Hùng Trảo Xé Cực Quang','claw','frost-claw'],
-    savanna:['Lôi Tượng Ngà Xuyên Sơn','tusk','tusk'],swamp:['Cửu Xà Độc Tức Phủ Thiên','breath','venom'],
-    plant:['Mộc Linh Vạn Diệp Đoạn Không','breath','leaf'],gorilla:['Hạch Hỏa Xuyên Địa Mạch','breath','nuclear'],
-    titanape:['Sơn Vương Song Quyền Sập Núi','double-slam','double-slam']
+    fish:['Trấn Hải Chùy · Vỡ Đại Triều','hammer','hammer','hammer','Giơ búa sóng qua vai rồi nện xuống đối thủ.'],
+    dino:['Thanh Long Đao · Phá Hải','cleave','water-cleave','glaive','Nâng trường đao bằng hai tay rồi chém xuống, tung sóng nước về phía đối thủ.'],
+    bird:['Liệt Nhật Thương','thrust','flame-feather','spear','Sải cánh áp sát rồi đâm tới bằng thương lửa.'],
+    beast:['Bạch Hổ Song Đao Phá Thành','cross','silver-claw','blades','Vồ tới và chém chéo bằng đôi đao bạc.'],
+    arthropod:['Tử Giáp Liêm Đoạt Ảnh','sweep','pincer','scythe','Quét lưỡi hái móc từ ngoài vào trong.'],
+    arctic:['Hàn Phủ Bổ Cực Quang','cleave','frost-claw','axe','Giơ rìu băng lên cao rồi bổ xuống.'],
+    savanna:['Lôi Chùy Động Cửu Thiên','cleave','lightning','mace','Nện chùy cầu sấm, tạo vòng điện tại điểm va chạm.'],
+    swamp:['Cửu Xà Độc Kích','thrust','venom','trident','Dồn độc khí lên đinh ba rồi đâm thẳng về phía trước.'],
+    plant:['Vạn Diệp Thần Tiễn','bow','leaf','bow','Giương cung cổ mộc và phóng một mũi tên lá.'],
+    gorilla:['Hạch Tâm Pháo Dung Nham','cannon','nuclear','cannon','Xoay cụm nòng của pháo tinh thể và bắn loạt cầu dung nham.'],
+    titanape:['Sơn Vương Cự Bổng','cleave','double-slam','maul','Vung cự bổng đá qua vai rồi giáng xuống.']
 };
 function petBattleSkill({form,level,branch}){
     if(level>=ATTENDANCE_PET_ASCENDED_LEVEL&&Object.hasOwn(PET_ASCENDED_ATTACKS,branch)){
-        const [label,motion,effect]=PET_ASCENDED_ATTACKS[branch];
-        return {label,motion,effect,variant:360+Object.keys(PET_ASCENDED_ATTACKS).indexOf(branch)};
+        const [label,motion,effect,,description]=PET_ASCENDED_ATTACKS[branch];
+        return {label,motion,effect,description,variant:360+Object.keys(PET_ASCENDED_ATTACKS).indexOf(branch)};
     }
     const branchLevel=level-ATTENDANCE_PET_FORMS.length-1;
     if(branchLevel>=0&&Object.hasOwn(PET_EXTENDED_BRANCHES,branch)){
@@ -1276,7 +1282,8 @@ function petBattleSkill({form,level,branch}){
     return {label,motion,effect,variant};
 }
 function petUsesMelee(form,skill){
-    if(skill.motion==='breath')return false;
+    if(['breath','bow','cannon'].includes(skill.motion))return false;
+    if(['sweep','cleave','cross','thrust'].includes(skill.motion))return true;
     if(['double-slam','hammer','tusk','pincer'].includes(skill.motion))return true;
     return ['beast','titanape'].includes(form.kind)||form.shape==='tortoise'||
         ['claw','bite'].includes(skill.motion);
@@ -4191,6 +4198,7 @@ function openSettingsModal() {
     document.getElementById('settingsNotifyLead').value = String(notifyLeadMinutes);
     document.getElementById('settingsHideOutOfSchedule').checked = currentUser?.hideOutOfSchedule === true;
     document.getElementById('desktopNotificationStatus').textContent = desktopNotificationPermissionText();
+    document.getElementById('settingsPetHungerNotifications').checked = petHungerDesktopEnabled(currentUser.uid);
     renderDesktopReminderDiagnostics();
     const completionToggle = document.getElementById('settingsCompletionToggle');
     if (completionToggle) completionToggle.checked = jobCompletionEnabled;
@@ -5171,6 +5179,16 @@ document.addEventListener('DOMContentLoaded', function () {
     document.getElementById('settingsHideOutOfSchedule').addEventListener('change', event => saveOutOfScheduleVisibility(event.target.checked));
     document.getElementById('useJobColor').addEventListener('change', event => { document.getElementById('jobColor').disabled = !event.target.checked; });
     document.getElementById('desktopNotificationSetup').addEventListener('click', () => { openSettingsModal(); enableDesktopNotifications(); });
+    document.getElementById('settingsPetHungerNotifications').addEventListener('change', async event => {
+        const toggle=event.currentTarget,uid=currentUser?.uid;
+        if(!uid)return;
+        try{localStorage.setItem(`workpic-pet-hunger-desktop:${uid}`,String(toggle.checked));}
+        catch{toggle.checked=petHungerDesktopEnabled(uid);return;}
+        if(toggle.checked){
+            await enableDesktopNotifications();
+            if(currentUser?.uid===uid)checkPetHungerNotifications();
+        }
+    });
 
     const _snl = document.getElementById('settingsNotifyLead');
     if (_snl) _snl.addEventListener('change', (e) => saveNotifyLead(e.target.value));
@@ -9614,6 +9632,258 @@ function createAttendancePet3D(buttonId='attendancePetSwimmer',artId='attendance
             group.rotation.z=.07;applyBattleResult();return;
         }
         const species=view.form.shape,kind=view.form.kind;
+        if(ascended&&view.branch&&view.branch!=='fish'){
+            const branch=view.branch;
+            const [metal,edge]=({
+                bird:['#a32426','#ffc25b'],dino:['#207467','#d8b67a'],
+                beast:['#514b45','#d4ac63'],titanape:['#594435','#ae8b64'],
+                gorilla:['#333947','#9aabbf'],savanna:['#50385f','#eac66d'],
+                arctic:['#32688a','#a3e7ff'],arthropod:['#633b31','#dbac78'],
+                swamp:['#37483d','#9cb9a4'],plant:['#483521','#99855a']
+            })[branch];
+            const weapon=PET_ASCENDED_ATTACKS[branch][3];
+            const armor=material(metal),trim=material(edge),energy=material(divineColor);
+            armor.metalness=.32;armor.roughness=.49;trim.metalness=.5;
+            armor.bumpMap=bodyMat.bumpMap;armor.bumpScale=.027;
+            const bird=branch==='bird',elephant=branch==='savanna',tree=branch==='plant';
+            const scorpion=branch==='arthropod',hydra=branch==='swamp',ape=branch==='titanape';
+            const plate=(parent,x,y,z,w,h,d)=>{
+                sphere(parent,x,y,z,w,h,d,trim).rotation.z=.28;
+                sphere(parent,x+.025,y+.029,z,w*.89,h*.81,d*.93,armor).rotation.z=.28;
+                const side=Math.sign(z)||1;
+                for(let i=-1;i<=1;i++)sphere(parent,x+w*i*.49,y+.035+h*(1-Math.abs(i))*.47,
+                    z+side*d*.81,w*.088,h*.12,d*.17,trim);
+            };
+            sphere(group,-.10,.30,0,.40,.60,ape?.61:.46,bodyMat);
+            for(const side of [-1,1]){
+                plate(group,.05,.63,side*.28,.245,.19,.15);
+                for(let i=0;i<3;i++)plate(group,.015-i*.036,-.06+i*.073,side*(.32+i*.024),.19,.093,.097);
+                tube(group,[[.08,.54,side*.36],[.20,.40,side*.34],[.30,.30,side*.19]],[.016,.032,.008],trim);
+            }
+            plate(group,.27,.12,0,.105,.148,.173);
+            for(let i=0;i<4;i++){
+                const y=.61-i*.19,z=.38-i*.045;
+                tube(group,[[.015,y,-z],[.33,y-.08,0],[.015,y,z]],[.049,.093,.049],armor);
+                tube(group,[[.06,y+.028,-z],[.40,y-.069,0],[.06,y+.028,z]],[.014,.021,.014],trim);
+            }
+            const head=(x,y,z,k)=>{
+                sphere(group,x,y,z,.28*k,.25*k,.24*k,bodyMat);
+                sphere(group,x+.24*k,y-.078*k,z,.19*k,.116*k,.176*k,bird?trim:finMat);
+                sphere(group,x+.22*k,y-.139*k,z,.177*k,.055*k,.146*k,bodyMat);
+                for(const side of [-1,1]){
+                    sphere(group,x+.16*k,y+.056*k,z+side*.197*k,.05*k,.033*k,.031*k,energy);
+                    tube(group,[[x+.23*k,y+.085*k,z+side*.174*k],[x+.13*k,y+.119*k,z+side*.222*k],
+                        [x+.016*k,y+.105*k,z+side*.238*k]],[.013*k,.033*k,.006],finMat);
+                    if(!bird&&!tree){
+                        sphere(group,x+.368*k,y-.048*k,z+side*.067*k,.018*k,.011*k,.015*k,black);
+                        tube(group,[[x+.39*k,y-.119*k,z+side*.047*k],[x+.26*k,y-.136*k,z+side*.131*k],
+                            [x+.155*k,y-.103*k,z+side*.169*k]],[.006,.012*k,.004],black);
+                    }
+                    if(bird||tree||branch==='dino'||scorpion){
+                        tube(group,[[x-.04,y+.14*k,z+side*.11*k],[x-.14*k,y+.34*k,z+side*.20*k],[x-.31*k,y+.47*k,z+side*.28*k]],[.071*k,.043*k,.006],trim);
+                    }else if(!hydra)sphere(group,x-.12*k,y+.11*k,z+side*.20*k,.094*k,elephant?.27:.10,elephant?.21:.081,bodyMat);
+                    if(elephant)tube(group,[[x+.18,y-.12,z+side*.19],[x+.46,y-.36,z+side*.30],
+                        [x+.77,y-.31,z+side*.42],[x+.99,y-.07,z+side*.48]],[.126,.113,.074,.005],cream);
+                }
+            };
+            if(hydra){
+                for(let i=0;i<9;i++){
+                    const z=(i-4)*.21,y=1.38-Math.abs(i-4)*.13,x=.37-Math.abs(i-4)*.078;
+                    tube(group,[[0,.59,z*.29],[-.18,y*.82,z*.88],[x,y,z]],[.132,.10,.071],bodyMat);
+                    head(x,y,z,.58);
+                }
+                markAttackMouth(.61,1.33);
+            }else if(branch==='dino'){
+                tube(group,[[.04,.54,0],[.03,.84,0],[.23,1.12,0]],[.25,.23,.17],bodyMat);
+                sphere(group,.25,1.10,0,.29,.23,.22,bodyMat);
+                sphere(group,.54,1.05,0,.32,.14,.17,finMat);
+                sphere(group,.53,.91,0,.28,.067,.14,bodyMat);
+                sphere(group,.61,.963,0,.22,.028,.145,black);
+                markAttackMouth(.80,.97);
+                for(const side of [-1,1]){
+                    const z=side;
+                    sphere(group,.43,1.17,z*.17,.063,.035,.035,energy);
+                    sphere(group,.76,1.09,z*.10,.027,.019,.022,black);
+                    tube(group,[[.55,1.20,z*.12],[.37,1.247,z*.19],[.21,1.23,z*.22]],[.026,.056,.019],bodyMat);
+                    tube(group,[[.16,1.23,z*.14],[.04,1.48,z*.24],[-.20,1.62,z*.32],[-.29,1.79,z*.34]],[.073,.061,.039,.004],trim);
+                    tube(group,[[.01,1.45,z*.23],[.045,1.61,z*.32],[-.015,1.72,z*.39]],[.045,.027,.004],cream);
+                    tube(group,[[.68,1.045,z*.13],[.91,.98,z*.32],[.71,.86,z*.52],[.42,.94,z*.69]],[.027,.021,.013,.003],trim);
+                    for(let i=0;i<4;i++){
+                        cone(group,.31-i*.12,1.07-i*.07,z*(.22+i*.028),.07,.31-i*.018,armor,.98).rotation.x=z*.44;
+                        cone(group,.52+i*.067,.977,z*.129,.023,.087-i*.01,cream,Math.PI);
+                    }
+                }
+            }else{
+                head(.24,.99,0,elephant?1.16:1);
+                markAttackMouth(.62,.91);
+                if(elephant)tube(group,[[.49,.98,0],[.70,.73,0],[.77,.34,0],[.98,.18,0],
+                    [1.19,.29,0],[1.25,.47,0]],[.184,.168,.135,.108,.079,.052],bodyMat);
+            }
+            for(const side of [-1,1]){
+                for(let i=0;i<(scorpion?4:1);i++){
+                    const limb=new T.Group();limb.position.set(-.12-i*.18,-.17,side*.29);group.add(limb);
+                    const spread=scorpion?.56:.08;
+                    tube(limb,[[0,0,0],[.09,-.22,side*spread*.72],[.04,-.61,side*spread]],[.191-i*.027,.16-i*.022,.095-i*.021],bodyMat);
+                    plate(limb,.093,-.34,side*spread*.85,.13,.17,.122);
+                    sphere(limb,.14,-.62,side*spread,.20,.074,.13,bodyMat);
+                    s.rig.push({mesh:limb,axis:'z',amount:.16,phase:(i+side*.5)*Math.PI});
+                }
+                const arm=new T.Group();arm.position.set(-.035,.59,side*.41);group.add(arm);
+                tube(arm,[[0,0,0],[.04,-.24,side*.19],[.42,-.39,side*.20]],[ape?.265:.22,.18,.13],bodyMat);
+                plate(arm,-.04,.02,side*.12,.28,.18,.22);
+                plate(arm,.015,-.103,side*.17,.22,.105,.18);
+                plate(arm,.25,-.32,side*.20,.20,.114,.147);
+                cone(arm,-.15,.18,side*.21,.114,.32,trim,.64).rotation.x=side*.39;
+                sphere(arm,.43,-.39,side*.20,.151,.12,.11,bodyMat);
+                if(!scorpion)for(let i=0;i<4;i++)sphere(arm,.51,-.414+i*.034,side*.257,.049,.021,.026,finMat);
+                if(scorpion){
+                    arm.userData.pincerSide=side;
+                    for(const z of [-.12,.12])tube(arm,[[.42,-.39,side*.21+z],[.69,-.37,side*.23+z],[.79,-.34,side*.23+z*.24]],[.096,.075,.006],trim);
+                }
+                s.rig.push({mesh:arm,axis:scorpion?'y':'z',amount:.13,phase:side*Math.PI/2,slamArm:ape});
+                if(weapon==='glaive'&&side<0)arm.userData.supportGlaive=arm.position.clone();
+                if(side>0||weapon==='blades'){
+                    arm.userData.weaponSide=side;
+                    const grip=new T.Group();grip.position.set(.48,-.39,side*.24);
+                    grip.rotation.set(side*.15,side*.20,weapon==='blades'?-.42:weapon==='spear'?-.86:-.53);arm.add(grip);
+                    const short=weapon==='blades',tip=short?.34:weapon==='spear'?1.02:.78;
+                    if(weapon==='glaive'){grip.scale.y=1.82;arm.userData.glaiveGrip=grip;}
+                    if(weapon==='spear'){
+                        grip.scale.y=1.5;
+                        arm.userData.spearGrip=grip;
+                    }
+                    if(weapon==='bow'){
+                        tube(grip,[[0,-.67,0],[.28,-.32,0],[.19,0,0],[.29,.32,0],[0,.71,0]],[.017,.066,.072,.065,.014],trim);
+                        tube(grip,[[0,-.67,0],[0,0,0],[0,.71,0]],[.006,.006],cream);
+                        markAttackMouth(.25,0,0,grip);
+                    }else if(weapon==='cannon'){
+                        grip.rotation.z=-Math.PI/2;
+                        const lava=material('#ff7029');lava.emissive?.set('#ff450d');lava.emissiveIntensity=.8;
+                        plate(grip,0,.06,0,.26,.27,.24);
+                        const cluster=new T.Group();grip.add(cluster);arm.userData.lavaCluster=cluster;
+                        for(let i=0;i<6;i++){
+                            const angle=i*Math.PI/3,x=Math.cos(angle)*.14,z=Math.sin(angle)*.14;
+                            tube(cluster,[[x,.12,z],[x,.53,z],[x,.74,z]],[.059,.052,.064],armor);
+                            sphere(cluster,x,.75,z,.046,.028,.046,lava);
+                        }
+                        markAttackMouth(0,.81,0,grip);
+                    }else{
+                        tube(grip,[[0,short?-.21:weapon==='spear'?-.62:-.43,0],[0,0,0],[0,tip,0]],[.031,.047,.034],trim);
+                        if(weapon==='maul'||weapon==='mace'){
+                            if(weapon==='mace'){
+                                const head=new T.Group();head.position.y=tip;head.scale.setScalar(1.34);grip.add(head);
+                                plate(head,0,0,0,.23,.19,.22);
+                                for(let i=0;i<6;i++){const a=i*Math.PI/3;cone(head,.20*Math.sin(a),.19*Math.cos(a),0,.065,.24,trim,-a);}
+                            }else plate(grip,0,tip,0,.31,.19,.22);
+                            tube(grip,[[-.12,tip,.21],[0,tip+.086,.23],[.12,tip,.21],[0,tip-.086,.23],[-.12,tip,.21]],
+                                [.013,.019,.013],trim);
+                        }else if(weapon==='spear'){
+                            fin(grip,[[0,tip-.08],[-.15,tip+.16],[0,tip+.53],[.15,tip+.16],[0,tip-.08]],energy);
+                            tube(grip,[[0,tip-.10,.024],[0,tip+.16,.050],[0,tip+.46,.023]],[.025,.039,.005],trim);
+                            for(const sign of [-1,1])tube(grip,[[0,tip-.08,0],[sign*.14,tip+.01,0],[sign*.19,tip+.17,0]],[.041,.031,.004],trim);
+                        }else if(weapon==='glaive'||weapon==='blades'){
+                            const glaive=weapon==='glaive';
+                            const steel=material(glaive?'#d5e9d6':'#e1e8ef');
+                            steel.metalness=.55;steel.roughness=.34;
+                            const blade=glaive
+                                ?[[0,tip],[-.12,tip+.14],[-.22,tip+.38],[-.40,tip+.78],[-.14,tip+.67],[.09,tip+.45],[.17,tip+.22],[.10,tip]]
+                                :[[0,tip],[-.15,tip+.08],[-.24,tip+.23],[-.40,tip+.58],[-.12,tip+.47],[.11,tip+.34],[.15,tip+.11],[.08,tip]];
+                            const bladeMesh=new T.Group();bladeMesh.position.y=tip;grip.add(bladeMesh);
+                            if(!glaive)bladeMesh.scale.setScalar(.73);
+                            fin(bladeMesh,blade.map(([x,y])=>[x,y-tip]),steel);
+                            tube(bladeMesh,[[.018,.045,.051],[-.03,.19,.054],[-.12,.38,.054],[-.29,glaive?.64:.49,.034]],
+                                [.013,.022,.019,.004],glaive?armor:trim);
+                            tube(grip,[[-.18,tip-.02,0],[-.11,tip+.095,0],[0,tip+.04,0],[.11,tip+.095,0],[.18,tip-.02,0]],
+                                [.018,.038,.049,.038,.018],trim);
+                            for(let i=0;i<5;i++)sphere(grip,0,tip-.06-i*.048,0,.053,.017,.053,i%2?armor:trim);
+                            if(glaive)tube(grip,[[.09,tip-.015,0],[.21,tip-.11,.038],[.28,tip-.28,.09]],[.037,.029,.004],material('#a63032'));
+                        }else if(weapon==='trident'){
+                            for(const x of [-.14,0,.14])tube(grip,[[0,tip-.10,0],[x,tip+.02,0],[x,tip+(x?.24:.35),0]],[.04,.037,.006],trim);
+                        }else{
+                            const wide=weapon==='axe'||weapon==='glaive';
+                            const outline=weapon==='scythe'?[[0,tip-.04],[.27,tip+.07],[.49,tip-.17],[.43,tip+.12],[.14,tip+.27]]
+                                :[[0,tip-.03],[-.16,tip+.16],[-.13,tip+.52],[wide?.29:.13,tip+.32],[.18,tip+.05]];
+                            fin(grip,outline,bird||branch==='arctic'?energy:trim);
+                            tube(grip,[[.02,tip,.035],[.06,tip+.14,.045],[-.05,tip+.29,.041],[-.12,tip+.47,.037]],[.012,.024,.004],armor);
+                            if(short)tube(grip,[[-.18,tip-.03,0],[0,tip,0],[.18,tip-.03,0]],[.032,.044,.032],armor);
+                        }
+                    }
+                }
+                if(bird){
+                    const wing=new T.Group();wing.position.set(-.29,.57,side*.27);group.add(wing);
+                    for(let i=0;i<10;i++){
+                        const z=side*(.38+i*.10),y=.16+i*.095;
+                        tube(wing,[[0,0,0],[-.19,y*.44,z*.64],[-.67,y,z]],[.093,.105,.005],i%3?armor:energy);
+                        tube(wing,[[-.14,y*.36,z*.49],[-.33,y*.76,z*.84],[-.67,y+.031,z]],[.034,.039,.005],trim);
+                        tube(wing,[[.02,.04,z*.12],[-.10,y*.31,z*.43],[-.28,y*.61,z*.68]],[.075,.063,.005],i%2?trim:armor);
+                    }
+                    s.rig.push({mesh:wing,axis:'x',amount:.42,phase:side<0?0:Math.PI});
+                }
+            }
+            if(bird||branch==='beast'){
+                const tail=new T.Group();tail.position.set(-.32,-.05,0);group.add(tail);
+                if(bird){
+                    for(let i=-3;i<=3;i++){
+                        const length=1.22-Math.abs(i)*.095;
+                        const root=[.10,.02,i*.032],tip=[-length,.21+Math.abs(i)*.071,i*.16];
+                        tube(tail,[root,[-.36,-.24,i*.078],[-length*.73,-.13,i*.12],tip],[.081,.073,.054,.004],i%2?armor:energy);
+                        tube(tail,[[-.28,-.18,i*.068],[-length*.73,-.094,i*.12],tip],[.018,.026,.004],trim);
+                    }
+                }else{
+                    const curve=[[.11,.02,0],[-.25,-.02,0],[-.59,.02,.09],[-.91,.21,.22],[-1.04,.43,.21]];
+                    tube(tail,curve,[.133,.117,.095,.064,.028],bodyMat);
+                }
+                s.rig.push({mesh:tail,axis:'y',amount:.15,phase:0});
+            }
+            const crystal=branch==='gorilla'?material('#e576a7'):null;
+            if(crystal){crystal.emissive?.set('#7f183f');crystal.emissiveIntensity=.55;}
+            if(scorpion||hydra||['dino','gorilla'].includes(branch)){
+                const tail=new T.Group();tail.position.set(-.34,-.10,0);group.add(tail);
+                const end=scorpion?[-.76,1.45,0]:[-1.42,-.17,.56];
+                const points=[[0,0,0],[-.50,-.15,.10],[-.95,scorpion?.64:-.29,.30],end];
+                tube(tail,points,[.22,.18,.117,.014],bodyMat);
+                if(crystal){
+                    const curve=new T.CatmullRomCurve3(points.map(point=>new T.Vector3(...point)));
+                    for(let i=0;i<=10;i++){
+                        const t=i/10,{x,y,z}=curve.getPointAt(t);
+                        const height=.255*(1-t)+.043,root=y+.18*(1-t);
+                        const shard=fin(tail,[[x+.10*(1-t)+.018,root-.025],[x-.10*(1-t)-.022,root],
+                            [x-.13*(1-t)-.032,root+height],[x+.025,root+height*.62]],crystal,z);
+                        shard.rotation.y=-.35*t;
+                    }
+                }
+                if(scorpion)for(let i=0;i<5;i++){
+                    sphere(tail,-.78-.12*Math.sin(i*.7),.28+i*.205,.18-i*.037,.16-i*.018,.14-i*.013,.128-i*.01,armor);
+                }
+                s.rig.push({mesh:tail,axis:'y',amount:.19,phase:0});
+            }
+            if(tree)for(let i=0;i<7;i++){
+                const a=i*Math.PI*2/7,x=Math.cos(a),z=Math.sin(a);
+                tube(group,[[-.21,.60,0],[-.31+x*.32,1.15,z*.43],[-.32+x*.63,1.59,z*.70]],[.115,.081,.012],bodyMat);
+                sphere(group,-.32+x*.63,1.59+i%3*.075,z*.70,.24,.14,.21,energy);
+                for(let j=0;j<3;j++)sphere(group,-.32+x*(.56+j*.048),1.57+i%3*.075+j*.043,z*.70+(j-1)*.09,
+                    .122,.091,.105,j%2?energy:bodyMat);
+            }
+            if(branch==='gorilla'){
+                sphere(group,-.27,.43,0,.34,.58,.49,bodyMat);
+                for(let i=0;i<8;i++){
+                    const y=1.11-i*.195,x=-.28-i*.035;
+                    fin(group,[[x+.12,y-.14],[x-.25,y+.05],[x-.39,y+.29-i*.018],[x-.12,y+.18],[x+.02,y+.25],[x+.13,y+.02]],crystal);
+                    for(const side of [-1,1])plate(group,x+.18,y-.07,side*.35,.17,.125,.12);
+                }
+            }
+            if(branch==='arctic')for(let i=0;i<6;i++){
+                const y=.94-i*.19;
+                cone(group,-.43,y,0,.105,.38,branch==='arctic'?energy:trim,.84);
+            }
+            const used=new Set();group.traverse(object=>{if(object.isMesh)used.add(object.material);});
+            for(const mat of [bodyMat,finMat,cream,black,armor,trim,energy])if(!used.has(mat)){
+                if(mat.map&&!([...used].some(visible=>visible.map===mat.map)))mat.map.dispose();
+                if(mat.bumpMap&&!([...used].some(visible=>visible.bumpMap===mat.bumpMap)))mat.bumpMap.dispose();
+                mat.dispose();
+            }
+            applyBattleResult();return;
+        }
         if(ascended&&view.branch==='fish'){
             const [hide,armor,trim]=['#376685','#183450','#c58f4e'];
             const grain=document.createElement('canvas');grain.width=256;grain.height=128;
@@ -9692,6 +9962,11 @@ function createAttendancePet3D(buttonId='attendancePetSwimmer',artId='attendance
                 [.40,.86,0,.34,.27,.27],[.65,.84,0,.21,.15,.21]
             ],coat);
             const plastron=material('#b5a07e');
+            const crest=new T.OctahedronGeometry(.11);
+            const crestMesh=new T.Mesh(crest,glow);
+            crestMesh.position.set(.53,.44,0);crestMesh.scale.set(.32,1,1);group.add(crestMesh);
+            for(const side of [-1,1])tube(group,[[.16,.55,side*.31],[.45,.49,side*.22],[.53,.44,side*.07]],
+                [.026,.041,.012],edge);
             for(let i=0;i<4;i++){
                 const width=.35-i*.038;
                 sphere(group,.29+i*.013,.44-i*.18,0,.21,.128,width,plastron).rotation.z=-.13;
@@ -9728,8 +10003,14 @@ function createAttendancePet3D(buttonId='attendancePetSwimmer',artId='attendance
                         block(hammer,0,.56+sign*.199,0,.46,.045,.40,edge);
                     }
                     tube(hammer,[[-.19,.51,.195],[-.084,.65,.195],[.004,.65,.195],[.079,.54,.195],[.18,.62,.195]],[.010,.022,.008],glow);
+                    for(const x of [-.19,.19])for(const y of [.42,.70])
+                        sphere(hammer,x,y,.202,.044,.044,.024,edge);
                 }
                 s.rig.push({mesh:arm,axis:'z',amount:.13,phase:side*Math.PI/2,hammerArm:side>0});
+            }
+            for(const side of [-1,1])for(let i=0;i<4;i++){
+                const y=.34-i*.121,z=side*(.40-i*.033);
+                tube(group,[[.14,y+.08,z],[.24,y+.031,z+side*.036],[.23,y-.035,z]],[.013,.024,.006],edge);
             }
             // The ascended meshes use a smaller material set than the standard forms.
             const used=new Set(),usedGeometry=new Set();
@@ -10989,7 +11270,17 @@ function createAttendancePet3D(buttonId='attendancePetSwimmer',artId='attendance
                 s.facingAngle+=turn*Math.min(1,dt*3);
                 s.model.rotation.y=s.facingAngle+(reduced?0:Math.sin(s.t*.9)*(mode==='walk'?.06:.16));
                 s.model.rotation.z=alive?(reduced?0:Math.sin(s.t*1.3)*(mode==='walk'?.012:.035)):Math.PI*.75;
-                if(alive&&!reduced)s.rig.forEach(part=>{const pace=mode==='fly'?7:mode==='walk'?5:3.5;const intensity=mode==='walk'&&!walking&&!petDialogOpen?.08:1;part.mesh.rotation[part.axis]=(part.base||0)+Math.sin(s.t*pace+part.phase)*part.amount*intensity;});
+                for(const part of s.rig){
+                    const {mesh,axis}=part;
+                    if(mesh.userData.weaponSide)mesh.rotation.set(0,0,0);
+                    if(mesh.userData.supportGlaive)mesh.position.copy(mesh.userData.supportGlaive);
+                    if(mesh.userData.spearGrip)mesh.userData.spearGrip.rotation.z=-.86;
+                    if(alive&&!reduced){
+                        const pace=mode==='fly'?7:mode==='walk'?5:3.5;
+                        const intensity=mode==='walk'&&!walking&&!petDialogOpen?.08:1;
+                        mesh.rotation[axis]=(part.base||0)+Math.sin(s.t*pace+part.phase)*part.amount*intensity;
+                    }
+                }
                 if(s.dragonWave){
                     const phase=s.t*2.2;
                     const wave=x=>!alive||reduced?0:Math.max(0,Math.min(1,(1.15-x)/3.6))*Math.sin(phase+x*1.25);
@@ -11085,6 +11376,35 @@ function createAttendancePet3D(buttonId='attendancePetSwimmer',artId='attendance
                         const swing=attackAge<.38?1.95*attackAge/.38:
                             attackAge<.63?1.95-2.73*(attackAge-.38)/.25:-.78*(.88-attackAge)/.25;
                         for(const part of s.rig)if(part.hammerArm)part.mesh.rotation.z=swing;
+                    }
+                    if(attackAge>=0&&attackAge<.95&&!reduced){
+                        const windup=attackAge<.39?attackAge/.39:(.95-attackAge)/.56;
+                        const strike=attackAge<.39?0:Math.sin(Math.PI*(attackAge-.39)/.56);
+                        for(const {mesh} of s.rig){
+                            const side=mesh.userData.weaponSide;
+                            if(!side)continue;
+                            if(motion==='cleave')mesh.rotation.z+=1.64*windup*(1-strike)-1.04*strike;
+                            if(motion==='sweep'||motion==='cross')mesh.rotation.y+=side*(.83*windup-1.65*strike);
+                            if(motion==='thrust'){
+                                mesh.rotation.z+=.98*strike;
+                                const spear=mesh.userData.spearGrip;
+                                if(spear)spear.rotation.z+=(-Math.PI/2-mesh.rotation.z-spear.rotation.z)*strike;
+                            }
+                            if(motion==='bow')mesh.rotation.z+=.88*Math.sin(Math.PI*attackAge/.95);
+                            if(motion==='cannon')mesh.rotation.z+=.27*strike;
+                            if(motion==='cannon'&&mesh.userData.lavaCluster)mesh.userData.lavaCluster.rotation.y=attackAge*26;
+                        }
+                        const primary=s.rig.find(part=>part.mesh.userData.glaiveGrip)?.mesh;
+                        const support=s.rig.find(part=>part.mesh.userData.supportGlaive)?.mesh;
+                        if(motion==='cleave'&&primary&&support){
+                            const grip=primary.userData.glaiveGrip;
+                            grip.updateMatrix();
+                            const point=new s.THREE.Vector3(0,-.24,0).applyMatrix4(grip.matrix);
+                            primary.updateMatrix();
+                            point.applyMatrix4(primary.matrix);
+                            support.rotation.copy(primary.rotation);
+                            support.position.copy(point.sub(grip.position.clone().set(.43,-.39,-.20).applyEuler(support.rotation)));
+                        }
                     }
                     if(motion==='pincer'&&attackAge>=0&&attackAge<.88&&!reduced){
                         const pinch=attackAge<.43?-.27*Math.sin(attackAge/.43*Math.PI):
@@ -11742,20 +12062,15 @@ function renderPetComparison(force=false){
         if(row.uid===currentUser.uid){const badge=document.createElement('small');badge.className='pet-compare-me';badge.textContent='Bạn';owner.appendChild(badge);}
         identity.className='pet-compare-identity';picture.className='pet-compare-picture is-loading';image.alt=`${row.petName} · ${row.species} · Cấp ${row.level}`;image.width=70;image.height=52;image.decoding='async';image.hidden=true;name.className='pet-compare-name';name.textContent=row.petName;
         picture.type='button';
-        const ascended=row.level>=ATTENDANCE_PET_ASCENDED_LEVEL;
         picture.setAttribute('aria-label',`Xem mô hình 3D của ${row.petName}`);
         picture.setAttribute('aria-haspopup','dialog');
         picture.addEventListener('click',()=>openPetRankingPreview(row));
-        const previewBadge=document.createElement('span');previewBadge.textContent=ascended?'40':'3D';previewBadge.setAttribute('aria-hidden','true');
+        const previewBadge=document.createElement('span');previewBadge.textContent='3D';previewBadge.setAttribute('aria-hidden','true');
         labels.append(owner,name);
         if(row.petName!==row.species){const species=document.createElement('small');species.className='pet-compare-species';species.textContent=row.species;labels.appendChild(species);}
         picture.append(image,previewBadge);frame.appendChild(picture);identity.append(frame,labels);pet.appendChild(identity);
         const generation=petComparisonImageGeneration;
-        if(ascended){
-            image.remove();
-            picture.insertAdjacentHTML('afterbegin',attendancePetRoadArt(row.level,row.appearance.branch));
-            picture.classList.remove('is-loading');
-        }else petComparisonThumbnail(row.appearance).then(source=>{if(source&&generation===petComparisonImageGeneration&&image.isConnected){image.src=source;image.hidden=false;picture.classList.remove('is-loading');}});
+        petComparisonThumbnail(row.appearance).then(source=>{if(source&&generation===petComparisonImageGeneration&&image.isConnected){image.src=source;image.hidden=false;picture.classList.remove('is-loading');}});
         const level=cell(`Cấp ${row.level} · ${row.branchName}`);
         const xp=document.createElement('small');
         xp.className='pet-compare-xp';
@@ -11874,9 +12189,14 @@ async function openPetBattleHistory(row){
 }
 const attendancePetFleet=new Map();
 const petHungerNotificationPending=new Set();
+function petHungerDesktopEnabled(uid){
+    try{return localStorage.getItem(`workpic-pet-hunger-desktop:${uid}`)==='true';}
+    catch{return false;}
+}
 async function checkPetHungerNotifications(now=Date.now()){
     if(!currentUser||!attendancePetReady||!attendancePetData||!('Notification' in window)||Notification.permission!=='granted')return;
     const uid=currentUser.uid;
+    if(!petHungerDesktopEnabled(uid))return;
     for(const pet of attendancePetRecords(attendancePetData)){
         const view=attendancePetView(pet,now);
         if(!view.hungry)continue;
@@ -11888,7 +12208,7 @@ async function checkPetHungerNotifications(now=Date.now()){
         const send=async()=>{
             try{
                 try{if(localStorage.getItem(key)===cycle)return;}catch{}
-                if(currentUser?.uid!==uid||!attendancePetReady)return;
+                if(currentUser?.uid!==uid||!attendancePetReady||!petHungerDesktopEnabled(uid))return;
                 const current=attendancePetRecords(attendancePetData).find(record=>record.id===pet.id);
                 if(!current)return;
                 const fresh=attendancePetView(current);
@@ -11896,8 +12216,13 @@ async function checkPetHungerNotifications(now=Date.now()){
                 const title='🐠 Thú cưng đến giờ ăn';
                 const options={body:`${view.displayName}: Tôi đang đói, cho ăn lẹ đi!\nCho ăn để nhận +1 XP và +0,2 kg.`,tag:key,renotify:true,requireInteraction:true,silent:false,data:{kind:'pet-hunger',jobId:pet.id,ownerUid:uid}};
                 let sent=false;
-                try{const reg=await getSwRegistration();if(reg){await showTimedDesktopNotification(reg,title,options);sent=true;}}catch{}
+                try{
+                    const reg=await getSwRegistration();
+                    if(currentUser?.uid!==uid||!petHungerDesktopEnabled(uid))return;
+                    if(reg){await showTimedDesktopNotification(reg,title,options);sent=true;}
+                }catch{}
                 if(!sent){
+                    if(currentUser?.uid!==uid||!petHungerDesktopEnabled(uid))return;
                     const {renotify,...basic}=options;
                     const notification=new Notification(title,basic);
                     notification.onclick=()=>{notification.close();if(currentUser?.uid===uid){window.focus();handleJobNotificationAction({kind:'pet-hunger',jobId:pet.id});}};
@@ -12088,6 +12413,21 @@ function playPetSkillSound(view,skill){
 }
 
 function appendPetAttackFx(fx,skill,count){
+    if(skill.motion==='cannon'){
+        fx.classList.add('pet-lava-volley');
+        for(let i=0;i<7;i++){
+            const ember=document.createElement('span');
+            ember.textContent='●';ember.style.setProperty('--i',String(i*5));ember.style.setProperty('--y',`${(i%3-1)*9}px`);
+            fx.appendChild(ember);
+        }
+        return;
+    }
+    if(skill.motion==='bow'){
+        const arrow=document.createElement('span');
+        arrow.textContent='➤';arrow.style.setProperty('--i','0');arrow.style.setProperty('--y','0px');
+        fx.appendChild(arrow);
+        return;
+    }
     const custom=PET_BRANCH_ATTACK_FX[skill.effect];
     const glyph=custom?.glyph||{water:'○',fang:'⟫',wave:'≋',fire:'✦',wind:'❯',claw:'╱'}[skill.effect]||'✦';
     if(custom?.beam){
@@ -12129,9 +12469,18 @@ function placePetProjectileFx(fx,renderer,container,source,target,followMouth){
 }
 function appendPetMeleeFx(fx,skill){
     const slam=skill.motion==='double-slam';
-    const hammer=skill.motion==='hammer';
+    const hammer=skill.motion==='hammer'||skill.motion==='cleave'&&['lightning','double-slam'].includes(skill.effect);
     fx.classList.add(hammer?'pet-battle-hammer':slam?'pet-battle-double-slam':'pet-battle-slash');
-    for(let i=0;i<(hammer||slam?2:3);i++)fx.appendChild(document.createElement('b'));
+    if(skill.effect==='lightning'&&skill.motion==='cleave'){
+        fx.classList.add('pet-thunder-impact');
+        const bolt=document.createElement('i');bolt.className='pet-impact-bolt';fx.appendChild(bolt);
+    }
+    if(skill.effect==='water-cleave'){
+        fx.style.setProperty('--skill-color','#7ee9ff');
+        const wave=document.createElement('i');wave.className='pet-water-cleave';fx.appendChild(wave);
+    }
+    const marks=skill.motion==='cross'||hammer||slam?2:['sweep','thrust','cleave'].includes(skill.motion)?1:3;
+    for(let i=0;i<marks;i++)fx.appendChild(document.createElement('b'));
 }
 function previewAttendancePetSkill(){
     if(!attendancePetReady)return;
@@ -12145,10 +12494,10 @@ function previewAttendancePetSkill(){
     if(petUsesMelee(view.form,skill)){
         appendPetMeleeFx(fx,skill);
         fx.style.setProperty('--strike-x','75%');fx.style.setProperty('--strike-y','50%');
-        fx.style.setProperty('--slash-delay',skill.motion==='hammer'?'630ms':'450ms');
+        fx.style.setProperty('--slash-delay',['hammer','cleave'].includes(skill.motion)?'630ms':'450ms');
     }else{
         appendPetAttackFx(fx,skill,10);
-        if(skill.motion==='breath')placePetProjectileFx(fx,AttendancePet3D,preview,preview,null,true);
+        if(['breath','bow','cannon'].includes(skill.motion))placePetProjectileFx(fx,AttendancePet3D,preview,preview,null,true);
     }
     const caption=document.createElement('strong');caption.textContent=skill.label;fx.appendChild(caption);preview.appendChild(fx);
     setTimeout(()=>fx.remove(),1500);
@@ -12161,6 +12510,7 @@ function renderPetOwnSkill(view){
     if(card.hidden)return;
     const skill=petBattleSkill(view),color=view.form.color;
     const illustrations={
+        'water-cleave':['M6 47Q23 24 37 37T66 29M12 56Q30 36 44 47L62 42','Chém xuống và tung sóng nước.'],
         claw:['M8 49Q32 12 49 8M22 57Q44 24 62 15M37 60Q54 35 68 28','Lao tới và tung vuốt, tạo ba vệt chém.'],
         wind:['M4 25Q40 7 67 24M8 36Q39 19 61 32M17 48Q35 36 51 42','Bổ nhào từ trên cao, tạo luồng gió quét.'],
         fire:['M18 55Q5 41 25 28L30 12Q36 30 43 30L50 19Q70 45 50 55Z','Dồn lực rồi nện xuống, bùng lửa tại điểm va chạm.'],
@@ -12172,7 +12522,7 @@ function renderPetOwnSkill(view){
     const effect=custom?skill.effect:petUsesMelee(view.form,skill)?'claw':skill.effect;
     const [path,description]=custom?[custom.path,custom.description]:illustrations[effect];
     document.getElementById('attendancePetSkillTitle').textContent=skill.label;
-    document.getElementById('attendancePetSkillDescription').textContent=description;
+    document.getElementById('attendancePetSkillDescription').textContent=skill.description||description;
     const art=document.getElementById('attendancePetSkillArt');
     if(art.dataset.effect!==effect){
         art.dataset.effect=effect;
@@ -13345,7 +13695,7 @@ const PetBattleGame=(()=>{
         appendPetAttackFx(fx,skill,specialSpirit?16:4+tier*4);
         const caption=document.createElement('strong');caption.textContent=label;fx.appendChild(caption);
         stage.appendChild(fx);
-        placePetProjectileFx(fx,state.models[index],stage,source,target,skill.motion==='breath');
+        placePetProjectileFx(fx,state.models[index],stage,source,target,['breath','bow','cannon'].includes(skill.motion));
     }
     function renderStatComparison(players,stats){
         const comparison=el('petBattleStatComparison');

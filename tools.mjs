@@ -968,6 +968,9 @@ test('hungry pets send desktop reminders once per feeding cycle, survive refresh
  window:{Notification:{}},Notification:{permission:'granted'},navigator:{locks:{request:async(_,fn)=>fn()}},localStorage:{getItem:key=>storage.get(key),setItem:(key,value)=>storage.set(key,value)},
  getSwRegistration:async()=>({}),showTimedDesktopNotification:async(...args)=>{sent.push(args);}};
  vm.createContext(context);const code=source.slice(source.indexOf('const petHungerNotificationPending='),source.indexOf('function renderPetHungerBubble('));vm.runInContext(code,context);
+ const preference='workpic-pet-hunger-desktop:me';
+ await context.checkPetHungerNotifications();assert.equal(sent.length,0);
+ storage.set(preference,'true');
  await Promise.all([context.checkPetHungerNotifications(),context.checkPetHungerNotifications()]);assert.equal(sent.length,1);assert.equal(sent[0][2].data.kind,'pet-hunger');
  await context.checkPetHungerNotifications();assert.equal(sent.length,1);
  vm.runInContext(code.replace('const petHungerNotificationPending=','petHungerNotificationPending.clear(); const refreshedPending=').replaceAll('petHungerNotificationPending.has','refreshedPending.has').replaceAll('petHungerNotificationPending.add','refreshedPending.add').replaceAll('petHungerNotificationPending.delete','refreshedPending.delete'),context);
@@ -977,7 +980,7 @@ test('hungry pets send desktop reminders once per feeding cycle, survive refresh
  context.attendancePetData.lastCheckinAt=now-73*3600000;await context.checkPetHungerNotifications();assert.equal(sent.length,2);
  context.attendancePetData=newAttendancePet(now);await context.checkPetHungerNotifications();assert.equal(sent.length,2);
  context.attendancePetData={...newAttendancePet(now-7200000),lastCheckinAt:now};context.Notification.permission='denied';storage.clear();await context.checkPetHungerNotifications();assert.equal(sent.length,2);assert.equal(storage.size,0);
- context.Notification.permission='granted';context.getSwRegistration=async()=>{throw Error('offline');};context.console={warn(){}};await context.checkPetHungerNotifications();assert.equal(storage.size,0);
+ context.Notification.permission='granted';storage.set(preference,'true');context.getSwRegistration=async()=>{throw Error('offline');};context.console={warn(){}};await context.checkPetHungerNotifications();assert.equal(storage.size,1);
  context.getSwRegistration=async()=>({});await context.checkPetHungerNotifications();assert.equal(sent.length,3);
 });
 
@@ -1051,8 +1054,8 @@ test('eleven evolution branches unlock at ray level, finish at level 30', () => 
      ['dino',30,'lightning'],['plant',30,'leaf'],['swamp',30,'venom'],['titanape',30,'double-slam'],['fish',30,'water-jet']]){
   assert.equal(attackFor(branch,level).effect,effect);
  }
- const ascendedAttacks={fish:'hammer',dino:'lightning',bird:'flame-feather',beast:'silver-claw',
-  arthropod:'pincer',arctic:'frost-claw',savanna:'tusk',swamp:'venom',plant:'leaf',gorilla:'nuclear',titanape:'double-slam'};
+ const ascendedAttacks={fish:'hammer',dino:'water-cleave',bird:'flame-feather',beast:'silver-claw',
+  arthropod:'pincer',arctic:'frost-claw',savanna:'lightning',swamp:'venom',plant:'leaf',gorilla:'nuclear',titanape:'double-slam'};
  const ascendedNames=new Set();
  for(const [branch,effect] of Object.entries(ascendedAttacks)){
   const skill=attackFor(branch,40);
@@ -1079,8 +1082,9 @@ test('eleven evolution branches unlock at ray level, finish at level 30', () => 
  assert.equal(adjustAdminPet(pet,'branch:beast',0,now).branch,'beast');
  assert.throws(()=>adjustAdminPet(pet,'level',10,now));
  assert.equal(petBattleBudget(30),150);
- assert.equal(petBattleBudget(31),150);
- assert.equal(petBattleBudget(32),150);
+ assert.equal(petBattleBudget(31),153);
+ assert.equal(petBattleBudget(32),156);
+ assert.equal(petBattleBudget(40),180);
  assert.equal(petBattleBudget(31,true),129,'legacy allocations are capped at level 30');
  const small=attendancePetView({...pet,branch:'bird',checkins:90},now),big=attendancePetView({...pet,branch:'fish',checkins:170},now);
  assert.ok(attendancePetScale(big)>attendancePetScale(small));
@@ -1112,7 +1116,7 @@ test('pet motion respects species, floor, sky and small viewport bounds', () => 
 });
 
 test('battle stats, RPS and automatic turn timeline are deterministic for both viewers', async () => {
- assert.equal(petBattleBudget(1),100);assert.equal(petBattleBudget(9),108);assert.equal(petBattleBudget(10),110);assert.equal(petBattleBudget(29),148);assert.equal(petBattleBudget(30),150);assert.equal(petBattleBudget(31),150);
+ assert.equal(petBattleBudget(1),100);assert.equal(petBattleBudget(9),108);assert.equal(petBattleBudget(10),110);assert.equal(petBattleBudget(29),148);assert.equal(petBattleBudget(30),150);assert.equal(petBattleBudget(31),153);
  assert.throws(()=>petBattleStats({attack:100,defense:0,health:0},1));assert.throws(()=>petBattleStats({attack:34,defense:33,health:34},1));
  const players=[{uid:'a',stats:{attack:60,defense:20,health:20},appearance:{level:1}},{uid:'b',stats:{attack:20,defense:70,health:10},appearance:{level:1}}];
  assert.equal(petBattleRps('rock','scissors'),0);assert.equal(petBattleRps('paper','scissors'),1);assert.equal(petBattleRps('rock','rock'),null);
@@ -2963,9 +2967,11 @@ try {
   cancelAnimationFrame(state.raf);
   const common=attendancePetCatalog(null);
   const views=[{form:common[0],egg:true,level:0},...common.map((form,i)=>({form,level:i+1})),
-   ...Object.entries(ATTENDANCE_PET_BRANCHES).flatMap(([branch,data])=>data.forms.map((form,i)=>({form,branch,level:10+i})))];
+   ...Object.entries(ATTENDANCE_PET_BRANCHES).flatMap(([branch,data])=>data.forms.map((form,i)=>({form,branch,level:10+i}))),
+   ...Object.entries(ATTENDANCE_PET_BRANCHES).map(([branch,data])=>({branch,level:ATTENDANCE_PET_ASCENDED_LEVEL,
+    form:{...data.forms.at(-1),name:PET_ASCENDED_NAMES[branch]}}))];
   const atlas=document.createElement('canvas'),width=144,height=102;
-  atlas.width=width*10;atlas.height=height*Math.ceil((views.length+Object.keys(PET_ASCENDED_NAMES).length)/10);
+  atlas.width=width*10;atlas.height=height*Math.ceil(views.length/10);
   const ctx=atlas.getContext('2d');
   const selected=${JSON.stringify(portraitBranches)};
   const expanded=${JSON.stringify(expandedBranches)};
@@ -2978,6 +2984,7 @@ try {
   state.renderer.setSize(width,height,false);
   state.camera.aspect=width/height;
   for(const [i,view] of views.entries()){
+   if(${process.argv.includes('--portrait-ascended')}&&view.level!==ATTENDANCE_PET_ASCENDED_LEVEL)continue;
    const late=view.level>=ATTENDANCE_PET_MAX_LEVEL-1;
    if(lateOnly&&!late)continue;
    if(selected.length&&(!selected.includes(view.branch)||view.level!==ATTENDANCE_PET_MAX_LEVEL))continue;

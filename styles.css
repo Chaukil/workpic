@@ -15654,7 +15654,7 @@ body.modal-open .attendance-pet-swimmer,body:has(dialog[open]) .attendance-pet-s
 .pet-road-shared { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:8px 20px; }
 .pet-road-node { position:relative; display:grid; gap:3px; align-content:center; padding:7px 9px; border:1px solid var(--border); border-radius:9px; background:var(--surface); font-size:.72rem; line-height:1.35; overflow-wrap:anywhere; }
 .pet-road-node small,.pet-road-fork small { color:var(--muted); font-size:.65rem; }
-.pet-road-portrait { display:block; width:min(100%,112px); aspect-ratio:144/102; justify-self:center; background-image:url('./pet-portraits.webp?v=20261202-level40'); background-size:1000% 1000%; background-repeat:no-repeat; }
+.pet-road-portrait { display:block; width:min(100%,112px); aspect-ratio:144/102; justify-self:center; background-image:url('./pet-portraits.webp?v=20261203-water-tail'); background-size:1000% 1000%; background-repeat:no-repeat; }
 .pet-road-node.pet-road-divine { border-color:currentColor; }
 .pet-road-node.is-current { border-color:var(--primary); background:color-mix(in srgb,var(--primary) 13%,var(--surface)); }
 .pet-road-shared li:not(:last-child)::after { content:'→'; position:absolute; left:100%; width:20px; top:50%; transform:translateY(-50%); text-align:center; color:var(--muted); }
@@ -16348,6 +16348,11 @@ body.theme-dark .pet-power-badge { border-color:#fbbf2480; background:linear-gra
 .pet-battle-double-slam b + b { --fist-offset:16px; }
 .pet-battle-hammer b { position:absolute; left:var(--strike-x); top:var(--strike-y); width:clamp(45px,12vw,108px); height:34px; border:3px solid currentColor; border-radius:50%; box-shadow:0 0 12px currentColor,inset 0 0 8px currentColor; opacity:0; animation:pet-double-slam-impact .44s var(--slash-delay,0ms) ease-out both; }
 .pet-battle-hammer b + b { width:38px; height:58px; border-radius:20% 65%; animation-delay:calc(var(--slash-delay,0ms) + 38ms); }
+.pet-impact-bolt { position:absolute; left:var(--strike-x); top:var(--strike-y); width:42px; height:78px; background:linear-gradient(#fff7bb,#ffce54); clip-path:polygon(60% 0,18% 52%,48% 53%,30% 100%,86% 38%,58% 39%,76% 0); animation:pet-thunder-flash .38s var(--slash-delay,0ms) both; }
+@keyframes pet-thunder-flash { 0%,100% { opacity:0; transform:translate(-50%,-85%) scale(.8); } 20%,42% { opacity:1; transform:translate(-50%,-74%); } }
+.pet-lava-volley { --skill-color:#ff7029 !important; }
+.pet-water-cleave { position:absolute; left:var(--strike-x); top:var(--strike-y); width:clamp(65px,15vw,128px); height:50px; border-bottom:6px solid #73ddfa; border-radius:45% 16% 48% 45%; box-shadow:0 5px 8px #36a9e5,inset 0 -7px 9px #eeffffaa; animation:pet-water-cleave .46s var(--slash-delay,0ms) both; }
+@keyframes pet-water-cleave { 0% { opacity:0; transform:translate(-50%,-76%) scale(.35) rotate(-22deg); } 24% { opacity:1; } 100% { opacity:0; transform:translate(-50%,-24%) scale(1.35) rotate(-8deg); } }
 @keyframes pet-double-slam-impact {
     8% { opacity:1; transform:translate(-50%,-50%) scale(.35); }
     100% { opacity:0; transform:translate(-50%,-50%) scale(2.2); }
