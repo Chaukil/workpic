@@ -15654,7 +15654,7 @@ body.modal-open .attendance-pet-swimmer,body:has(dialog[open]) .attendance-pet-s
 .pet-road-shared { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:8px 20px; }
 .pet-road-node { position:relative; display:grid; gap:3px; align-content:center; padding:7px 9px; border:1px solid var(--border); border-radius:9px; background:var(--surface); font-size:.72rem; line-height:1.35; overflow-wrap:anywhere; }
 .pet-road-node small,.pet-road-fork small { color:var(--muted); font-size:.65rem; }
-.pet-road-portrait { display:block; width:min(100%,112px); aspect-ratio:144/102; justify-self:center; background-image:url('./pet-portraits.webp?v=20261203-water-tail'); background-size:1000% 1000%; background-repeat:no-repeat; }
+.pet-road-portrait { display:block; width:min(100%,112px); aspect-ratio:144/102; justify-self:center; background-image:url('./pet-portraits.webp?v=20261203-weapon-grip'); background-size:1000% 1000%; background-repeat:no-repeat; }
 .pet-road-node.pet-road-divine { border-color:currentColor; }
 .pet-road-node.is-current { border-color:var(--primary); background:color-mix(in srgb,var(--primary) 13%,var(--surface)); }
 .pet-road-shared li:not(:last-child)::after { content:'→'; position:absolute; left:100%; width:20px; top:50%; transform:translateY(-50%); text-align:center; color:var(--muted); }
@@ -16146,8 +16146,8 @@ body.theme-dark .pet-power-badge { border-color:#fbbf2480; background:linear-gra
 .pet-battle-side { min-width:0; position:relative; text-align:center; border:1px solid transparent; border-radius:14px; padding:10px; transition:box-shadow .2s,border-color .2s; }
 .pet-battle-side h6 { margin:0 0 6px; overflow-wrap:anywhere; font-size:.88rem; line-height:1.5; }
 .pet-battle-side > small { display:block; font-size:.65rem; color:var(--muted); }
-.pet-battle-model { position:relative; isolation:isolate; display:flex; align-items:center; justify-content:center; max-width:100%; margin:auto; height:220px; background:radial-gradient(ellipse at 50% 85%,#5da1b825,transparent 45%); }
-.pet-battle-draft-model { width:100%; height:130px; }
+.pet-battle-model { position:relative; isolation:isolate; display:flex; align-items:center; justify-content:center; max-width:100%; margin:auto; height:275px; background:radial-gradient(ellipse at 50% 85%,#5da1b825,transparent 45%); }
+.pet-battle-draft-model { width:100%; height:clamp(195px,27dvh,245px); overflow:hidden; }
 .pet-battle-bot-levels { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:5px; width:100%; margin-top:8px; }
 .pet-battle-bot-levels button { min-width:0; padding:7px 4px; border:1px solid var(--border); border-radius:9px; background:var(--surface); color:var(--text); font-size:.64rem; font-weight:700; }
 .pet-battle-bot-levels button small { display:block; margin-top:2px; color:var(--muted); font-size:.52rem; line-height:1.25; }
@@ -16180,7 +16180,7 @@ body.theme-dark .pet-power-badge { border-color:#fbbf2480; background:linear-gra
     .pet-battle-stat-comparison .pet-battle-stat-row strong { white-space:normal; overflow-wrap:break-word; }
     .pet-battle-stat-comparison progress { min-width:0; max-width:100%; }
 }
-.pet-battle-model.pet-battle-draft-model canvas,.pet-battle-model.pet-battle-draft-model svg { max-height:130px; }
+.pet-battle-model.pet-battle-draft-model canvas,.pet-battle-model.pet-battle-draft-model svg { max-height:100%; }
 .pet-battle-model.pet-battle-draft-model.has-element-aura::before,.pet-battle-model.pet-battle-draft-model.has-element-aura::after { width:min(80%,110px); }
 .pet-battle-model > span:not(.pet-battle-status-fx):not(.pet-battle-guardian-mark) { position:absolute; inset:0; z-index:1; display:block; width:100%; max-width:100%; height:100%; }
 .pet-battle-model > span:not(.pet-battle-status-fx):not(.pet-battle-guardian-mark) > canvas,.pet-battle-model > span:not(.pet-battle-status-fx):not(.pet-battle-guardian-mark) > svg { position:absolute; left:50%; top:50%; display:block; width:100%; height:100%; max-width:none; max-height:none; object-fit:contain; transform:translate(-50%,-50%); }
@@ -16431,8 +16431,8 @@ body.theme-dark .pet-power-badge { border-color:#fbbf2480; background:linear-gra
     html { font-size:13.5px; }
     .pet-battle-draft-slots { grid-template-columns:minmax(0,1fr); }
     .pet-battle-arena { grid-template-columns:minmax(0,1fr) 20px minmax(0,1fr); }
-    .pet-battle-model { height:175px; }
-    .pet-battle-model canvas,.pet-battle-model svg { max-height:175px; }
+    .pet-battle-model { height:215px; }
+    .pet-battle-model canvas,.pet-battle-model svg { max-height:215px; }
     .pet-battle-model-stats { width:49%; padding:4px; }
     .pet-battle-versus { font-size:.82rem; }
     .pet-weight-card { align-items:flex-start; }
