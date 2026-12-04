@@ -1235,14 +1235,12 @@ test('level 30 guardian round robin checks balance outside the Phoenix buff',()=
 });
 
 test('level 30 and 40 boost guardian effects at their respective milestones',()=>{
- for(const level of [1,15,29])assert.equal(petGuardianAscension(level),1);
- for(const level of [30,31,39])assert.equal(petGuardianAscension(level),1.5);
- for(const level of [40,100])assert.equal(petGuardianAscension(level),2.25);
- for(const element of ['wood','water','metal','kitsune','pixiu','griffin','cerberus','centaur','qilin']){
+ for(let level=1;level<=40;level++)assert.equal(petGuardianAscension(level),level===40?2:level>=30?1.5:1);
+ for(const element of ['wood','fire','water','metal','kitsune','pixiu','griffin','cerberus','centaur','qilin']){
   assert.equal(petUltimateTuning(element,30),petUltimateTuning(element,31));
   const endpoint=petUltimateTuning(element,29);
   assert.ok(Math.abs(petUltimateTuning(element,30)-endpoint*1.5)<1e-10);
-  assert.ok(Math.abs(petUltimateTuning(element,40)-petUltimateTuning(element,30)*1.5)<1e-10);
+  assert.ok(Math.abs(petUltimateTuning(element,40)-endpoint*2)<1e-10);
  }
 });
 
@@ -1305,7 +1303,7 @@ test('guardian combat effects, durations and visible statuses follow the selecte
  const tigerHit=tigerNextTurns.find(turn=>!turn.dodged);
  assert.ok(tigerHit);
  const basePhysical=(5+stats.attack*2)*100/(100+stats.defense*.99)*100/(100+stats.physicalReduction*.99*2);
- assert.ok(Math.abs(tigerHit.physical/basePhysical-1.64625)<.00001,'ultimate multiplies the default critical damage for the current level');
+ assert.ok(Math.abs(tigerHit.physical/basePhysical-1.5*(1+.15*petUltimateTuning('metal',1)))<.00001,'ultimate multiplies the default critical damage for the current level');
  const fox=battle('kitsune','wood'),foxUltimate=fox.turns.find(turn=>turn.special==='kitsune');
  assert.equal(foxUltimate.statuses[0].evasion,true,'Cửu Vĩ Hồ shows its active evasion');
  let healedDuringUltimate=false,dodgedOutsideUltimate=false;

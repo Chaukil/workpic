@@ -92,8 +92,9 @@ Wetland Reptiles and Higher Plants. Each branch has twenty distinct forms at
 levels 10–29, a divine form at level 30 (290 XP) and an ascended portrait
 at level 40 (390 XP). Each pet keeps its chosen
 branch; transactions persist the selected
-`branch` in the same profile. Level 40 grants 4,000 extra battle HP and a 1.5×
-guardian multiplier over level 30, subject to existing combat caps. Legacy profiles without a branch retain all
+`branch` in the same profile. Level 40 grants 4,000 extra battle HP. Guardian
+strength uses ×1 through level 29, ×1.5 at levels 30–39 and ×2 at level 40,
+subject to existing combat caps. Legacy profiles without a branch retain all
 check-ins and display the ray until a branch is chosen. Resurrection resets the
 branch along with evolution; admin revival that keeps progress retains it.
 Floating canvas size follows species scale and is bounded by viewport dimensions.
