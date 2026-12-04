@@ -1288,6 +1288,17 @@ test('guardian combat effects, durations and visible statuses follow the selecte
  const earlyTicks=phoenix.turns.filter(turn=>turn.index<fireTurn.index&&turn.attacker==='b'&&turn.burnDamage>0);
  assert.ok(earlyTicks.length>=2);
  assert.ok(earlyTicks.every(turn=>turn.burnDamage===Number(passive.toFixed(2))),'successive hits do not stack the passive');
+ const ascendedPhoenix=petBattleSimulation(['fire','wood'].map((element,i)=>({
+  ...fighter(i?'b':'a',element),appearance:{level:40,branch:'fish'}
+ })),'a');
+ const ascendedCast=ascendedPhoenix.turns.find(turn=>turn.special==='fire'&&turn.burnApplied>0);
+ const ascendedTicks=ascendedPhoenix.turns.filter(turn=>turn.index>ascendedCast.index&&turn.attacker==='b').slice(0,2);
+ assert.equal(ascendedTicks.length,2);
+ for(const [i,tick] of ascendedTicks.entries()){
+  const hp=ascendedPhoenix.turns[tick.index-2].hp[1];
+  assert.equal(tick.burnUltimateDamage,Number((hp*(i===0?.20:.16)).toFixed(2)));
+  assert.equal(tick.burnPassiveDamage,Number((ascendedPhoenix.maxHp[1]*.04).toFixed(2)));
+ }
 
  const turtle=battle('water','metal'),turtleTurn=turtle.turns.find(turn=>turn.special==='water');
  assert.ok(turtleTurn.shielded);
