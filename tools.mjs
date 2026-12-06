@@ -1613,6 +1613,112 @@ test('two-client battle escrow, hidden RPS, automatic fight, payout and refunds 
  assert.equal(writes,afterBotClaim,'the profile marker prevents an ordinary duplicate claim');
 });
 
+test('2v2 alternates teams and applies every guardian assist only to a living teammate', () => {
+ const assists=new Function(helperSource+'\nreturn PET_TEAM_ASSIST;')();
+ const stats={attack:5,magic:5,defense:170,physicalReduction:1,magicReduction:1,dodge:1,luck:1,health:500};
+ const fighter=(uid,element)=>({uid,petId:uid,element,stats,statBudget:700,appearance:{level:30}});
+ for(const element of Object.keys(assists)){
+  const players=[fighter('a1',element),fighter('a2','water'),fighter('b1','water'),fighter('b2','water')];
+  const {turns}=petBattleSimulation(players,'a1','team-rotation');
+  assert.deepEqual(turns.slice(0,4).map(turn=>turn.attacker),['a1','b1','a2','b2']);
+  assert.ok(turns.some(turn=>turn.attacker==='a1'&&turn.special===element&&turn.supportedUid==='a2'),element);
+  assert.ok(turns.every((turn,index)=>!index||turn.attacker[0]!==turns[index-1].attacker[0]));
+  const reversed=petBattleSimulation(players,'b1','team-rotation');
+  assert.deepEqual(reversed.turns.slice(0,4).map(turn=>turn.attacker),['b1','a1','b2','a2']);
+  const solo=petBattleSimulation([players[0],players[2]],'a1','solo');
+  assert.ok(solo.turns.every(turn=>!('supportedUid' in turn)));
+ }
+});
+
+test('Firestore-only 2v2 reserves and settles each own profile with no callable', async () => {
+ const source=fs.readFileSync('app.js','utf8');
+ const start=source.indexOf('    async function firestoreTeamRequest(');
+ const end=source.indexOf('    async function requestTeamRoom(',start);
+ const users=['a','b','c','d'];
+ const seatHelpers=new Function(helperSource+'\nreturn {petTeamOpenSlots,petTeamJoin,petTeamPreview};')();
+ let clock=Date.UTC(2026,11,6), active='';
+ class Clock extends Date{static now(){return clock;}}
+ const docs=new Map(), profileRef=()=>`users/${active}`;
+ const snapshot=id=>({data:()=>structuredClone(docs.get(id))});
+ const context=vm.createContext({
+  Date:Clock, crypto, db:{}, collection:(_db,name)=>name, doc:(collection,id)=>`${collection}/${id}`,
+  ownRef:profileRef, getDoc:async id=>snapshot(id), serverTimestamp:()=>clock, currentUser:{},
+  profileRows:()=>[...users,'absent'].map(uid=>({uid,displayName:uid})), assertPetQuotaAvailable(){},
+  ...seatHelpers,
+  PET_BATTLE_STEP_MS:1800, PET_TEAM_ASSIST:{water:true}, petBattleCommitment, petBattleRps,
+  attendancePetRecords, attendancePetView, petBattleBudget, petBattleStats, petBattleFighter, petBattleChangeWeight,
+  petBattleSimulation, petBattlePlayback, petBattleSettleXp, petBattleRecordResult, petBattleHistoryFighters,
+  runTransaction:async (_db,callback)=>{
+   const writes=[];
+   const result=await callback({
+    get:async key=>{assert.equal(writes.length,0);return snapshot(key);},
+    set:(key,value)=>writes.push([key,value]),update:(key,value)=>writes.push([key,{...docs.get(key),...value}])
+   });
+   for(const [key,value] of writes)docs.set(key,structuredClone(value));
+   return result;
+  }
+ });
+ vm.runInContext(source.slice(start,end),context);
+ const request=(uid,action,data={})=>{
+  active=uid;
+  return context.firestoreTeamRequest(action,data,uid);
+ };
+ for(const uid of users){
+  const attendancePet={...newAttendancePet(clock-7200000),lastCheckinAt:clock,weightGrams:1000,feedingXp:2};
+  if(uid==='a')attendancePet.companions=[{...newAttendancePet(clock-10800000),lastCheckinAt:clock,weightGrams:900,feedingXp:2}];
+  docs.set(`users/${uid}`,{uid,attendancePet});
+ }
+ const {match:created}=await request('a','create',{stakeGrams:200});
+ const {id}=created;
+ assert.deepEqual(Array.from(created.slots),['a',null,null,null]);
+ assert.ok(created.previews.a.power>0);
+ assert.deepEqual(Object.keys(created.previews.a).sort(),['appearance','petId','petName','power']);
+ const doAction=(uid,action,data={})=>request(uid,action,{id,...data});
+ await assert.rejects(doAction('absent','join'),/Không tìm thấy/);
+ for(const uid of ['absent','d','c','b'])await doAction('a','invite',{member:uid});
+ for(const uid of users.slice(1))await doAction(uid,'join');
+ assert.deepEqual(Object.keys(docs.get(`petBattles/${id}`).previews).sort(),users);
+ const guestId=attendancePetRecords(docs.get('users/a').attendancePet,clock)[1].id;
+ const changed=await doAction('a','preview',{petId:guestId});
+ assert.equal(changed.match.previews.a.petId,guestId);
+ await assert.rejects(doAction('b','stake',{stakeGrams:300}),/không hợp lệ/);
+ await assert.rejects(doAction('absent','join'),/đủ bốn người/);
+ assert.deepEqual(Array.from(docs.get(`petBattles/${id}`).slots),users);
+ await doAction('a','captain',{member:'a'});
+ await doAction('c','captain',{member:'c'});
+ const stats={attack:25,magic:12,defense:12,magicReduction:11,physicalReduction:10,dodge:10,luck:10,health:10};
+ for(const uid of users){
+  const petId=attendancePetRecords(docs.get(`users/${uid}`).attendancePet,clock)[0].id;
+  if(uid==='a')await assert.rejects(doAction(uid,'ready',{petId,element:'water',stakeGrams:200,stats:{...stats,attack:100}}),/chỉ số/);
+  await doAction(uid,'ready',{petId,element:'water',stakeGrams:200,...(uid==='a'?{stats}:{})});
+ }
+ for(const uid of users){
+  assert.equal(docs.get(`users/${uid}`).attendancePet.weightGrams,1000);
+  await doAction(uid,'fund');
+  assert.equal(docs.get(`users/${uid}`).attendancePet.weightGrams,800);
+ }
+ for(const [uid,choice] of [['a','paper'],['c','rock']])
+  await doAction(uid,'commit',{round:0,hash:await petBattleCommitment(id,uid,0,choice,'private-'+uid)});
+ for(const [uid,choice] of [['a','paper'],['c','rock']])
+  await doAction(uid,'reveal',{round:0,choice,nonce:'private-'+uid});
+ await doAction('a','target',{member:'d'});
+ clock=docs.get(`petBattles/${id}`).phaseDeadline;
+ const {match:fight}=await doAction('a','advance');
+ assert.deepEqual(fight.players[0].stats,stats);
+ assert.equal(fight.turns[0].defender,'d');
+ clock+=2000+fight.turns.length*1800;
+ await doAction('a','advance');
+ for(const [index,uid] of users.entries()){
+  await doAction(uid,'advance');
+  await doAction(uid,'advance');
+  const profile=docs.get(`users/${uid}`);
+  const expected=fight.winnerTeam===null?1000:fight.winnerTeam===Math.floor(index/2)?1200:800;
+  assert.equal(profile.attendancePet.weightGrams,expected);
+  assert.equal(Object.keys(profile.petBattleLocks).length,0);
+  assert.equal(profile.attendancePet.battleHistory.length,1);
+ }
+});
+
 test('cloud pets migrate once and the server settles both profiles once without connected players', async () => {
  const source=fs.readFileSync('pet-cloud.mjs','utf8');
  const documents=new Map(),removed=Symbol('delete'),commits=[];
@@ -1635,9 +1741,11 @@ test('cloud pets migrate once and the server settles both profiles once without 
     get:async target=>{assert.equal(pending.length,0,'Firestore transactions read before writing');return target.path?snapshot(target):target.get();},
     create:(target,patch)=>pending.push({target,patch,create:true}),
     update:(target,patch)=>pending.push({target,patch,update:true}),
-    set:(target,patch)=>pending.push({target,patch})
+    set:(target,patch)=>pending.push({target,patch}),
+    delete:target=>pending.push({target,remove:true})
    });
-   for(const {target,patch,create,update} of pending){
+   for(const {target,patch,create,update,remove} of pending){
+    if(remove){documents.delete(target.path);continue;}
     if(create)assert.equal(documents.has(target.path),false);
     if(update)assert.equal(documents.has(target.path),true);
     const next=update?{...documents.get(target.path)}:{};
@@ -1652,14 +1760,17 @@ test('cloud pets migrate once and the server settles both profiles once without 
  }};
  const context={db,profiles:collection('petProfiles'),battles:collection('petCloudBattles'),legacy:collection('users'),
   Date:Clock,HttpsError,FieldValue:{delete:()=>removed},randomUUID:()=>String(commits.length),randomInt:()=>0,
+  firebaseAuth:{getUser:async uid=>({displayName:uid.toUpperCase()})},petBattleRps,
+  PET_TEAM_ASSIST:new Function(helperSource+'\nreturn PET_TEAM_ASSIST;')(),
+  ...new Function(helperSource+'\nreturn {petTeamOpenSlots,petTeamJoin,petTeamPreview};')(),
   ATTENDANCE_PET_BRANCHES,attendancePetActivityTime,attendancePetRecords,attendancePetView,buildPetComparison,petBattleBudget,petBattlePower,
   transitionPetHousehold,petBattleFighter,petBattleChangeWeight,petBattleSimulation,petBattleSettleXp,
   petBattleCompletePet,petBattleHistoryFighters,petBattleRecordResult,makePetBattleBot,petBattleTime:value=>Number(value)||0,PET_BATTLE_STEP_MS:1800,
   week:7*86400000,pageSize:20,petBotBattleUsage,petBotSpendTurn,rankingCache:undefined};
  vm.createContext(context);
  vm.runInContext(source.slice(source.indexOf('function requireId'),source.indexOf('export const workpicPets'))+
-  '\nglobalThis.cloud={openProfile,care,battle,settle,deadline,ranking,botBattle};',context);
- const {openProfile,battle,settle,deadline,ranking,botBattle}=context.cloud;
+  '\nglobalThis.cloud={openProfile,care,battle,settle,deadline,ranking,botBattle,teamBattle};',context);
+ const {openProfile,battle,settle,deadline,ranking,botBattle,teamBattle}=context.cloud;
  for(const uid of ['a','b'])documents.set('users/legacy-'+uid,{uid,displayName:uid.toUpperCase(),avatar:'keep',attendancePet:{
   ...newAttendancePet(clock-7200000),lastCheckinAt:clock,weightGrams:1000,feedingXp:uid==='b'?1:0}});
  const [a,b]=await Promise.all([openProfile('a'),openProfile('b')]);
@@ -1700,6 +1811,53 @@ test('cloud pets migrate once and the server settles both profiles once without 
  assert.equal(loser.attendancePet.battleHistory[0].weightDelta,-200);
  assert.deepEqual(winner.petBattleLocks,{});
  assert.deepEqual(loser.petBattleLocks,{});
+ const teammates=['e','f','g','h'];
+ for(const uid of teammates){
+  const pet={...newAttendancePet(clock-7200000),lastCheckinAt:clock,weightGrams:1000,feedingXp:2};
+  const strong=['e','f'].includes(uid);
+  documents.set('users/team-'+uid,{uid,attendancePet:pet,petBattleStatsByPet:{
+   [attendancePetRecords(pet,clock)[0].id]:strong?{attack:80,defense:10,health:10}:{attack:5,defense:5,health:90}
+  }});
+ }
+ const teamCreated=await teamBattle('e',{action:'create',guests:teammates.slice(1),stakeGrams:200});
+ const teamId=teamCreated.match.id;
+ const teamAction=(uid,action,data={})=>teamBattle(uid,{id:teamId,action,...data});
+ await Promise.all(teammates.slice(1).map(uid=>teamAction(uid,'join')));
+ await teamAction('f','swap',{member:'g'});
+ const swapped=await teamAction('g','swap',{member:'f'});
+ assert.equal(swapped.match.slots.join(','),'e,g,f,h');
+ await teamAction('g','swap',{member:'f'});
+ await teamAction('f','swap',{member:'g'});
+ await teamAction('e','captain',{member:'e'});
+ await teamAction('g','captain',{member:'g'});
+ const readyTeam=(uid,element='water')=>teamAction(uid,'ready',{profileId:'team-'+uid,stakeGrams:200,element,
+  petId:attendancePetRecords(documents.get('users/team-'+uid).attendancePet,clock)[0].id});
+ await assert.rejects(readyTeam('e','invalid'),/hợp lệ/);
+ await Promise.all(teammates.map(uid=>readyTeam(uid,uid==='f'?'griffin':'water')));
+ const teamRoomPath='petCloudBattles/'+teamId;
+ assert.equal(documents.get(teamRoomPath).status,'team-rps');
+ assert.equal(documents.get('users/team-e').attendancePet.weightGrams,800);
+ await teamAction('e','rps',{round:0,choice:'rock'});
+ assert.equal(documents.get(teamRoomPath).rpsResult,undefined);
+ const targeting=await teamAction('g','rps',{round:0,choice:'scissors'});
+ assert.equal(targeting.match.phaseDeadline,clock+8000);
+ await teamAction('e','target',{member:'h'});
+ clock=targeting.match.phaseDeadline;
+ const teamFight=await settle(teamId,clock);
+ assert.equal(teamFight.turns[0].defender,'h');
+ assert.equal(teamFight.turns[1].defender,'e');
+ assert.ok(teamFight.turns.every((turn,index)=>!index||
+  (['e','f'].includes(turn.attacker)!==['e','f'].includes(teamFight.turns[index-1].attacker))));
+ assert.equal(teamFight.winnerTeam,0);
+ assert.ok(teamFight.turns.every(turn=>turn.hp.length===4));
+ clock=deadline(teamFight);
+ await Promise.all([settle(teamId,clock),settle(teamId,clock)]);
+ for(const [index,uid] of teammates.entries()){
+  const profile=documents.get('users/team-'+uid);
+  assert.equal(profile.attendancePet.weightGrams,index<2?1200:800);
+  assert.equal(profile.attendancePet.battleHistory[0].xpDelta,index<2?1:-1);
+  assert.equal(Object.keys(profile.petBattleLocks).length,0);
+ }
  const page=await ranking({});
  assert.equal(page.rows[0].uid,'a');
  assert.ok(!Object.hasOwn(page.rows[0],'battleHistory'));

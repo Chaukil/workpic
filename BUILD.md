@@ -319,10 +319,13 @@ time; timers merely render it and never extend it or write to Firestore.
 
 ### Full Rules for direct Firestore mode
 
-Paste the complete block into Firestore Database > Rules. This mode stores pet
-data in users and uses petBattles. Players can settle their results on returning
-to the app. Existing petProfiles documents are owner-readable so the browser can
-detect migrated accounts without creating a replacement pet.
+Publish the updated `petBattles` rules in Firestore Database > Rules for both
+1v1 and 2v2. Keep the other rules already deployed in the project. This mode
+stores pets in `users` and rooms in `petBattles` without calling Firebase
+Functions. Each 2v2 player reserves their own stake after the four players are
+ready. Players can settle their own results or recover expired stakes on
+returning to the app. Existing `petProfiles` documents are owner-readable so the
+browser can detect migrated accounts without creating a replacement pet.
 
 ```firestore
 rules_version = '2';
@@ -505,6 +508,7 @@ service cloud.firestore {
         && request.resource.data.startedAt == null;
 
       allow update: if battleParticipant(resource.data)
+        && resource.data.version == 1
         && request.resource.data.version == resource.data.version
         && request.resource.data.challengerUid == resource.data.challengerUid
         && request.resource.data.opponentUid == resource.data.opponentUid
@@ -517,6 +521,88 @@ service cloud.firestore {
           'invited', 'ready', 'rps', 'fighting',
           'finished', 'rejected', 'cancelled', 'expired'
         ];
+
+      allow create: if battleParticipant(request.resource.data)
+        && request.resource.data.version == 2
+        && request.resource.data.mode == 'teams'
+        && request.resource.data.challengerUid == request.auth.uid
+        && validTeamInvites(request.resource.data.participantUids)
+        && request.resource.data.get('openSeats', false) == true
+        && request.resource.data.slots == [request.auth.uid, null, null, null]
+        && request.resource.data.status == 'lobby'
+        && request.resource.data.createdAt == request.time
+        && validTeamStake(request.resource.data.stakeGrams)
+        && request.resource.data.joined.keys().hasOnly([request.auth.uid])
+        && request.resource.data.joined[request.auth.uid] == true
+        && request.resource.data.ready == {}
+        && request.resource.data.funded == {}
+        && request.resource.data.claims == {}
+        && request.resource.data.commits == {}
+        && request.resource.data.reveals == {}
+        && request.resource.data.players == []
+        && request.resource.data.turns == [];
+
+      function validTeamStake(stake) {
+        return stake is int && stake >= 100 && stake % 100 == 0
+          && stake <= 4503599627370495;
+      }
+
+      function validTeamInvites(members) {
+        return members is list && members.size() >= 1 && members.size() <= 50
+          && members.toSet().size() == members.size();
+      }
+
+      function validTeamSeats(before, after) {
+        let occupied = after.slots.removeAll([null]);
+        return after.slots.size() == 4
+          && (before.status != 'lobby'
+            ? after.slots == before.slots && after.get('openSeats', false) == before.get('openSeats', false)
+            : after.get('openSeats', false) == true
+              && occupied.toSet() == after.joined.keys().toSet()
+              && occupied.size() == after.joined.size()
+              && after.participantUids.hasAll(occupied)
+              && (after.status != 'funding' || occupied.size() == 4));
+      }
+
+      function validTeamTransition(before, after) {
+        return before == after
+          || (before == 'lobby' && after in ['funding', 'expired', 'cancelled'])
+          || (before == 'funding' && after in ['team-rps', 'expired'])
+          || (before == 'team-rps' && after == 'team-target')
+          || (before == 'team-target' && after == 'fighting')
+          || (before == 'fighting' && after == 'finished');
+      }
+
+      function validTeamUpdate(before, after) {
+        return before.version == 2 && after.version == 2
+          && before.mode == 'teams' && after.mode == 'teams'
+          && after.challengerUid == before.challengerUid
+          && validTeamInvites(after.participantUids)
+          && (after.participantUids == before.participantUids
+            || (before.status == 'lobby' && after.status == 'lobby'
+              && request.auth.uid == before.challengerUid
+              && after.participantUids.size() == before.participantUids.size() + 1
+              && after.participantUids.hasAll(before.participantUids)))
+          && validTeamSeats(before, after)
+          && after.createdAt == before.createdAt && after.createdMs == before.createdMs
+          && validTeamStake(after.stakeGrams)
+          && (after.stakeGrams == before.stakeGrams
+            || (before.status == 'lobby' && request.auth.uid == before.challengerUid))
+          && (after.status != 'cancelled' || before.status == 'cancelled'
+            || request.auth.uid == before.challengerUid)
+          && validTeamTransition(before.status, after.status)
+          && after.joined.diff(before.joined).affectedKeys().hasOnly([request.auth.uid])
+          && after.funded.diff(before.funded).affectedKeys().hasOnly([request.auth.uid])
+          && after.claims.diff(before.claims).affectedKeys().hasOnly([request.auth.uid])
+          && after.xpChanges.diff(before.xpChanges).affectedKeys().hasOnly([request.auth.uid])
+          && after.targets.diff(before.targets).affectedKeys().hasOnly([request.auth.uid])
+          && (before.status in ['lobby', 'funding'] || after.players == before.players)
+          && (before.status in ['lobby', 'funding', 'team-rps', 'team-target']
+            || (after.turns == before.turns && after.winnerTeam == before.winnerTeam));
+      }
+
+      allow update: if battleParticipant(resource.data)
+        && validTeamUpdate(resource.data, request.resource.data);
 
       allow delete: if false;
     }

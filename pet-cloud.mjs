@@ -16,13 +16,15 @@ const helpers = await import('data:text/javascript;base64,' + Buffer.from(shared
         attendancePetView, buildPetComparison, transitionPetHousehold, petBattleFighter,
         petBattleChangeWeight, petBattlePower, petBattleBudget, petBattleSimulation, petBattleTime,
         petBattleSettleXp, petBattleCompletePet, petBattleHistoryFighters, makePetBattleBot,
-        petBotBattleUsage, petBotSpendTurn, petBattleRecordResult, PET_BATTLE_STEP_MS };
+        petBotBattleUsage, petBotSpendTurn, petBattleRecordResult, petBattleRps, PET_TEAM_ASSIST,
+        petTeamOpenSlots, petTeamJoin, petTeamPreview, PET_BATTLE_STEP_MS };
 `).toString('base64'));
 const { ATTENDANCE_PET_BRANCHES, attendancePetActivityTime, attendancePetRecords,
     attendancePetView, buildPetComparison, transitionPetHousehold, petBattleFighter,
     petBattleChangeWeight, petBattlePower, petBattleBudget, petBattleSimulation, petBattleTime,
     petBattleSettleXp, petBattleCompletePet, petBattleHistoryFighters, makePetBattleBot,
-    petBotBattleUsage, petBotSpendTurn, petBattleRecordResult, PET_BATTLE_STEP_MS } = helpers;
+    petBotBattleUsage, petBotSpendTurn, petBattleRecordResult, petBattleRps, PET_TEAM_ASSIST,
+    petTeamOpenSlots, petTeamJoin, petTeamPreview, PET_BATTLE_STEP_MS } = helpers;
 
 initializeApp();
 const db = getFirestore();
@@ -118,6 +120,7 @@ async function care(uid, data, admin) {
 }
 
 function deadline(match) {
+    if (match.mode === 'teams' && ['lobby', 'team-rps', 'team-target'].includes(match.status)) return match.phaseDeadline;
     if (match.status === 'invited') return match.expiresAt;
     if (match.status === 'ready') return match.readyDeadline;
     if (match.status === 'fighting') return petBattleTime(match.startedAt) + 2000 + match.turns.length * PET_BATTLE_STEP_MS;
@@ -134,17 +137,19 @@ function reservedProfile(profile, player, match, id) {
 
 function settleProfile(profile, player, match, id, endedAt, now, finished) {
     const lock = reservedProfile(profile, player, match, id);
-    const won = match.winnerUid === player.uid;
-    const amount = finished && match.winnerUid ? (won ? lock.stakeGrams * 2 : 0) : lock.stakeGrams;
+    const teams = match.mode === 'teams';
+    const decided = teams ? match.winnerTeam !== null : !!match.winnerUid;
+    const won = teams ? match.winnerTeam === player.team : match.winnerUid === player.uid;
+    const amount = finished && decided ? (won ? lock.stakeGrams * 2 : 0) : lock.stakeGrams;
     let pet = amount ? petBattleChangeWeight(profile.attendancePet, player.petId, amount, now) : profile.attendancePet;
     let xpChange = 0;
     if (finished) {
-        if (match.winnerUid) {
+        if (decided) {
             const xp = petBattleSettleXp(pet, player.petId, won ? 1 : -1, now);
             pet = xp.pet; xpChange = xp.change;
         }
-        const opponent = match.players.find(other => other.uid !== player.uid);
-        const entry = { id, endedAt, result: match.winnerUid ? (won ? 'win' : 'loss') : 'draw',
+        const opponent = teams ? match.players[(match.players.indexOf(player) + 2) % 4] : match.players.find(other => other.uid !== player.uid);
+        const entry = { id, endedAt, result: decided ? (won ? 'win' : 'loss') : 'draw',
             opponentName: opponent.name, ...petBattleHistoryFighters(player, opponent),
             xpDelta: xpChange, weightDelta: amount - lock.stakeGrams };
         pet = petBattleRecordResult(pet, player.petId, entry, now);
@@ -165,8 +170,17 @@ async function settle(id, expectedAt = null, uid = null) {
             if (expectedAt !== null) throw new Error('Task dispatched before the match deadline.');
             return match;
         }
+        if (match.mode === 'teams' && ['team-rps', 'team-target'].includes(match.status)) {
+            const result = match.status === 'team-rps'
+                ? teamTargetPhase(randomInt(2), now)
+                : startTeamFight(match, id, now);
+            if (match.status === 'team-rps') tx.delete(ref.collection('private').doc('rps'));
+            tx.update(ref, result);
+            return { ...match, ...result };
+        }
         const finished = match.status === 'fighting';
-        const owners = await Promise.all(match.players.map(player => tx.get(profiles.doc(player.uid))));
+        const owners = await Promise.all(match.players.map(player => tx.get(
+            match.mode === 'teams' ? (match.cloudProfiles ? profiles : legacy).doc(player.profileId) : profiles.doc(player.uid))));
         const claims = {}, xpChanges = {};
         for (const [index, player] of match.players.entries()) {
             const owner = owners[index];
@@ -183,6 +197,209 @@ async function settle(id, expectedAt = null, uid = null) {
 
 function validateElement(value) {
     if (!['metal', 'wood', 'water', 'fire', 'earth'].includes(value)) throw new HttpsError('invalid-argument', 'Chọn bổ trợ ngũ hành.');
+}
+
+function teamTargetPhase(firstTeam, now) {
+    return { status: 'team-target', firstTeam, phaseDeadline: now + 8000 };
+}
+
+function startTeamFight(match, id, now) {
+    const firstUid = match.slots[match.firstTeam * 2];
+    return { ...petBattleSimulation(match.players, firstUid, id, match.targets), firstUid, status: 'fighting', startedAt: now };
+}
+
+function teamStake(value) {
+    if (!Number.isSafeInteger(value) || value < 100 || value % 100 || value > Number.MAX_SAFE_INTEGER / 2) {
+        throw new HttpsError('invalid-argument', 'Nhập mức cược từ 0,1 kg theo bước 0,1 kg.');
+    }
+    return value;
+}
+
+async function teamBattle(uid, data) {
+    const { action } = data;
+    if (action === 'list') {
+        const rooms = await battles.where('teamMembers', 'array-contains', uid)
+            .select('mode', 'joined', 'challengerUid', 'names', 'status', 'createdMs', 'phaseDeadline', 'stakeGrams').get();
+        const now = Date.now();
+        return { rooms: rooms.docs.map(doc => ({ id: doc.id, ...doc.data() }))
+            .filter(room => room.mode === 'teams' && (room.status === 'lobby'
+                ? room.phaseDeadline > now && (room.joined[uid] || Object.keys(room.joined).length < 4) : room.joined[uid]))
+            .sort((a, b) => b.createdMs - a.createdMs).slice(0, 15) };
+    }
+    if (action === 'get') {
+        const snapshot = await battles.doc(requireId(data.id)).get(), match = snapshot.data();
+        if (match?.mode !== 'teams' || !match.participantUids.includes(uid)) throw new HttpsError('not-found', 'Không tìm thấy phòng 2v2.');
+        return { match: { id: snapshot.id, ...match }, serverNow: Date.now() };
+    }
+    if (action === 'advance') {
+        const snapshot = await battles.doc(requireId(data.id)).get();
+        if (snapshot.data()?.mode !== 'teams') throw new HttpsError('not-found', 'Không tìm thấy phòng 2v2.');
+        return { match: { id: data.id, ...await settle(data.id, null, uid) } };
+    }
+    const ref = battles.doc(action === 'create' ? `team-${randomUUID()}` : requireId(data.id));
+    return db.runTransaction(async tx => {
+        const now = Date.now(), id = ref.id;
+        if (action === 'create') {
+            const guests = Array.isArray(data.guests) ? data.guests.map(requireId) : [];
+            const participants = [uid, ...guests];
+            if (participants.length > 50 || new Set(participants).size !== participants.length) {
+                throw new HttpsError('invalid-argument', 'Danh sách mời không hợp lệ.');
+            }
+            const names = {};
+            await Promise.all([uid, ...guests].map(async member => {
+                const user = await firebaseAuth.getUser(member);
+                names[member] = user.displayName || user.email?.split('@')[0] || 'Thành viên';
+            }));
+            const match = { mode: 'teams', challengerUid: uid, participantUids: participants, teamMembers: [...participants],
+                slots: [uid, null, null, null], openSeats: true, names,
+                joined: { [uid]: true }, ready: {}, captains: [null, null], swaps: {}, targets: {},
+                stakeGrams: teamStake(data.stakeGrams), stakeXp: 1, cloudProfiles: data.cloudProfiles === true,
+                status: 'lobby', createdMs: now, phaseDeadline: now + 600000, players: [], turns: [], rpsRound: 0 };
+            const preview = await teamLobbyPreview(tx, match, uid, data.profileId, '', now);
+            match.previews = preview ? { [uid]: preview } : {};
+            tx.create(ref, match);
+            return { match: { id, ...match } };
+        }
+        const match = (await tx.get(ref)).data();
+        if (match?.mode !== 'teams' || !match.participantUids.includes(uid)) {
+            throw new HttpsError('not-found', 'Không tìm thấy phòng 2v2.');
+        }
+        const slot = petTeamOpenSlots(match).indexOf(uid), side = Math.floor(slot / 2);
+        if (now >= match.phaseDeadline && match.status !== 'fighting') {
+            throw new HttpsError('failed-precondition', 'Giai đoạn này đã kết thúc.');
+        }
+        if (match.status === 'lobby') {
+            if (action === 'join') {
+                if (match.joined[uid]) return { match: { id, ...match } };
+                petTeamJoin(match, uid);
+                const preview = await teamLobbyPreview(tx, match, uid, data.profileId, '', now);
+                if (preview) match.previews = { ...match.previews, [uid]: preview };
+            }
+            else if (!match.joined[uid]) throw new HttpsError('failed-precondition', 'Hãy mở lời mời vào phòng.');
+            else if (action === 'invite' && uid === match.challengerUid) {
+                const member = requireId(data.member);
+                if (!match.slots.includes(null) || match.participantUids.includes(member) || match.participantUids.length >= 50) {
+                    throw new HttpsError('failed-precondition', 'Không thể gửi lời mời cho người này.');
+                }
+                const user = await firebaseAuth.getUser(member);
+                match.participantUids.push(member);
+                match.teamMembers = [...match.participantUids];
+                match.names[member] = user.displayName || user.email?.split('@')[0] || 'Thành viên';
+            }
+            else if (action === 'cancel' && uid === match.challengerUid) match.status = 'cancelled';
+            else if (action === 'stake' && uid === match.challengerUid) {
+                const stake = teamStake(data.stakeGrams);
+                if (stake !== match.stakeGrams) match.ready = {};
+                match.stakeGrams = stake;
+            } else if (action === 'captain' && match.slots.slice(side * 2, side * 2 + 2).includes(data.member) && match.joined[data.member]) {
+                match.captains[side] = data.member;
+            } else if (action === 'swap') {
+                const other = data.member;
+                if (other === uid || !match.slots.includes(other) || !match.joined[other]) {
+                    throw new HttpsError('invalid-argument', 'Chọn người đã vào phòng để đổi chỗ.');
+                }
+                if (match.swaps[other] === uid) {
+                    const otherSlot = match.slots.indexOf(other);
+                    [match.slots[slot], match.slots[otherSlot]] = [other, uid];
+                    delete match.ready[uid];
+                    delete match.ready[other];
+                    if (side !== Math.floor(otherSlot / 2)) match.captains = [null, null];
+                    match.swaps = {};
+                } else match.swaps[uid] = other;
+            } else if (action === 'unready') delete match.ready[uid];
+            else if (action === 'preview' && !match.ready[uid]) {
+                const preview = await teamLobbyPreview(tx, match, uid, data.profileId, requireId(data.petId), now);
+                if (!preview) throw new HttpsError('failed-precondition', 'Thú cưng chưa sẵn sàng.');
+                match.previews = { ...match.previews, [uid]: preview };
+            }
+            else if (action === 'ready') {
+                if (data.stakeGrams !== match.stakeGrams) throw new HttpsError('failed-precondition', 'Mức cược đã thay đổi.');
+                if (typeof data.element !== 'string' || !Object.hasOwn(PET_TEAM_ASSIST, data.element)) {
+                    throw new HttpsError('invalid-argument', 'Chọn thần thú hộ mệnh hợp lệ.');
+                }
+                const profileId = match.cloudProfiles ? uid : requireId(data.profileId);
+                const profileRef = (match.cloudProfiles ? profiles : legacy).doc(profileId);
+                const owner = (await tx.get(profileRef)).data();
+                const { player } = teamFighter(owner, uid, profileId, requireId(data.petId), data.element, match.stakeGrams, now, data.stats);
+                match.ready[uid] = { profileId, petId: data.petId, element: data.element, stats: player.stats };
+                match.previews = { ...match.previews, [uid]: petTeamPreview(owner, data.petId, now, player.stats) };
+            } else throw new HttpsError('invalid-argument', 'Thao tác phòng chờ không hợp lệ.');
+
+            if (match.status === 'lobby' && match.slots.every(member => member && match.ready[member]) && match.captains.every(Boolean)) {
+                const snapshots = await Promise.all(match.slots.map(member =>
+                    tx.get((match.cloudProfiles ? profiles : legacy).doc(match.ready[member].profileId))));
+                const invalid = [];
+                const fighters = snapshots.map((snapshot, index) => {
+                    const member = match.slots[index], { petId, element, stats } = match.ready[member];
+                    try {
+                        return teamFighter(snapshot.data(), member, snapshot.id, petId, element, match.stakeGrams, now, stats);
+                    } catch {
+                        invalid.push(member);
+                        return null;
+                    }
+                });
+                if (invalid.length) {
+                    invalid.forEach(member => delete match.ready[member]);
+                    match.notice = 'Một số thú cưng đã thay đổi trạng thái hoặc không đủ cân nặng. Hãy chọn lại và bấm Sẵn sàng.';
+                } else {
+                    match.notice = '';
+                    match.players = fighters.map(({ player }, index) => ({ ...player, team: Math.floor(index / 2) }));
+                    fighters.forEach(({ player, pet }, index) => {
+                        const snapshot = snapshots[index];
+                        tx.update(snapshot.ref, { ...activityPatch(pet, now), petBattleLocks: {
+                            ...snapshot.data().petBattleLocks, [id]: { petId: player.petId, stakeGrams: match.stakeGrams }
+                        } });
+                    });
+                    Object.assign(match, { status: 'team-rps', phaseDeadline: now + 30000, rpsSubmitted: {} });
+                }
+            }
+        } else if (match.status === 'team-rps' && action === 'rps' && match.captains[side] === uid) {
+            if (data.round !== match.rpsRound) throw new HttpsError('failed-precondition', 'Lượt oẳn tù tì đã đổi.');
+            petBattleRps(data.choice, data.choice);
+            const privateRef = ref.collection('private').doc('rps');
+            const choices = (await tx.get(privateRef)).data()?.choices || {};
+            if (!choices[side]) {
+                choices[side] = data.choice;
+                match.rpsSubmitted[uid] = true;
+                if (choices[0] && choices[1]) {
+                    const winner = petBattleRps(choices[0], choices[1]);
+                    match.rpsResult = [choices[0], choices[1]];
+                    tx.delete(privateRef);
+                    if (winner === null && match.rpsRound === 0) {
+                        Object.assign(match, { rpsRound: 1, rpsSubmitted: {}, phaseDeadline: now + 30000 });
+                    } else Object.assign(match, teamTargetPhase(winner ?? randomInt(2), now));
+                } else tx.set(privateRef, { choices });
+            }
+        } else if (match.status === 'team-target' && action === 'target') {
+            const target = match.slots.indexOf(data.member);
+            if (target < 0 || Math.floor(target / 2) === side) throw new HttpsError('invalid-argument', 'Chọn thú của đội đối phương.');
+            match.targets[uid] = data.member;
+        } else throw new HttpsError('failed-precondition', 'Thao tác không phù hợp với giai đoạn hiện tại.');
+        tx.update(ref, match);
+        return { match: { id, ...match } };
+    }, { maxAttempts: 3 });
+}
+
+async function teamLobbyPreview(tx, match, uid, suppliedProfileId, petId, now) {
+    const profileId = match.cloudProfiles ? uid : suppliedProfileId;
+    if (!profileId) return null;
+    const owner = (await tx.get((match.cloudProfiles ? profiles : legacy).doc(requireId(profileId)))).data();
+    if (owner?.uid !== uid || (petId && Object.values(owner.petBattleLocks || {}).some(lock => lock.petId === petId))) return null;
+    return petTeamPreview(owner, petId, now);
+}
+
+function teamFighter(owner, uid, profileId, petId, element, stake, now, preparedStats) {
+    if (owner?.uid !== uid || Object.keys(owner.petBattleLocks || {}).length >= 6) {
+        throw new HttpsError('failed-precondition', 'Hồ sơ thú cưng chưa sẵn sàng.');
+    }
+    const record = attendancePetRecords(owner.attendancePet, now).find(pet => pet.id === petId);
+    if (!record) throw new HttpsError('failed-precondition', 'Không tìm thấy thú cưng.');
+    const budget = petBattleBudget(attendancePetView(record, now).level);
+    const keys = ['attack', 'magic', 'defense', 'magicReduction', 'physicalReduction', 'dodge', 'luck', 'health'];
+    const stats = preparedStats ?? owner.petBattleStatsByPet?.[petId] ?? Object.fromEntries(keys.map((key, index) =>
+        [key, Math.floor(budget / keys.length) + Number(index < budget % keys.length)]));
+    const player = petBattleFighter({ ...owner, displayName: owner.displayName || owner.name }, profileId, petId, stats, now, element);
+    return { player, pet: petBattleChangeWeight(owner.attendancePet, petId, -stake, now) };
 }
 
 async function battle(uid, data) {
@@ -359,6 +576,7 @@ export const workpicPets = onCall({ region, maxInstances: 3 }, async request => 
         }
         if (data.kind === 'bot') return await botBattle(uid, data);
         if (data.kind === 'battle') return await battle(uid, data);
+        if (data.kind === 'teams') return await teamBattle(uid, data);
         if (data.kind === 'care') return await care(uid, data, false);
         if (data.kind === 'admin-open' || data.kind === 'admin-care') {
             if (uid !== adminUid.value()) throw new HttpsError('permission-denied', 'Chỉ quản trị viên thú cưng có quyền thao tác.');
