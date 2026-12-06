@@ -17,14 +17,16 @@ const helpers = await import('data:text/javascript;base64,' + Buffer.from(shared
         petBattleChangeWeight, petBattlePower, petBattleBudget, petBattleSimulation, petBattleTime,
         petBattleSettleXp, petBattleCompletePet, petBattleHistoryFighters, makePetBattleBot,
         petBotBattleUsage, petBotSpendTurn, petBattleRecordResult, petBattleRps, PET_TEAM_ASSIST,
-        petTeamOpenSlots, petTeamJoin, petTeamPreview, petTeamPendingInvite, PET_BATTLE_STEP_MS };
+        petTeamOpenSlots, petTeamJoin, petTeamPreview, petTeamPendingInvite,
+        petTeamToggleBot, petTeamCaptains, petTeamBotFighter, PET_BATTLE_STEP_MS };
 `).toString('base64'));
 const { ATTENDANCE_PET_BRANCHES, attendancePetActivityTime, attendancePetRecords,
     attendancePetView, buildPetComparison, transitionPetHousehold, petBattleFighter,
     petBattleChangeWeight, petBattlePower, petBattleBudget, petBattleSimulation, petBattleTime,
     petBattleSettleXp, petBattleCompletePet, petBattleHistoryFighters, makePetBattleBot,
     petBotBattleUsage, petBotSpendTurn, petBattleRecordResult, petBattleRps, PET_TEAM_ASSIST,
-    petTeamOpenSlots, petTeamJoin, petTeamPreview, petTeamPendingInvite, PET_BATTLE_STEP_MS } = helpers;
+    petTeamOpenSlots, petTeamJoin, petTeamPreview, petTeamPendingInvite,
+    petTeamToggleBot, petTeamCaptains, petTeamBotFighter, PET_BATTLE_STEP_MS } = helpers;
 
 initializeApp();
 const db = getFirestore();
@@ -179,10 +181,11 @@ async function settle(id, expectedAt = null, uid = null) {
             return { ...match, ...result };
         }
         const finished = match.status === 'fighting';
-        const owners = await Promise.all(match.players.map(player => tx.get(
+        const people = match.players.filter(player => !player.bot);
+        const owners = await Promise.all(people.map(player => tx.get(
             match.mode === 'teams' ? (match.cloudProfiles ? profiles : legacy).doc(player.profileId) : profiles.doc(player.uid))));
         const claims = {}, xpChanges = {};
-        for (const [index, player] of match.players.entries()) {
+        for (const [index, player] of people.entries()) {
             const owner = owners[index];
             const result = settleProfile(owner.data(), player, match, id, at, now, finished);
             tx.update(owner.ref, result.patch);
@@ -220,7 +223,7 @@ async function teamBattle(uid, data) {
     if (action === 'list') {
         const rooms = await battles.where('teamMembers', 'array-contains', uid)
             .select('mode', 'joined', 'challengerUid', 'names', 'status', 'createdMs', 'phaseDeadline', 'stakeGrams',
-                'participantUids', 'inviteExpires').get();
+                'participantUids', 'inviteExpires', 'bots').get();
         const now = Date.now();
         return { rooms: rooms.docs.map(doc => ({ id: doc.id, ...doc.data() }))
             .filter(room => room.mode === 'teams' && (room.status === 'lobby'
@@ -281,6 +284,7 @@ async function teamBattle(uid, data) {
                 match.inviteExpires = { ...match.inviteExpires, [uid]: 0 };
             }
             else if (!match.joined[uid]) throw new HttpsError('failed-precondition', 'Hãy mở lời mời vào phòng.');
+            else if (action === 'bot-slot' && uid === match.challengerUid) petTeamToggleBot(match, data.index);
             else if (action === 'invite' && uid === match.challengerUid) {
                 const member = requireId(data.member);
                 const listed = match.participantUids.includes(member);
@@ -333,11 +337,13 @@ async function teamBattle(uid, data) {
                 match.previews = { ...match.previews, [uid]: petTeamPreview(owner, data.petId, now, player.stats) };
             } else throw new HttpsError('invalid-argument', 'Thao tác phòng chờ không hợp lệ.');
 
-            if (match.status === 'lobby' && match.slots.every(member => member && match.ready[member]) && match.captains.every(Boolean)) {
-                const snapshots = await Promise.all(match.slots.map(member =>
+            match.captains = petTeamCaptains(match);
+            if (match.status === 'lobby' && match.slots.every(member => member && (match.ready[member] || match.bots?.[member])) && match.captains.every(Boolean)) {
+                const snapshots = await Promise.all(match.slots.map(member => match.bots?.[member] ? null :
                     tx.get((match.cloudProfiles ? profiles : legacy).doc(match.ready[member].profileId))));
                 const invalid = [];
                 const fighters = snapshots.map((snapshot, index) => {
+                    if (!snapshot) return null;
                     const member = match.slots[index], { petId, element, stats } = match.ready[member];
                     try {
                         return teamFighter(snapshot.data(), member, snapshot.id, petId, element, match.stakeGrams, now, stats);
@@ -351,8 +357,11 @@ async function teamBattle(uid, data) {
                     match.notice = 'Một số thú cưng đã thay đổi trạng thái hoặc không đủ cân nặng. Hãy chọn lại và bấm Sẵn sàng.';
                 } else {
                     match.notice = '';
-                    match.players = fighters.map(({ player }, index) => ({ ...player, team: Math.floor(index / 2) }));
-                    fighters.forEach(({ player, pet }, index) => {
+                    const people = fighters.map((fighter, index) => fighter ? { ...fighter.player, team: Math.floor(index / 2) } : null);
+                    match.players = people.map((player, index) => player || petTeamBotFighter(match, index, people));
+                    fighters.forEach((fighter, index) => {
+                        if (!fighter) return;
+                        const { player, pet } = fighter;
                         const snapshot = snapshots[index];
                         tx.update(snapshot.ref, { ...activityPatch(pet, now), petBattleLocks: {
                             ...snapshot.data().petBattleLocks, [id]: { petId: player.petId, stakeGrams: match.stakeGrams }
@@ -368,6 +377,7 @@ async function teamBattle(uid, data) {
             const choices = (await tx.get(privateRef)).data()?.choices || {};
             if (!choices[side]) {
                 choices[side] = data.choice;
+                if (match.bots?.[match.captains[1-side]]) choices[1-side] = ['rock', 'paper', 'scissors'][randomInt(3)];
                 match.rpsSubmitted[uid] = true;
                 if (choices[0] && choices[1]) {
                     const winner = petBattleRps(choices[0], choices[1]);

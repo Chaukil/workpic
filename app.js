@@ -831,10 +831,44 @@ function petTeamPreview(profile,petId,now,stats){
 }
 function petTeamOpenSlots(room){
     if(room.status==='lobby'&&!room.openSeats){
-        room.slots=room.slots.map(member=>room.joined[member]?member:null);
+        room.slots=room.slots.map(member=>room.joined[member]||room.bots?.[member]?member:null);
         room.openSeats=true;
     }
     return room.slots;
+}
+function petTeamToggleBot(room,index){
+    if(!Number.isInteger(index)||index<0||index>=room.slots.length)throw new Error('Chọn ô để thêm Bot.');
+    const member=room.slots[index], bots=room.bots??={};
+    if(bots[member]){
+        delete bots[member];
+        room.slots[index]=null;
+    }else if(member===null){
+        if(Object.keys(bots).length>=3)throw new Error('Phòng 2v2 chỉ có thể thêm tối đa ba Bot.');
+        const id=`team-bot-${index}`;
+        bots[id]=true;
+        room.slots[index]=id;
+    }else throw new Error('Ô này đã có người chơi.');
+}
+function petTeamCaptains(room){
+    return room.captains.map((captain,side)=>{
+        const team=room.slots.slice(side*2,side*2+2), humans=team.filter(member=>room.joined[member]);
+        if(!humans.length)return team.every(member=>room.bots?.[member])?team[0]:null;
+        return humans.includes(captain)?captain:humans.length===1?humans[0]:null;
+    });
+}
+function petTeamBotFighter(room,index,players){
+    const side=Math.floor(index/2), teammate=players[index^1];
+    const rivals=players.slice((1-side)*2,(1-side)*2+2);
+    const level=teammate?.appearance.level||Math.max(1,...rivals.map(rival=>rival?.appearance.level||0));
+    const branches=selectablePetBranches.map(([key])=>key);
+    const branch=level>9?branches[(level+index)%branches.length]:null;
+    const form=attendancePetCatalog(branch)[Math.min(ATTENDANCE_PET_MAX_LEVEL,level)-1];
+    return {uid:room.slots[index],petId:room.slots[index],name:'Bot',petName:form.name,team:side,bot:true,
+        budgetVersion:2,stats:petTeamBalancedStats(level),element:[...PET_BATTLE_ELEMENTS.keys()][(level+index)%PET_BATTLE_ELEMENTS.size],
+        appearance:{form,level,branch,dead:false,egg:false}};
+}
+function petTeamRpsChoices(room,humanChoice,botChoice){
+    return room.captains.map(member=>room.bots?.[member]?botChoice:humanChoice?.[member]);
 }
 function petTeamJoin(room,uid){
     if(room.joined[uid])return;
@@ -848,7 +882,7 @@ function petTeamInviteDeadline(room,uid){
 }
 function petTeamPendingInvite(room,uid,now=Date.now()){
     return room.status==='lobby'&&!room.joined[uid]&&room.participantUids.includes(uid)&&
-        Object.keys(room.joined).length<4&&now<room.phaseDeadline&&now<petTeamInviteDeadline(room,uid);
+        Object.keys(room.joined).length+Object.keys(room.bots||{}).length<4&&now<room.phaseDeadline&&now<petTeamInviteDeadline(room,uid);
 }
 function petTeamGuardianAssist(element,ally,hp,maxHp,index){
     if(element==='wood'){
@@ -13251,7 +13285,8 @@ const PetBattleGame=(()=>{
             return;
         }
         const side=Math.floor(room.slots.indexOf(uid)/2), lobby=room.status==='lobby';
-        const slotsInRoom=lobby?room.slots.map(member=>room.joined[member]?member:null):room.slots;
+        const slotsInRoom=lobby?room.slots.map(member=>room.joined[member]||room.bots?.[member]?member:null):room.slots;
+        const host=lobby&&uid===room.challengerUid;
         const canInvite=lobby&&uid===room.challengerUid&&slotsInRoom.includes(null);
         const invitees=canInvite&&teamRoom.invitePicker?[...new Map(profileRows().filter(profile=>profile.uid&&profile.uid!==uid).map(profile=>
             [profile.uid,profile.displayName||profile.email?.split('@')[0]||'Thành viên']))].sort((a,b)=>a[1].localeCompare(b[1],'vi')):[];
@@ -13270,12 +13305,14 @@ const PetBattleGame=(()=>{
                 if(!member)return `<div class="pet-team-slot pet-battle-side" data-team-side="${slotSide}">
                     <small>${teamLabel(slotSide)} · ${slotSide===0?'A':'B'}${index%2+1}</small>
                     ${pendingBySlot.get(index)?`<strong>${escapeHtml(name(pendingBySlot.get(index)))}</strong><small>Đang chờ trả lời</small>`:''}
-                    ${pendingBySlot.get(index)?'':canInvite?'<button type="button" class="pet-battle-add-opponent" data-team-action="invite-picker"><span class="pet-invite-plus" aria-hidden="true">+</span> Mời người chơi</button>':'<strong>Ô trống</strong>'}</div>`;
+                    ${pendingBySlot.get(index)?'':canInvite?'<button type="button" class="pet-battle-add-opponent" data-team-action="invite-picker"><span class="pet-invite-plus" aria-hidden="true">+</span> Mời người chơi</button>':'<strong>Ô trống</strong>'}
+                    ${host&&Object.keys(room.bots||{}).length<3?teamButton('bot-slot','Thêm Bot',String(index)):''}</div>`;
                 const pending=room.swaps[member]===uid;
                 const prepared=room.ready[member];
-                const info=prepared?'Đã sẵn sàng':'Đang chuẩn bị';
+                const bot=!!room.bots?.[member];
+                const info=prepared||bot?'Đã sẵn sàng':'Đang chuẩn bị';
                 const captain=room.captains[slotSide]===member;
-                const actions=lobby&&room.joined[member]?
+                const actions=lobby&&bot?(host?teamButton('bot-slot','Bỏ Bot',String(index)):''):lobby&&room.joined[member]?
                     (slotSide===side&&!captain?teamButton('captain','Cử đại diện',member):'')+
                     (member!==uid?teamButton('swap',pending?'Đồng ý đổi chỗ':room.swaps[uid]===member?'Đã đề nghị đổi chỗ':'Đề nghị đổi chỗ',member):''):
                     room.status==='team-target'&&slotSide!==side?teamButton('target',room.targets[uid]===member?'Đã chọn':'Chọn mục tiêu',member):'';
@@ -13284,11 +13321,11 @@ const PetBattleGame=(()=>{
                 const cycle=lobby&&member===uid&&!prepared&&pets.length>1?
                     '<button type="button" class="pet-battle-cycle" data-team-action="cycle" aria-label="Đổi thú cưng ra trận" title="Đổi thú cưng ra trận"><i class="bi bi-arrow-repeat" aria-hidden="true"></i></button>':'';
                 return `<div class="pet-team-slot pet-battle-side" data-team-side="${slotSide}"><small>${teamLabel(slotSide)} · ${slotSide===0?'A':'B'}${index%2+1}${member===uid?' · Bạn':''}</small>
-                    ${cycle}<strong>${escapeHtml(name(member))}</strong>
+                    ${cycle}<strong>${bot?'Bot':escapeHtml(name(member))}</strong>
                     <span id="petTeamPetName${index}" class="pet-team-pet-name"></span>
                     <div id="petTeamModel${index}" class="pet-battle-model pet-battle-draft-model pet-team-model" aria-hidden="true" hidden><span id="petTeamArt${index}"></span></div>
                     <span id="petTeamPower${index}" class="pet-power-badge" hidden></span>
-                    <span class="pet-battle-ready-tag${prepared?' is-ready':''}" ${lobby?'':'hidden'}>${info}${captain?' · Đại diện':''}</span>
+                    <span class="pet-battle-ready-tag${prepared||bot?' is-ready':''}" ${lobby?'':'hidden'}>${info}${captain?' · Đại diện':''}</span>
                     ${health}<div class="pet-battle-actions">${actions}</div></div>`;
             }).join('');
             const ready=room.ready[uid], canReady=lobby&&room.joined[uid];
@@ -13296,7 +13333,6 @@ const PetBattleGame=(()=>{
             const inviteMore=canInvite&&pendingInvites.length?`<div class="pet-battle-actions">${teamButton('invite-picker','Mời thêm người')}</div>`:'';
             const rps=room.status==='team-rps'&&room.captains[side]===uid&&!room.rpsSubmitted?.[uid]&&!room.commits?.[uid]?
                 Object.entries(teamRpsLabels).map(([key,label])=>teamButton('rps',label,key)).join(''):'';
-            const host=lobby&&uid===room.challengerUid;
             const stake=`<div class="pet-battle-room-head pet-room-stake"><div><small>Mức cược mỗi thú</small>
                 <strong>${petWeightLabel(room.stakeGrams)}</strong></div><span>Thắng +1 EXP · Thua −1 EXP</span>
                 ${host?(teamRoom.stakeEditor?`<div class="pet-room-stake-edit"><input id="petTeamStake" aria-label="Mức cược mới theo kg" type="number" min="0.1" step="0.1" value="${room.stakeGrams/1000}">
@@ -13401,10 +13437,11 @@ const PetBattleGame=(()=>{
     function renderTeamPets(){
         const room=teamRoom.match;
         const profiles=new Map(profileRows().map(profile=>[profile.uid,profile]));
+        const current=room.slots.map(member=>room.previews?.[member]);
         room.slots.forEach((member,index)=>{
             const host=el(`petTeamModel${index}`);
             if(!host)return;
-            const player=room.players[index], draft=teamRoom.draft;
+            const player=room.players[index]||(room.bots?.[member]?petTeamBotFighter(room,index,current):null), draft=teamRoom.draft;
             let preview=player?{petId:player.petId,petName:player.petName,appearance:player.appearance,power:petBattlePower(player.stats,player.appearance)}:room.previews?.[member];
             const profile=profiles.get(member);
             if(!preview&&profile?.attendancePet)preview=petTeamPreview(profile,room.ready[member]?.petId,Date.now(),room.ready[member]?.stats);
@@ -13540,7 +13577,8 @@ const PetBattleGame=(()=>{
             if(action==='advance'||action==='fund'){
                 if(['lobby','funding'].includes(room.status)&&stamp>=room.phaseDeadline)room.status='expired';
                 else if(room.status==='team-rps'&&stamp>=room.phaseDeadline){
-                    const [a,b]=room.captains.map(member=>room.reveals[member]?.choice);
+                    const [a,b]=petTeamRpsChoices(room,Object.fromEntries(Object.entries(room.reveals).map(([member,reveal])=>[member,reveal.choice])),
+                        ['rock','paper','scissors'][Math.floor(Math.random()*3)]);
                     const first=a&&b?petBattleRps(a,b):a?0:b?1:null;
                     Object.assign(room,{status:'team-target',firstTeam:first??(room.createdMs%2),phaseDeadline:stamp+8000});
                 }else if(room.status==='team-target'&&stamp>=room.phaseDeadline){
@@ -13548,7 +13586,7 @@ const PetBattleGame=(()=>{
                     Object.assign(room,petBattleSimulation(room.players,firstUid,id,room.targets),
                         {firstUid,status:'fighting',startedAt:stamp});
                 }else if(room.status==='fighting'&&petBattlePlayback(room,stamp).finished)room.status='finished';
-                else if(room.status==='funding'&&!room.funded[uid]){
+                else if(room.status==='funding'&&room.ready[uid]&&!room.funded[uid]){
                     const owner=await ownProfile();
                     const {petId,element,stats:preparedStats}=room.ready[uid];
                     const locks={...owner.petBattleLocks};
@@ -13563,8 +13601,9 @@ const PetBattleGame=(()=>{
                     patch.attendancePet=petBattleChangeWeight(owner.attendancePet,petId,-room.stakeGrams,stamp);
                     patch.petBattleLocks={...locks,[id]:{petId,stakeGrams:room.stakeGrams}};
                     room.funded[uid]={...fighter,team:side};
-                    if(room.slots.every(member=>room.funded[member])){
+                    if(room.slots.every(member=>room.funded[member]||room.bots?.[member])){
                         room.players=room.slots.map(member=>room.funded[member]);
+                        room.players=room.players.map((player,index)=>player||petTeamBotFighter(room,index,room.players));
                         room.status='team-rps';room.phaseDeadline=stamp+30000;
                     }
                 }else if(['finished','expired','cancelled'].includes(room.status)&&room.funded[uid]&&!room.claims[uid]){
@@ -13598,6 +13637,7 @@ const PetBattleGame=(()=>{
                     room.inviteExpires={...room.inviteExpires,[uid]:0};
                 }
                 else if(!room.joined[uid])throw new Error('Hãy mở lời mời vào phòng.');
+                else if(action==='bot-slot'&&uid===room.challengerUid)petTeamToggleBot(room,data.index);
                 else if(action==='invite'&&uid===room.challengerUid){
                     if(!room.slots.includes(null))throw new Error('Phòng đã đủ bốn người.');
                     const member=data.member, profile=profileRows().find(candidate=>candidate.uid===member);
@@ -13644,18 +13684,20 @@ const PetBattleGame=(()=>{
                     room.ready[uid]={petId:data.petId,element:data.element,...(stats?{stats}:{})};
                     room.previews={...room.previews,[uid]:petTeamPreview(owner,data.petId,stamp,stats)};
                 }else throw new Error('Thao tác phòng chờ không hợp lệ.');
-                if(room.status==='lobby'&&room.slots.every(member=>member&&room.ready[member])&&room.captains.every(Boolean)){
+                room.captains=petTeamCaptains(room);
+                if(room.status==='lobby'&&room.slots.every(member=>member&&(room.ready[member]||room.bots?.[member]))&&room.captains.every(Boolean)){
                     room.status='funding';room.phaseDeadline=stamp+30000;
                 }
             }else if(room.status==='team-rps'&&stamp<room.phaseDeadline&&room.captains[side]===uid&&data.round===room.rpsRound){
                 if(action==='commit'&&/^[a-f0-9]{64}$/.test(data.hash)&&!room.commits[uid])room.commits[uid]=data.hash;
-                else if(action==='reveal'&&room.captains.every(member=>room.commits[member])&&!room.reveals[uid]){
+                else if(action==='reveal'&&room.captains.every(member=>room.bots?.[member]||room.commits[member])&&!room.reveals[uid]){
                     const hash=await petBattleCommitment(id,uid,room.rpsRound,data.choice,data.nonce);
                     if(hash!==room.commits[uid])throw new Error('Lựa chọn không khớp.');
                     petBattleRps(data.choice,data.choice);
                     room.reveals[uid]={choice:data.choice,nonce:data.nonce};
-                    if(room.captains.every(member=>room.reveals[member])){
-                        const choices=room.captains.map(member=>room.reveals[member].choice);
+                    if(room.captains.every(member=>room.bots?.[member]||room.reveals[member])){
+                        const choices=petTeamRpsChoices(room,Object.fromEntries(Object.entries(room.reveals).map(([member,reveal])=>[member,reveal.choice])),
+                            ['rock','paper','scissors'][Math.floor(Math.random()*3)]);
                         const first=petBattleRps(...choices);
                         room.rpsResult=choices;
                         if(first===null&&!room.rpsRound){
@@ -13746,7 +13788,7 @@ const PetBattleGame=(()=>{
                 void requestTeamRoom('fund');return;
             }
             if(!PET_CLOUD_ENABLED&&room.status==='team-rps'&&!room.reveals[state.uid]&&
-                room.captains.includes(state.uid)&&room.captains.every(member=>room.commits[member])){
+                room.captains.includes(state.uid)&&room.captains.every(member=>room.bots?.[member]||room.commits[member])){
                 const choice=readTeamChoice(room);
                 if(choice){void requestTeamRoom('reveal',{...choice,round:room.rpsRound});return;}
             }
@@ -13861,6 +13903,7 @@ const PetBattleGame=(()=>{
             if(action==='create'){
                 void requestTeamRoom(action,{stakeGrams,cloudProfiles:PET_CLOUD_ENABLED});
             }else if(action==='stake')void requestTeamRoom(action,{stakeGrams});
+            else if(action==='bot-slot')void requestTeamRoom(action,{index:Number(value)});
             else if(action==='ready')void requestTeamRoom(action,{stakeGrams:room.stakeGrams,profileId:ownRef()?.id,
                 petId:draft.petId,element:draft.element,stats:draft.stats[draft.petId]});
             else if(action==='rps')void chooseTeamRps(room,value);

@@ -536,6 +536,7 @@ service cloud.firestore {
         && request.resource.data.joined[request.auth.uid] == true
         && request.resource.data.ready == {}
         && request.resource.data.get('inviteExpires', {}) == {}
+        && request.resource.data.get('bots', {}) == {}
         && request.resource.data.funded == {}
         && request.resource.data.claims == {}
         && request.resource.data.commits == {}
@@ -555,13 +556,20 @@ service cloud.firestore {
 
       function validTeamSeats(before, after) {
         let occupied = after.slots.removeAll([null]);
+        let botKeys = after.get('bots', {}).keys();
+        let humans = occupied.removeAll(botKeys);
         return after.slots.size() == 4
+          && botKeys.size() <= 3
+          && botKeys.hasOnly(['team-bot-0', 'team-bot-1', 'team-bot-2', 'team-bot-3'])
+          && occupied.hasAll(botKeys)
+          && (after.get('bots', {}) == before.get('bots', {})
+            || (before.status == 'lobby' && request.auth.uid == before.challengerUid))
           && (before.status != 'lobby'
             ? after.slots == before.slots && after.get('openSeats', false) == before.get('openSeats', false)
             : after.get('openSeats', false) == true
-              && occupied.toSet() == after.joined.keys().toSet()
-              && occupied.size() == after.joined.size()
-              && after.participantUids.hasAll(occupied)
+              && humans.toSet() == after.joined.keys().toSet()
+              && occupied.size() == after.joined.size() + botKeys.size()
+              && after.participantUids.hasAll(humans)
               && (after.status != 'funding' || occupied.size() == 4));
       }
 
