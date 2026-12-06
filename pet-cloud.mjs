@@ -17,14 +17,14 @@ const helpers = await import('data:text/javascript;base64,' + Buffer.from(shared
         petBattleChangeWeight, petBattlePower, petBattleBudget, petBattleSimulation, petBattleTime,
         petBattleSettleXp, petBattleCompletePet, petBattleHistoryFighters, makePetBattleBot,
         petBotBattleUsage, petBotSpendTurn, petBattleRecordResult, petBattleRps, PET_TEAM_ASSIST,
-        petTeamOpenSlots, petTeamJoin, petTeamPreview, PET_BATTLE_STEP_MS };
+        petTeamOpenSlots, petTeamJoin, petTeamPreview, petTeamPendingInvite, PET_BATTLE_STEP_MS };
 `).toString('base64'));
 const { ATTENDANCE_PET_BRANCHES, attendancePetActivityTime, attendancePetRecords,
     attendancePetView, buildPetComparison, transitionPetHousehold, petBattleFighter,
     petBattleChangeWeight, petBattlePower, petBattleBudget, petBattleSimulation, petBattleTime,
     petBattleSettleXp, petBattleCompletePet, petBattleHistoryFighters, makePetBattleBot,
     petBotBattleUsage, petBotSpendTurn, petBattleRecordResult, petBattleRps, PET_TEAM_ASSIST,
-    petTeamOpenSlots, petTeamJoin, petTeamPreview, PET_BATTLE_STEP_MS } = helpers;
+    petTeamOpenSlots, petTeamJoin, petTeamPreview, petTeamPendingInvite, PET_BATTLE_STEP_MS } = helpers;
 
 initializeApp();
 const db = getFirestore();
@@ -219,11 +219,12 @@ async function teamBattle(uid, data) {
     const { action } = data;
     if (action === 'list') {
         const rooms = await battles.where('teamMembers', 'array-contains', uid)
-            .select('mode', 'joined', 'challengerUid', 'names', 'status', 'createdMs', 'phaseDeadline', 'stakeGrams').get();
+            .select('mode', 'joined', 'challengerUid', 'names', 'status', 'createdMs', 'phaseDeadline', 'stakeGrams',
+                'participantUids', 'inviteExpires').get();
         const now = Date.now();
         return { rooms: rooms.docs.map(doc => ({ id: doc.id, ...doc.data() }))
             .filter(room => room.mode === 'teams' && (room.status === 'lobby'
-                ? room.phaseDeadline > now && (room.joined[uid] || Object.keys(room.joined).length < 4) : room.joined[uid]))
+                ? room.phaseDeadline > now && (room.joined[uid] || petTeamPendingInvite(room, uid, now)) : room.joined[uid]))
             .sort((a, b) => b.createdMs - a.createdMs).slice(0, 15) };
     }
     if (action === 'get') {
@@ -271,20 +272,27 @@ async function teamBattle(uid, data) {
         if (match.status === 'lobby') {
             if (action === 'join') {
                 if (match.joined[uid]) return { match: { id, ...match } };
+                if (!petTeamPendingInvite(match, uid, now)) throw new HttpsError('failed-precondition', 'Lời mời không còn hiệu lực hoặc phòng đã đủ người.');
                 petTeamJoin(match, uid);
                 const preview = await teamLobbyPreview(tx, match, uid, data.profileId, '', now);
                 if (preview) match.previews = { ...match.previews, [uid]: preview };
             }
+            else if (action === 'decline' && petTeamPendingInvite(match, uid, now)) {
+                match.inviteExpires = { ...match.inviteExpires, [uid]: 0 };
+            }
             else if (!match.joined[uid]) throw new HttpsError('failed-precondition', 'Hãy mở lời mời vào phòng.');
             else if (action === 'invite' && uid === match.challengerUid) {
                 const member = requireId(data.member);
-                if (!match.slots.includes(null) || match.participantUids.includes(member) || match.participantUids.length >= 50) {
+                const listed = match.participantUids.includes(member);
+                if (!match.slots.includes(null) || match.joined[member] || petTeamPendingInvite(match, member, now)
+                    || (!listed && match.participantUids.length >= 50)) {
                     throw new HttpsError('failed-precondition', 'Không thể gửi lời mời cho người này.');
                 }
                 const user = await firebaseAuth.getUser(member);
-                match.participantUids.push(member);
+                if (!listed) match.participantUids.push(member);
                 match.teamMembers = [...match.participantUids];
                 match.names[member] = user.displayName || user.email?.split('@')[0] || 'Thành viên';
+                match.inviteExpires = { ...match.inviteExpires, [member]: Math.min(match.phaseDeadline, now + 60000) };
             }
             else if (action === 'cancel' && uid === match.challengerUid) match.status = 'cancelled';
             else if (action === 'stake' && uid === match.challengerUid) {

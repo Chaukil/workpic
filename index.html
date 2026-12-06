@@ -21,7 +21,7 @@
         rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
-    <link rel="stylesheet" href="styles.css?v=20261206-room-design">
+    <link rel="stylesheet" href="styles.css?v=20261206-invite-dialog">
     <link rel="icon"
         href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><text y='14' font-size='14'>📅</text></svg>">
 </head>
@@ -2305,11 +2305,16 @@ Thứ 6 hàng tuần gửi báo cáo cho sếp."></textarea>
             </section>
         </div>
     </dialog>
-    <dialog id="petBattleInvite" class="pet-battle-invite" aria-labelledby="petBattleInviteText">
-        <span id="petBattleInviteText"></span>
+    <dialog id="petBattleInvite" class="pet-battle-invite" aria-labelledby="petBattleInviteTitle">
+        <div class="pet-battle-invite-crest" aria-hidden="true">⚔</div>
+        <h5 id="petBattleInviteTitle">Lời mời thách đấu</h5>
+        <p><strong id="petBattleInviteText"></strong> mời bạn thi đấu</p>
+        <div class="pet-battle-invite-details"><span id="petBattleInviteMode"></span><span id="petBattleInviteStake"></span></div>
+        <p id="petBattleInviteError" role="status"></p>
         <div class="pet-battle-invite-actions">
-            <button type="button" id="petBattleViewInvite">Muốn đấu à</button>
-            <button type="button" id="petBattleSnoozeInvite" class="is-secondary">Đợi tí đã</button>
+            <button type="button" id="petBattleViewInvite">Tham gia</button>
+            <button type="button" id="petBattleRejectInvite" class="is-secondary">Từ chối</button>
+            <button type="button" id="petBattleSnoozeInvite" class="is-quiet">Để sau</button>
         </div>
     </dialog>
     <dialog id="petBattleLobby" class="pet-battle-dialog pet-battle-overlay" aria-labelledby="petBattleLobbyTitle">
@@ -2323,6 +2328,11 @@ Thứ 6 hàng tuần gửi báo cáo cho sếp."></textarea>
         <p id="petTeamStatus" class="pet-battle-note" role="status"></p>
         <div class="pet-battle-actions"><button type="button" id="petTeamRetry" hidden>Thử lại</button></div>
         <div id="petTeamContent"></div>
+    </dialog>
+    <dialog id="petTeamInvitePicker" class="pet-battle-dialog pet-battle-overlay pet-battle-invite-picker" aria-labelledby="petTeamInvitePickerTitle">
+        <header><h5 id="petTeamInvitePickerTitle">Mời người chơi</h5><button type="button" id="petTeamInvitePickerClose" aria-label="Đóng danh sách">✕</button></header>
+        <div id="petTeamInviteList" class="pet-battle-opponents"></div>
+        <p id="petTeamInviteStatus" class="pet-battle-note" role="status"></p>
     </dialog>
     <dialog id="petBattleExitDialog" class="pet-battle-dialog pet-battle-overlay pet-battle-exit" aria-labelledby="petBattleExitWinner" aria-describedby="petBattleExitResult">
         <h5 id="petBattleExitWinner"></h5>
@@ -2570,7 +2580,7 @@ Thứ 6 hàng tuần gửi báo cáo cho sếp."></textarea>
     <div class="noel-room-decor" aria-hidden="true"><svg class="noel-ribbon-tree" viewBox="0 0 120 184"><use href="#noel-ribbon-tree"/></svg><svg class="noel-golden-deer" viewBox="0 0 150 156"><use href="#noel-golden-deer"/></svg></div>
     <div class="noel-fairy-lights noel-global-lights" aria-hidden="true"><svg viewBox="0 0 280 98" focusable="false"><use href="#noel-wire-strand"/></svg><svg viewBox="0 0 280 98" focusable="false"><use href="#noel-wire-strand"/></svg><svg viewBox="0 0 280 98" focusable="false"><use href="#noel-wire-strand"/></svg><svg viewBox="0 0 280 98" focusable="false"><use href="#noel-wire-strand"/></svg><svg viewBox="0 0 280 98" focusable="false"><use href="#noel-wire-strand"/></svg><svg viewBox="0 0 280 98" focusable="false"><use href="#noel-wire-strand"/></svg><svg viewBox="0 0 280 98" focusable="false"><use href="#noel-wire-strand"/></svg><svg viewBox="0 0 280 98" focusable="false"><use href="#noel-wire-strand"/></svg></div>
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
-    <script type="module" src="app.js?v=20261206-cancel-on-exit"></script>
+    <script type="module" src="app.js?v=20261206-invite-dialog"></script>
 </body>
 
 </html>

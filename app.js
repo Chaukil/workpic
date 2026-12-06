@@ -843,6 +843,13 @@ function petTeamJoin(room,uid){
     slots[open]=uid;
     room.joined[uid]=true;
 }
+function petTeamInviteDeadline(room,uid){
+    return room.inviteExpires?.[uid]??room.phaseDeadline;
+}
+function petTeamPendingInvite(room,uid,now=Date.now()){
+    return room.status==='lobby'&&!room.joined[uid]&&room.participantUids.includes(uid)&&
+        Object.keys(room.joined).length<4&&now<room.phaseDeadline&&now<petTeamInviteDeadline(room,uid);
+}
 function petTeamGuardianAssist(element,ally,hp,maxHp,index){
     if(element==='wood'){
         const reduction=ally.healingReductionTurns>0?ally.healingReduction:0;
@@ -13187,7 +13194,7 @@ const PetBattleGame=(()=>{
     const state={uid:null,own:null,matches:new Map(),subs:new Map(),failedSubs:new Set(),active:'',busy:false,message:'',cooldown:0,autoOpened:new Set(),inviteSnoozedUntil:new Map(),models:[],lastTurn:'',setupKey:'',listKey:'',lastSync:0,timer:null,botRoll:0};
     const el=id=>document.getElementById(id),mine=()=>currentUser&&state.uid===currentUser.uid;
     const ownRef=()=>attendancePetRef||authenticatedProfileSnapshot?.ref;
-    const teamRoom={match:null,rooms:[],invitePicker:false,stakeEditor:false,draft:null,models:new Map(),busy:false,connectionError:'',pollAt:0,listAt:0,recoverAt:0,clock:0,key:'',formRoom:null};
+    const teamRoom={match:null,rooms:[],notices:[],invitePicker:false,stakeEditor:false,draft:null,models:new Map(),busy:false,connectionError:'',pollAt:0,listAt:0,recoverAt:0,clock:0,key:'',formRoom:null};
     const teamRpsLabels={rock:'Búa',paper:'Bao',scissors:'Kéo'};
     const teamLabel=side=>side===0?'Đội A':'Đội B';
     const teamButton=(action,label,value='')=>`<button type="button" data-team-action="${action}" data-value="${escapeHtml(value)}">${escapeHtml(label)}</button>`;
@@ -13226,8 +13233,9 @@ const PetBattleGame=(()=>{
             return true;
         };
         if(!room){
-            update(JSON.stringify(teamRoom.rooms),()=>{
-                const rooms=teamRoom.rooms.map(item=>`<li>
+            const visibleRooms=teamRoom.rooms.filter(item=>item.joined[uid]||petTeamPendingInvite(item,uid,now));
+            update(JSON.stringify(visibleRooms),()=>{
+                const rooms=visibleRooms.map(item=>`<li>
                     <div><strong>${escapeHtml(item.names[item.challengerUid])}</strong>
                     <small>${petWeightLabel(item.stakeGrams)} mỗi thú · ${!item.joined[uid]?'Được mời':item.status==='lobby'?Object.keys(item.joined).length+'/4 người':'Xem phòng'}</small></div>
                     ${teamButton('open','Tham gia',item.id)}</li>`).join('');
@@ -13247,17 +13255,22 @@ const PetBattleGame=(()=>{
         const canInvite=lobby&&uid===room.challengerUid&&slotsInRoom.includes(null);
         const invitees=canInvite&&teamRoom.invitePicker?[...new Map(profileRows().filter(profile=>profile.uid&&profile.uid!==uid).map(profile=>
             [profile.uid,profile.displayName||profile.email?.split('@')[0]||'Thành viên']))].sort((a,b)=>a[1].localeCompare(b[1],'vi')):[];
+        const pendingInvites=canInvite?room.participantUids.filter(member=>petTeamPendingInvite(room,member,now)):[];
+        const pendingBySlot=new Map(slotsInRoom.map((member,index)=>member?null:index).filter(index=>index!==null)
+            .map((index,order)=>[index,pendingInvites[order]]));
+        renderTeamInvitePicker(room,invitees,now,canInvite);
         const playback=petBattlePlayback(room,now);
         const pets=lobby?teamAvailablePets():[];
         const {turns,maxHp,...details}=room;
-        const rebuilt=update(JSON.stringify([details,playback.count,pets.map(pet=>[pet.pet.id,pet.displayName,pet.level]),canInvite&&teamRoom.invitePicker,invitees,teamRoom.stakeEditor]),()=>{
+        const rebuilt=update(JSON.stringify([details,playback.count,pets.map(pet=>[pet.pet.id,pet.displayName,pet.level]),pendingInvites,teamRoom.stakeEditor]),()=>{
             const name=member=>room.names[member]||'Thành viên';
             const slots=[0,2,1,3].map(index=>{
                 const member=slotsInRoom[index];
                 const player=room.players[index],slotSide=Math.floor(index/2);
                 if(!member)return `<div class="pet-team-slot pet-battle-side" data-team-side="${slotSide}">
                     <small>${teamLabel(slotSide)} · ${slotSide===0?'A':'B'}${index%2+1}</small>
-                    ${canInvite?'<button type="button" class="pet-battle-add-opponent" data-team-action="invite-picker"><span class="pet-invite-plus" aria-hidden="true">+</span> Mời người chơi</button>':'<strong>Ô trống</strong>'}</div>`;
+                    ${pendingBySlot.get(index)?`<strong>${escapeHtml(name(pendingBySlot.get(index)))}</strong><small>Đang chờ trả lời</small>`:''}
+                    ${pendingBySlot.get(index)?'':canInvite?'<button type="button" class="pet-battle-add-opponent" data-team-action="invite-picker"><span class="pet-invite-plus" aria-hidden="true">+</span> Mời người chơi</button>':'<strong>Ô trống</strong>'}</div>`;
                 const pending=room.swaps[member]===uid;
                 const prepared=room.ready[member];
                 const info=prepared?'Đã sẵn sàng':'Đang chuẩn bị';
@@ -13280,15 +13293,7 @@ const PetBattleGame=(()=>{
             }).join('');
             const ready=room.ready[uid], canReady=lobby&&room.joined[uid];
             const choices=canReady&&!ready?teamSetupMarkup():'';
-            const invitationPicker=canInvite&&teamRoom.invitePicker?`<section>
-                <div class="pet-battle-stat-head"><strong>Mời người chơi</strong>${teamButton('invite-picker','Đóng danh sách')}</div>
-                <div class="pet-battle-opponents">${invitees.map(([id,name])=>{
-                    const invited=room.participantUids.includes(id);
-                    const label=room.joined[id]?'Đã vào phòng':invited?'Đã mời':'';
-                    return `<div><span><strong>${escapeHtml(name)}</strong>${label?`<small>${label}</small>`:''}</span>
-                        <button type="button" class="pet-invite-plus" data-team-action="invite" data-value="${escapeHtml(id)}"
-                        aria-label="${escapeHtml('Mời '+name)}" ${invited?'disabled':''}>${invited?'✓':'+'}</button></div>`;
-                }).join('')||'Chưa có thành viên để mời.'}</div></section>`:'';
+            const inviteMore=canInvite&&pendingInvites.length?`<div class="pet-battle-actions">${teamButton('invite-picker','Mời thêm người')}</div>`:'';
             const rps=room.status==='team-rps'&&room.captains[side]===uid&&!room.rpsSubmitted?.[uid]&&!room.commits?.[uid]?
                 Object.entries(teamRpsLabels).map(([key,label])=>teamButton('rps',label,key)).join(''):'';
             const host=lobby&&uid===room.challengerUid;
@@ -13302,7 +13307,7 @@ const PetBattleGame=(()=>{
                 return `<li>${escapeHtml(attacker.petName)} → ${escapeHtml(target.petName)} · ${turn.dodged?'Né đòn':petBattleAmount(turn.damage)+' sát thương'}${ally?` · Hỗ trợ ${escapeHtml(ally.petName)}`:''}</li>`;
             }).join('');
             return `${stake}<p id="petTeamPhase" class="pet-battle-note"></p><div class="pet-team-grid">${slots}</div>
-                ${invitationPicker}${room.notice?`<p>${escapeHtml(room.notice)}</p>`:''}${choices}
+                ${inviteMore}${room.notice?`<p>${escapeHtml(room.notice)}</p>`:''}${choices}
                 <div class="pet-battle-actions">${canReady?(ready?teamButton('unready','Bỏ sẵn sàng'):
                     teamButton('ready','Sẵn sàng')):''}${host?teamButton('cancel','Hủy phòng'):''}${rps}${teamButton('back','Danh sách phòng')}</div>
                 ${log?`<ul class="pet-battle-log">${log}</ul>`:''}`;
@@ -13324,6 +13329,26 @@ const PetBattleGame=(()=>{
             el('petTeamSetup').dataset.initialized='true';
             renderTeamSetup();
         }else if(rebuilt)renderTeamPets();
+    }
+    function renderTeamInvitePicker(room,invitees,now,allowed){
+        const dialog=el('petTeamInvitePicker');
+        if(!allowed||!teamRoom.invitePicker){
+            if(dialog.open)dialog.close();
+            return;
+        }
+        const list=el('petTeamInviteList');
+        const markup=invitees.map(([id,name])=>{
+            const pending=petTeamPendingInvite(room,id,now), joined=room.joined[id], disabled=pending||joined;
+            const label=joined?'Đã vào phòng':pending?'Đang chờ trả lời':'';
+            return `<div><span><strong>${escapeHtml(name)}</strong>${label?`<small>${label}</small>`:''}</span>
+                <button type="button" class="pet-invite-plus" data-team-action="invite" data-value="${escapeHtml(id)}"
+                aria-label="${escapeHtml('Mời '+name)}" ${disabled?'disabled':''}>${disabled?'✓':'+'}</button></div>`;
+        }).join('')||'Chưa có thành viên để mời.';
+        if(list.dataset.markup!==markup){
+            const scroll=list.scrollTop;
+            list.innerHTML=markup;list.dataset.markup=markup;list.scrollTop=scroll;
+        }
+        if(!dialog.open)dialog.showModal();
     }
     function teamSetupMarkup(){
         const guardians=[...el('petBattleSetup').querySelectorAll('[data-battle-element]')].map(original=>{
@@ -13472,7 +13497,7 @@ const PetBattleGame=(()=>{
             const snapshots=await getDocs(query(rooms,where('participantUids','array-contains',uid),orderBy('__name__'),limitToLast(50)));
             return {rooms:snapshots.docs.map(item=>({id:item.id,...item.data()}))
                 .filter(room=>room.mode==='teams'&&(room.status==='lobby'?
-                    room.phaseDeadline>now&&(room.joined[uid]||Object.keys(room.joined).length<4):room.joined[uid]))
+                    room.phaseDeadline>now&&(room.joined[uid]||petTeamPendingInvite(room,uid,now)):room.joined[uid]))
                 .sort((a,b)=>b.createdMs-a.createdMs)};
         }
         const creation=action==='create';
@@ -13564,17 +13589,23 @@ const PetBattleGame=(()=>{
             }else if(room.status==='lobby'&&stamp<room.phaseDeadline){
                 if(action==='join'){
                     if(room.joined[uid])return {match:{...room,id}};
+                    if(!petTeamPendingInvite(room,uid,stamp))throw new Error(room.slots.includes(null)?'Lời mời không còn hiệu lực.':'Phòng đã đủ bốn người.');
                     petTeamJoin(room,uid);
                     const owner=await ownProfile(), preview=petTeamPreview(owner,'',stamp);
                     if(preview)room.previews={...room.previews,[uid]:preview};
+                }
+                else if(action==='decline'&&petTeamPendingInvite(room,uid,stamp)){
+                    room.inviteExpires={...room.inviteExpires,[uid]:0};
                 }
                 else if(!room.joined[uid])throw new Error('Hãy mở lời mời vào phòng.');
                 else if(action==='invite'&&uid===room.challengerUid){
                     if(!room.slots.includes(null))throw new Error('Phòng đã đủ bốn người.');
                     const member=data.member, profile=profileRows().find(candidate=>candidate.uid===member);
-                    if(!profile||room.participantUids.includes(member)||room.participantUids.length>=50)throw new Error('Không thể gửi lời mời cho người này.');
-                    room.participantUids.push(member);
+                    const listed=room.participantUids.includes(member);
+                    if(!profile||room.joined[member]||petTeamPendingInvite(room,member,stamp)||(!listed&&room.participantUids.length>=50))throw new Error('Không thể gửi lời mời cho người này.');
+                    if(!listed)room.participantUids.push(member);
                     room.names[member]=profile.displayName||profile.email?.split('@')[0]||'Thành viên';
+                    room.inviteExpires={...room.inviteExpires,[member]:Math.min(room.phaseDeadline,stamp+60000)};
                 }
                 else if(action==='cancel'&&uid===room.challengerUid)room.status='cancelled';
                 else if(action==='stake'&&uid===room.challengerUid){
@@ -13657,7 +13688,13 @@ const PetBattleGame=(()=>{
                 renderAttendancePet();
             }
             if(result.serverNow)teamRoom.clock=result.serverNow-Date.now();
-            if(result.match)teamRoom.match=result.match;
+            if(result.match&&action!=='decline')teamRoom.match=result.match;
+            if(result.match&&['join','decline'].includes(action)){
+                teamRoom.notices=teamRoom.notices.filter(room=>room.id!==result.match.id);
+                teamRoom.rooms=teamRoom.rooms.filter(room=>room.id!==result.match.id);
+                teamRoom.listAt=0;
+                updateInvites();
+            }
             if(['create','get','join'].includes(action)&&id!==result.match?.id){
                 teamRoom.invitePicker=false;
                 teamRoom.stakeEditor=false;
@@ -13667,8 +13704,11 @@ const PetBattleGame=(()=>{
                 teamRoom.rooms=result.rooms.filter(room=>room.status!=='cancelled'&&
                     (room.status!=='lobby'||room.phaseDeadline>Date.now()+teamRoom.clock));
                 renderTeamMenuOption();
+                if(PET_CLOUD_ENABLED){teamRoom.notices=teamRoom.rooms;updateInvites();}
             }
             if(el('petTeamDialog').open)el('petTeamStatus').textContent='';
+            el('petTeamInviteStatus').textContent='';
+            return result;
         }catch(error){
             if(state.uid===uid){
                 if(!PET_CLOUD_ENABLED&&error.code==='permission-denied'){
@@ -13678,6 +13718,8 @@ const PetBattleGame=(()=>{
                     teamRoom.connectionError='Không kết nối được máy chủ 2v2. Kiểm tra Firebase Function workpicPets rồi bấm Thử lại.';
                 }
                 if(el('petTeamDialog').open)el('petTeamStatus').textContent=teamRoom.connectionError||error.message||'Chưa đồng bộ được phòng 2v2.';
+                if(el('petTeamInvitePicker').open)el('petTeamInviteStatus').textContent=error.message||'Chưa gửi được lời mời.';
+                if(action==='join'&&el('petBattleInvite').open)el('petBattleInviteError').textContent=error.message||'Chưa vào được phòng.';
             }
         }finally{
             if(state.uid===uid){teamRoom.busy=false;renderTeamRoom();}
@@ -13739,12 +13781,19 @@ const PetBattleGame=(()=>{
         }catch(error){el('petTeamStatus').textContent=error.message||'Không thể khóa lựa chọn.';}
     }
     function initTeamRoom(){
+        el('petTeamInvitePickerClose').addEventListener('click',()=>el('petTeamInvitePicker').close());
+        el('petTeamInvitePicker').addEventListener('close',()=>{teamRoom.invitePicker=false;});
+        el('petTeamInviteList').addEventListener('click',event=>{
+            const button=event.target.closest('[data-team-action="invite"]');
+            if(button&&!button.disabled)void requestTeamRoom('invite',{member:button.dataset.value});
+        });
         el('petTeamClose').addEventListener('click',()=>void leaveTeamRoom());
         el('petTeamDialog').addEventListener('cancel',event=>{
             event.preventDefault();
             void leaveTeamRoom();
         });
         el('petTeamDialog').addEventListener('close',()=>{
+            if(el('petTeamInvitePicker').open)el('petTeamInvitePicker').close();
             stopTeamModels();
             teamRoom.key='';
         });
@@ -13797,7 +13846,7 @@ const PetBattleGame=(()=>{
                 return;
             }
             if(action==='invite-picker'){
-                teamRoom.invitePicker=!teamRoom.invitePicker;
+                teamRoom.invitePicker=true;
                 renderTeamRoom();return;
             }
             if(action==='back'){
@@ -13841,7 +13890,7 @@ const PetBattleGame=(()=>{
         tickTeamRoom();
     }
     function renderTeamMenuOption(){
-        const invites=teamRoom.rooms.filter(room=>room.status==='lobby'&&!room.joined[state.uid]).length;
+        const invites=new Set([...teamRoom.rooms,...teamRoom.notices].filter(room=>petTeamPendingInvite(room,state.uid,Date.now()+teamRoom.clock)).map(room=>room.id)).size;
         const option=el('petBattleMatches').querySelector('option[value="team:new"]');
         if(option)option.textContent=invites?`Đấu người 2v2 (${invites} lời mời)`:'Đấu người 2v2';
     }
@@ -13954,7 +14003,7 @@ const PetBattleGame=(()=>{
     function disposeModels(){state.models.forEach(model=>model.stop());state.models=[];state.modelKey='';}
     function stop(){
         stopTeamModels();
-        Object.assign(teamRoom,{match:null,rooms:[],invitePicker:false,stakeEditor:false,draft:null,busy:false,connectionError:'',pollAt:0,listAt:0,recoverAt:0,clock:0,key:'',formRoom:null});
+        Object.assign(teamRoom,{match:null,rooms:[],notices:[],invitePicker:false,stakeEditor:false,draft:null,busy:false,connectionError:'',pollAt:0,listAt:0,recoverAt:0,clock:0,key:'',formRoom:null});
         if(el('petTeamDialog')?.open)el('petTeamDialog').close();
         clearInterval(state.timer);state.timer=null;state.subs.forEach(unsubscribe=>unsubscribe());state.subs.clear();state.failedSubs.clear();state.matches.clear();state.autoOpened.clear();state.inviteSnoozedUntil.clear();disposeModels();stopDraftModel();
         state.inviteUnsubscribe?.();state.inviteUnsubscribe=null;state.inviteFailed=false;state.invites=new Set();
@@ -13967,6 +14016,8 @@ const PetBattleGame=(()=>{
         state.timer=setInterval(()=>{
             if(!mine())return;
             tickTeamRoom();
+            const notice=el('petBattleInvite');
+            if(notice.open&&Number(notice.dataset.expiresAt)<=Date.now())updateInvites();
             if(Date.now()-state.lastSync>15000)sync();
             if(state.matches.size)process();
             const room=match();
@@ -13980,6 +14031,12 @@ const PetBattleGame=(()=>{
     function fail(error){const code=error.code?.split('/').pop();state.message=code==='permission-denied'?'Firebase chưa cho phép truy cập phòng đấu hoặc hồ sơ của bạn.':petQuotaErrorText(error)||error.message||'Chưa đồng bộ được trận đấu.';state.cooldown=code==='resource-exhausted'?(error.retryAt||Date.now()+300000):Infinity;el('petBattleRetry').hidden=false;render();}
     function updateActiveRoom(data,previous){
         if(data.id!==state.active)return;
+        if(data.challengerUid===state.uid&&['rejected','expired'].includes(data.status)&&data.claims?.[state.uid]&&data.players.length===1&&el('petBattleDialog').open){
+            open();
+            el('petBattleStake').value=data.stakeGrams/1000;
+            state.message=data.status==='rejected'?'Đối thủ đã từ chối lời mời.':'Lời mời đã hết hạn.';
+            return;
+        }
         if(data.departedBy){closeBattleRoom(data);return;}
         if(previous&&gameKey(previous)!==gameKey(data)){
             state.setupKey='';state.lastTurn='';el('petBattleExitDialog').close();
@@ -14005,6 +14062,10 @@ const PetBattleGame=(()=>{
             :query(rooms,where('participantUids','array-contains',uid),orderBy('__name__'),limitToLast(50));
         state.inviteUnsubscribe=onSnapshot(invitations,snapshot=>{
             if(!mine()||state.uid!==uid)return;
+            if(!PET_CLOUD_ENABLED&&!useRecipientQuery){
+                teamRoom.notices=snapshot.docs.map(doc=>({id:doc.id,...doc.data()})).filter(room=>room.mode==='teams');
+                renderTeamMenuOption();
+            }
             const invited=snapshot.docs.filter(doc=>{const room=doc.data();return room.opponentUid===uid&&room.status==='invited'&&room.expiresAt>Date.now();});
             const next=new Set(invited.map(doc=>doc.id));
             for(const id of state.invites)if(!next.has(id)&&!state.subs.has(id)&&state.matches.get(id)?.status==='invited')state.matches.delete(id);
@@ -14051,16 +14112,24 @@ const PetBattleGame=(()=>{
         }updateInvites();render();
     }
     function updateInvites(){
-        if(!mine())return;const incoming=[...state.matches.values()].filter(m=>m.opponentUid===state.uid&&m.status==='invited'&&m.expiresAt>Date.now());
+        if(!mine())return;
+        const now=Date.now(), uid=state.uid;
+        const incoming=[...state.matches.values()].filter(m=>m.opponentUid===uid&&m.status==='invited'&&m.expiresAt>now);
+        incoming.push(...teamRoom.notices.filter(room=>petTeamPendingInvite(room,uid,now+teamRoom.clock)));
         const notice=el('petBattleInvite');
         el('petBattleBadge').textContent=incoming.length?String(incoming.length):'';
         if(!incoming.length){if(notice.open)notice.close();return;}
-        const invitation=incoming.find(room=>!(el('petBattleDialog').open&&state.active===room.id));
+        const invitation=incoming.find(room=>!(el('petBattleDialog').open&&state.active===room.id)&&now>=(state.inviteSnoozedUntil.get(room.id)||0));
         if(!invitation){if(notice.open)notice.close();return;}
-        el('petBattleInviteText').textContent=`${invitation.players[0].name} thách đấu ${petWeightLabel(invitation.stakeGrams)} mỗi bên.`;
-        el('petBattleViewInvite').dataset.matchId=invitation.id;
-        el('petBattleSnoozeInvite').dataset.matchId=invitation.id;
-        if(!notice.open&&Date.now()>=(state.inviteSnoozedUntil.get(invitation.id)||0))notice.showModal();
+        const teams=invitation.mode==='teams';
+        if(notice.dataset.matchId!==invitation.id)el('petBattleInviteError').textContent='';
+        el('petBattleInviteText').textContent=teams?invitation.names[invitation.challengerUid]:invitation.players[0].name;
+        el('petBattleInviteMode').textContent=teams?'Đấu người 2v2':'Đấu người 1v1';
+        el('petBattleInviteStake').textContent=`${petWeightLabel(invitation.stakeGrams)} mỗi thú`;
+        notice.dataset.matchId=invitation.id;
+        notice.dataset.mode=teams?'teams':'duel';
+        notice.dataset.expiresAt=teams?Math.min(invitation.phaseDeadline,petTeamInviteDeadline(invitation,uid))-teamRoom.clock:invitation.expiresAt;
+        if(!notice.open)notice.showModal();
     }
     function canOpen(){
         if(!currentUser)return false;
@@ -15020,18 +15089,31 @@ const PetBattleGame=(()=>{
             if(incoming)mutate('accept',{...draft,readyOnAccept:true});
             else mutate('ready',draft);
         });
-        el('petBattleViewInvite').addEventListener('click',event=>{
-            const id=event.currentTarget.dataset.matchId;
-            if(el('petBattleInvite').open)el('petBattleInvite').close();
+        el('petBattleViewInvite').addEventListener('click',async()=>{
+            const notice=el('petBattleInvite'),{matchId:id,mode}=notice.dataset;
+            if(!id)return;
+            if(mode==='teams'){
+                const result=await requestTeamRoom('join',{id});
+                if(result?.match){notice.close();openTeamRoom();}
+                return;
+            }
+            notice.close();
             open(id);
             if(match()?.status==='invited'&&match()?.opponentUid===state.uid)
                 el('petBattleReady').scrollIntoView({block:'center'});
         });
-        el('petBattleSnoozeInvite').addEventListener('click',event=>{
-            const id=event.currentTarget.dataset.matchId;
-            if(id)state.inviteSnoozedUntil.set(id,Date.now()+60000);
-            if(el('petBattleInvite').open)el('petBattleInvite').close();
-        });
+        const dismissInvite=async decline=>{
+            const notice=el('petBattleInvite'),{matchId:id,mode}=notice.dataset;
+            if(id)state.inviteSnoozedUntil.set(id,decline?Date.now()+3000:Date.now()+60000);
+            notice.close();
+            if(decline&&id){
+                if(mode==='teams')await requestTeamRoom('decline',{id});
+                else await mutate('reject',{},id);
+            }
+        };
+        el('petBattleRejectInvite').addEventListener('click',()=>void dismissInvite(true));
+        el('petBattleSnoozeInvite').addEventListener('click',()=>void dismissInvite(false));
+        el('petBattleInvite').addEventListener('cancel',event=>{event.preventDefault();void dismissInvite(false);});
         el('petBattlePet').addEventListener('change',()=>{loadStatsDraft();render();});
         el('petBattleCycleHost').addEventListener('click',cyclePet);
         el('petBattleCycleGuest').addEventListener('click',cyclePet);

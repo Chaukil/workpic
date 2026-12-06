@@ -535,6 +535,7 @@ service cloud.firestore {
         && request.resource.data.joined.keys().hasOnly([request.auth.uid])
         && request.resource.data.joined[request.auth.uid] == true
         && request.resource.data.ready == {}
+        && request.resource.data.get('inviteExpires', {}) == {}
         && request.resource.data.funded == {}
         && request.resource.data.claims == {}
         && request.resource.data.commits == {}
@@ -591,6 +592,7 @@ service cloud.firestore {
           && (after.status != 'cancelled' || before.status == 'cancelled'
             || request.auth.uid == before.challengerUid)
           && validTeamTransition(before.status, after.status)
+          && validTeamInviteUpdate(before, after)
           && after.joined.diff(before.joined).affectedKeys().hasOnly([request.auth.uid])
           && after.funded.diff(before.funded).affectedKeys().hasOnly([request.auth.uid])
           && after.claims.diff(before.claims).affectedKeys().hasOnly([request.auth.uid])
@@ -599,6 +601,19 @@ service cloud.firestore {
           && (before.status in ['lobby', 'funding'] || after.players == before.players)
           && (before.status in ['lobby', 'funding', 'team-rps', 'team-target']
             || (after.turns == before.turns && after.winnerTeam == before.winnerTeam));
+      }
+
+      function validTeamInviteUpdate(before, after) {
+        let oldInvites = before.get('inviteExpires', {});
+        let newInvites = after.get('inviteExpires', {});
+        let changed = newInvites.diff(oldInvites).affectedKeys();
+        return changed.size() == 0
+          || (before.status == 'lobby' && after.status == 'lobby'
+            && after.participantUids.hasAll(newInvites.keys())
+            && (request.auth.uid == before.challengerUid
+              || (changed.hasOnly([request.auth.uid])
+                && !before.joined.get(request.auth.uid, false)
+                && newInvites.get(request.auth.uid, -1) == 0)));
       }
 
       allow update: if battleParticipant(resource.data)

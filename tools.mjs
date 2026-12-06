@@ -1635,7 +1635,7 @@ test('Firestore-only 2v2 reserves and settles each own profile with no callable'
  const start=source.indexOf('    async function firestoreTeamRequest(');
  const end=source.indexOf('    async function requestTeamRoom(',start);
  const users=['a','b','c','d'];
- const seatHelpers=new Function(helperSource+'\nreturn {petTeamOpenSlots,petTeamJoin,petTeamPreview};')();
+ const seatHelpers=new Function(helperSource+'\nreturn {petTeamOpenSlots,petTeamJoin,petTeamPreview,petTeamPendingInvite};')();
  let clock=Date.UTC(2026,11,6), active='';
  class Clock extends Date{static now(){return clock;}}
  const docs=new Map(), profileRef=()=>`users/${active}`;
@@ -1675,6 +1675,13 @@ test('Firestore-only 2v2 reserves and settles each own profile with no callable'
  assert.deepEqual(Object.keys(created.previews.a).sort(),['appearance','petId','petName','power']);
  const doAction=(uid,action,data={})=>request(uid,action,{id,...data});
  await assert.rejects(doAction('absent','join'),/Không tìm thấy/);
+ await doAction('a','invite',{member:'absent'});
+ await doAction('absent','decline');
+ await assert.rejects(doAction('absent','join'),/không còn hiệu lực/);
+ const resent=await doAction('a','invite',{member:'absent'});
+ assert.equal(resent.match.inviteExpires.absent,clock+60000);
+ clock+=60000;
+ await assert.rejects(doAction('absent','join'),/không còn hiệu lực/);
  for(const uid of ['absent','d','c','b'])await doAction('a','invite',{member:uid});
  for(const uid of users.slice(1))await doAction(uid,'join');
  assert.deepEqual(Object.keys(docs.get(`petBattles/${id}`).previews).sort(),users);
@@ -1762,7 +1769,7 @@ test('cloud pets migrate once and the server settles both profiles once without 
   Date:Clock,HttpsError,FieldValue:{delete:()=>removed},randomUUID:()=>String(commits.length),randomInt:()=>0,
   firebaseAuth:{getUser:async uid=>({displayName:uid.toUpperCase()})},petBattleRps,
   PET_TEAM_ASSIST:new Function(helperSource+'\nreturn PET_TEAM_ASSIST;')(),
-  ...new Function(helperSource+'\nreturn {petTeamOpenSlots,petTeamJoin,petTeamPreview};')(),
+  ...new Function(helperSource+'\nreturn {petTeamOpenSlots,petTeamJoin,petTeamPreview,petTeamPendingInvite};')(),
   ATTENDANCE_PET_BRANCHES,attendancePetActivityTime,attendancePetRecords,attendancePetView,buildPetComparison,petBattleBudget,petBattlePower,
   transitionPetHousehold,petBattleFighter,petBattleChangeWeight,petBattleSimulation,petBattleSettleXp,
   petBattleCompletePet,petBattleHistoryFighters,petBattleRecordResult,makePetBattleBot,petBattleTime:value=>Number(value)||0,PET_BATTLE_STEP_MS:1800,
