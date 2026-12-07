@@ -18,7 +18,7 @@ const helpers = await import('data:text/javascript;base64,' + Buffer.from(shared
         petBattleSettleXp, petBattleCompletePet, petBattleHistoryFighters, makePetBattleBot,
         petBotBattleUsage, petBotSpendTurn, petBattleRecordResult, petBattleRps, PET_TEAM_ASSIST,
         petTeamOpenSlots, petTeamJoin, petTeamPreview, petTeamPendingInvite,
-        petTeamToggleBot, petTeamCaptains, petTeamBotFighter, PET_BATTLE_STEP_MS };
+        petTeamToggleBot, petTeamCaptains, petTeamBotFighter, petBattleEndAt, PET_BATTLE_STEP_MS };
 `).toString('base64'));
 const { ATTENDANCE_PET_BRANCHES, attendancePetActivityTime, attendancePetRecords,
     attendancePetView, buildPetComparison, transitionPetHousehold, petBattleFighter,
@@ -26,7 +26,7 @@ const { ATTENDANCE_PET_BRANCHES, attendancePetActivityTime, attendancePetRecords
     petBattleSettleXp, petBattleCompletePet, petBattleHistoryFighters, makePetBattleBot,
     petBotBattleUsage, petBotSpendTurn, petBattleRecordResult, petBattleRps, PET_TEAM_ASSIST,
     petTeamOpenSlots, petTeamJoin, petTeamPreview, petTeamPendingInvite,
-    petTeamToggleBot, petTeamCaptains, petTeamBotFighter, PET_BATTLE_STEP_MS } = helpers;
+    petTeamToggleBot, petTeamCaptains, petTeamBotFighter, petBattleEndAt, PET_BATTLE_STEP_MS } = helpers;
 
 initializeApp();
 const db = getFirestore();
@@ -122,6 +122,7 @@ async function care(uid, data, admin) {
 }
 
 function deadline(match) {
+    if (match.mode === 'teams' && match.status === 'fighting') return petBattleEndAt(match);
     if (match.mode === 'teams' && ['lobby', 'team-rps', 'team-target'].includes(match.status)) return match.phaseDeadline;
     if (match.status === 'invited') return match.expiresAt;
     if (match.status === 'ready') return match.readyDeadline;

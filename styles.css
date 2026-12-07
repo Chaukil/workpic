@@ -16604,6 +16604,7 @@ body.theme-dark .pet-power-badge { border-color:#fbbf2480; background:linear-gra
     :is(.modal,dialog,.card) :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),select,textarea,.form-control,.form-select,.input-group-text) { font-size:.7rem !important; }
 }
 .pet-team-grid {
+    position: relative;
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: .65rem;

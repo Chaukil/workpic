@@ -1635,7 +1635,7 @@ test('Firestore-only 2v2 reserves and settles each own profile with no callable'
  const start=source.indexOf('    async function firestoreTeamRequest(');
  const end=source.indexOf('    async function requestTeamRoom(',start);
  const users=['a','b','c','d'];
- const seatHelpers=new Function(helperSource+'\nreturn {petTeamOpenSlots,petTeamJoin,petTeamPreview,petTeamPendingInvite,petTeamToggleBot,petTeamCaptains,petTeamBotFighter,petTeamRpsChoices};')();
+ const seatHelpers=new Function(helperSource+'\nreturn {petTeamOpenSlots,petTeamJoin,petTeamPreview,petTeamPendingInvite,petTeamToggleBot,petTeamCaptains,petTeamBotFighter,petTeamRpsChoices,petBattleEndAt};')();
  let clock=Date.UTC(2026,11,6), active='';
  class Clock extends Date{static now(){return clock;}}
  const docs=new Map(), profileRef=()=>`users/${active}`;
@@ -1713,7 +1713,10 @@ test('Firestore-only 2v2 reserves and settles each own profile with no callable'
  const {match:fight}=await doAction('a','advance');
  assert.deepEqual(fight.players[0].stats,stats);
  assert.equal(fight.turns[0].defender,'d');
- clock+=2000+fight.turns.length*1800;
+ const fightEnd=seatHelpers.petBattleEndAt(fight);
+ assert.equal(petBattlePlayback(fight,fightEnd-1).finished,false);
+ clock=fightEnd;
+ assert.equal(petBattlePlayback(fight,clock).finished,true);
  await doAction('a','advance');
  for(const [index,uid] of users.entries()){
   await doAction(uid,'advance');
@@ -1766,6 +1769,18 @@ test('Firestore-only 2v2 reserves and settles each own profile with no callable'
  assert.equal(Object.keys(soloFight.funded).length,1);
  assert.equal(soloFight.players.filter(player=>player.bot).length,3);
  assert.ok(soloFight.players.every(player=>player.appearance.level===soloFight.players[0].appearance.level));
+ clock=soloFight.phaseDeadline;
+ const {match:soloTarget}=await soloAction('advance');
+ clock=soloTarget.phaseDeadline;
+ const {match:soloCombat}=await soloAction('advance');
+ if(soloCombat.winnerTeam!==null){
+  const losingSide=1-soloCombat.winnerTeam;
+  const teamHp=turn=>turn.hp.slice(losingSide*2,losingSide*2+2);
+  assert.ok(teamHp(soloCombat.turns.at(-1)).every(hp=>hp===0));
+  assert.ok(soloCombat.turns.slice(0,-1).every(turn=>teamHp(turn).some(hp=>hp>0)));
+ }
+ clock=seatHelpers.petBattleEndAt(soloCombat);
+ assert.equal((await soloAction('advance')).match.status,'finished');
 });
 
 test('cloud pets migrate once and the server settles both profiles once without connected players', async () => {
@@ -1811,7 +1826,7 @@ test('cloud pets migrate once and the server settles both profiles once without 
   Date:Clock,HttpsError,FieldValue:{delete:()=>removed},randomUUID:()=>String(commits.length),randomInt:()=>0,
   firebaseAuth:{getUser:async uid=>({displayName:uid.toUpperCase()})},petBattleRps,
   PET_TEAM_ASSIST:new Function(helperSource+'\nreturn PET_TEAM_ASSIST;')(),
-  ...new Function(helperSource+'\nreturn {petTeamOpenSlots,petTeamJoin,petTeamPreview,petTeamPendingInvite,petTeamToggleBot,petTeamCaptains,petTeamBotFighter};')(),
+  ...new Function(helperSource+'\nreturn {petTeamOpenSlots,petTeamJoin,petTeamPreview,petTeamPendingInvite,petTeamToggleBot,petTeamCaptains,petTeamBotFighter,petBattleEndAt};')(),
   ATTENDANCE_PET_BRANCHES,attendancePetActivityTime,attendancePetRecords,attendancePetView,buildPetComparison,petBattleBudget,petBattlePower,
   transitionPetHousehold,petBattleFighter,petBattleChangeWeight,petBattleSimulation,petBattleSettleXp,
   petBattleCompletePet,petBattleHistoryFighters,petBattleRecordResult,makePetBattleBot,petBattleTime:value=>Number(value)||0,PET_BATTLE_STEP_MS:1800,

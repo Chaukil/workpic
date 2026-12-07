@@ -1213,12 +1213,18 @@ function petBattleStatus(effect,element){
     };
 }
 function petBattleTime(value){return typeof value?.toMillis==='function'?value.toMillis():Number(value)||0;}
+function petBattleEndAt(match){
+    const started=petBattleTime(match.startedAt),count=match.turns?.length||0;
+    if(!started||!count)return 0;
+    const intro=match.introMs===5000?5000:2000;
+    return started+intro+(count-1)*PET_BATTLE_STEP_MS+(match.mode==='teams'?1000:PET_BATTLE_STEP_MS);
+}
 function petBattlePlayback(match,now=Date.now()){
     const intro=match.introMs===5000?5000:2000;
     const started=petBattleTime(match.startedAt),turns=match.turns||[],elapsed=started?now-started-intro:-1;
     const count=elapsed<0?0:Math.min(turns.length,Math.floor(elapsed/PET_BATTLE_STEP_MS)+1);
     return {count,hp:count?turns[count-1].hp:(match.maxHp||[]),last:count?turns[count-1]:null,
-        finished:!!started&&turns.length>0&&now>=started+intro+turns.length*PET_BATTLE_STEP_MS,
+        finished:!!started&&turns.length>0&&now>=petBattleEndAt(match),
         nextAt:started+intro+count*PET_BATTLE_STEP_MS};
 }
 function petBattleChangeWeight(root,petId,delta,now=Date.now()){
@@ -13317,7 +13323,7 @@ const PetBattleGame=(()=>{
                     (member!==uid?teamButton('swap',pending?'Đồng ý đổi chỗ':room.swaps[uid]===member?'Đã đề nghị đổi chỗ':'Đề nghị đổi chỗ',member):''):
                     room.status==='team-target'&&slotSide!==side?teamButton('target',room.targets[uid]===member?'Đã chọn':'Chọn mục tiêu',member):'';
                 const inCombat=['fighting','finished'].includes(room.status);
-                const health=inCombat&&player&&maxHp?.[index]?`<progress aria-label="Máu của ${escapeHtml(player.petName)}" max="${maxHp[index]}" value="${playback.hp[index]??maxHp[index]}"></progress>`:'';
+                const health=inCombat&&player&&maxHp?.[index]?`<progress id="petTeamHp${index}" aria-label="Máu của ${escapeHtml(player.petName)}" max="${maxHp[index]}"></progress>`:'';
                 const cycle=lobby&&member===uid&&!prepared&&pets.length>1?
                     '<button type="button" class="pet-battle-cycle" data-team-action="cycle" aria-label="Đổi thú cưng ra trận" title="Đổi thú cưng ra trận"><i class="bi bi-arrow-repeat" aria-hidden="true"></i></button>':'';
                 return `<div class="pet-team-slot pet-battle-side" data-team-side="${slotSide}"><small>${teamLabel(slotSide)} · ${slotSide===0?'A':'B'}${index%2+1}${member===uid?' · Bạn':''}</small>
@@ -13342,7 +13348,7 @@ const PetBattleGame=(()=>{
                 const ally=room.players.find(p=>p.uid===turn.supportedUid);
                 return `<li>${escapeHtml(attacker.petName)} → ${escapeHtml(target.petName)} · ${turn.dodged?'Né đòn':petBattleAmount(turn.damage)+' sát thương'}${ally?` · Hỗ trợ ${escapeHtml(ally.petName)}`:''}</li>`;
             }).join('');
-            return `${stake}<p id="petTeamPhase" class="pet-battle-note"></p><div class="pet-team-grid">${slots}</div>
+            return `${stake}<p id="petTeamPhase" class="pet-battle-note" role="status"></p><div id="petTeamArena" class="pet-team-grid">${slots}</div>
                 ${inviteMore}${room.notice?`<p>${escapeHtml(room.notice)}</p>`:''}${choices}
                 <div class="pet-battle-actions">${canReady?(ready?teamButton('unready','Bỏ sẵn sàng'):
                     teamButton('ready','Sẵn sàng')):''}${host?teamButton('cancel','Hủy phòng'):''}${rps}${teamButton('back','Danh sách phòng')}</div>
@@ -13355,7 +13361,7 @@ const PetBattleGame=(()=>{
             funding:`Đang giữ cược từ bốn thú cưng · ${seconds}s`,
             'team-rps':`${room.rpsRound?'Hòa, oẳn tù tì lại':'Đại diện oẳn tù tì'} · ${seconds}s`,
             'team-target':`${rpsResult?rpsResult+' · ':''}${teamLabel(room.firstTeam)} đánh trước. Chọn mục tiêu trong ${seconds}s. Mặc định đánh thú đối diện.`,
-            fighting:'Đang thi đấu.',
+            fighting:playback.finished?(room.winnerTeam===null?'Hai đội hòa.':teamLabel(room.winnerTeam)+' thắng.'):'Đang thi đấu.',
             finished:`${room.winnerTeam===null?'Hai đội hòa.':teamLabel(room.winnerTeam)+' thắng.'} EXP của bạn: ${(room.xpChanges?.[uid]||0)>0?'+':''}${room.xpChanges?.[uid]||0}.`,
             cancelled:'Phòng đã được hủy.',
             expired:'Phòng đã hết thời gian chờ.'
@@ -13365,6 +13371,31 @@ const PetBattleGame=(()=>{
             el('petTeamSetup').dataset.initialized='true';
             renderTeamSetup();
         }else if(rebuilt)renderTeamPets();
+        if(['fighting','finished'].includes(room.status))renderTeamCombat(room,playback,now,rebuilt);
+    }
+    function renderTeamCombat(room,play,now,rebuilt){
+        const turn=play.last;
+        const at=petBattleTime(room.startedAt)+2000+(play.count-1)*PET_BATTLE_STEP_MS;
+        const localAt=at-teamRoom.clock;
+        const striker=turn&&room.players.findIndex(player=>player.uid===turn.attacker);
+        const burnKnockout=turn?.burnDamage>0&&turn.hp[striker]<=0&&turn.damage===0;
+        const hp=turn&&!burnKnockout&&now<at+630?(room.turns[play.count-2]?.hp||room.maxHp):play.hp;
+        if(rebuilt&&turn&&!burnKnockout&&now-at<1000&&room.status==='fighting')renderStrike(room,play,true,now);
+        room.players.forEach((player,index)=>{
+            const bar=el(`petTeamHp${index}`);
+            if(bar)bar.value=hp[index]??room.maxHp[index];
+            const renderer=teamRoom.models.get(index)?.renderer;
+            if(!renderer)return;
+            const attacking=turn?.attacker===player.uid, hit=turn?.defender===player.uid;
+            const defeated=hp[index]<=0;
+            const facing=index<2?0:Math.PI;
+            const skill=attacking?petBattleSkill(player.appearance):null;
+            const result=defeated?'defeat':play.finished&&player.team===room.winnerTeam?'victory':null;
+            renderer.duelPose({facing,attackAt:attacking&&!burnKnockout?localAt:0,
+                hitAt:hit&&!turn.dodged&&turn.damage>0?localAt+630:0,
+                defeated,result,kind:player.appearance.form.kind,level:player.appearance.level,skill,
+                skillColor:player.appearance.form.color});
+        });
     }
     function renderTeamInvitePicker(room,invitees,now,allowed){
         const dialog=el('petTeamInvitePicker');
@@ -13462,10 +13493,12 @@ const PetBattleGame=(()=>{
             host.hidden=!view;
             if(!view){stopTeamModel(index);return;}
             let entry=teamRoom.models.get(index);
+            const presentation=['fighting','finished'].includes(room.status)?'arena':'draft';
+            if(entry&&entry.presentation!==presentation){stopTeamModel(index);entry=null;}
             if(!entry){
-                const renderer=createAttendancePet3D(host.id,`petTeamArt${index}`,null,'draft');
+                const renderer=createAttendancePet3D(host.id,`petTeamArt${index}`,null,presentation);
                 renderer.start();
-                entry={host,renderer,key:''};
+                entry={host,renderer,key:'',presentation};
                 teamRoom.models.set(index,entry);
             }
             const key=JSON.stringify([member,preview.petId,view.level,view.branch,view.form.name]);
@@ -13616,7 +13649,7 @@ const PetBattleGame=(()=>{
                     if(finished){
                         const xp=petBattleSettleXp(pet,player.petId,decided?(won?1:-1):0,stamp);
                         const opponent=room.players[(slot+2)%4];
-                        pet=petBattleRecordResult(xp.pet,player.petId,{id,endedAt:room.startedAt+2000+room.turns.length*PET_BATTLE_STEP_MS,
+                        pet=petBattleRecordResult(xp.pet,player.petId,{id,endedAt:petBattleEndAt(room),
                             opponentName:opponent.name,...petBattleHistoryFighters(player,opponent),
                             result:decided?(won?'win':'loss'):'draw',xpDelta:xp.change,weightDelta:amount-lock.stakeGrams},stamp);
                         room.xpChanges[uid]=xp.change;
@@ -14679,24 +14712,26 @@ const PetBattleGame=(()=>{
             renderer.update(view);
         });
     }
-    function renderStrike(m,play){
-        const stage=el('petBattleRoom').querySelector('.pet-battle-arena');
+    function renderStrike(m,play,team=false,now=Date.now()){
+        const stage=team?el('petTeamArena'):el('petBattleRoom').querySelector('.pet-battle-arena');
         stage.querySelector('.pet-battle-skill')?.remove();
-        if(!play.last||Date.now()-petBattleTime(m.startedAt)-(m.introMs===5000?5000:2000)-(play.count-1)*PET_BATTLE_STEP_MS>1200)return;
+        if(!play.last||now-petBattleTime(m.startedAt)-(m.introMs===5000?5000:2000)-(play.count-1)*PET_BATTLE_STEP_MS>1200)return;
         const attacker=m.players.find(p=>p.uid===play.last.attacker);if(!attacker)return;
         const hideGuardianIdentity=!m.bot;
         const level=attacker.appearance.level,tier=Math.min(3,Math.floor((level-1)/8));
         const specialSpirit=hideGuardianIdentity?null:petBattleSpirit(play.last.special),skill=petBattleSkill(attacker.appearance),{effect,label}=skill;
         const custom=PET_BRANCH_ATTACK_FX[effect];
         playPetSkillSound(attacker.appearance,skill);
-        const fx=document.createElement('div');fx.className=`pet-battle-skill skill-${effect} tier-${tier}${specialSpirit?' is-special':''}`;fx.dataset.direction=play.last.attacker===m.players[0].uid?'right':'left';fx.setAttribute('aria-hidden','true');
-        fx.style.setProperty('--power',String(1+tier*.35));
         const index=m.players.findIndex(player=>player.uid===attacker.uid);
+        const fx=document.createElement('div');fx.className=`pet-battle-skill skill-${effect} tier-${tier}${specialSpirit?' is-special':''}`;fx.dataset.direction=index<(team?2:1)?'right':'left';fx.setAttribute('aria-hidden','true');
+        fx.style.setProperty('--power',String(1+tier*.35));
         const arena=stage.getBoundingClientRect();
-        const source=el(`petBattleModel${index}`),target=el(`petBattleModel${1-index}`);
+        const targetIndex=team?m.players.findIndex(player=>player.uid===play.last.defender):1-index;
+        const source=el(`${team?'petTeamModel':'petBattleModel'}${index}`),target=el(`${team?'petTeamModel':'petBattleModel'}${targetIndex}`);
+        if(!source||!target)return;
         const hit=target.getBoundingClientRect();
         const hitX=`${hit.left+hit.width/2-arena.left}px`,hitY=`${hit.top+hit.height/2-arena.top}px`;
-        const age=Date.now()-petBattleTime(m.startedAt)-(m.introMs===5000?5000:2000)-(play.count-1)*PET_BATTLE_STEP_MS;
+        const age=now-petBattleTime(m.startedAt)-(m.introMs===5000?5000:2000)-(play.count-1)*PET_BATTLE_STEP_MS;
         const element=PET_BATTLE_ELEMENTS.get(attacker.element);
         if(petUsesMelee(attacker.appearance.form,skill)){
             if(play.last.dodged)return;
@@ -14716,7 +14751,7 @@ const PetBattleGame=(()=>{
         if(!play.last.dodged)appendPetAscendedImpact(fx,attacker.appearance,hitX,hitY,630-age);
         const caption=document.createElement('strong');caption.textContent=label;fx.appendChild(caption);
         stage.appendChild(fx);
-        placePetProjectileFx(fx,state.models[index],stage,source,target,['breath','bow','cannon'].includes(skill.motion));
+        placePetProjectileFx(fx,team?teamRoom.models.get(index)?.renderer:state.models[index],stage,source,target,['breath','bow','cannon'].includes(skill.motion));
     }
     function renderStatComparison(players,stats){
         const comparison=el('petBattleStatComparison');
