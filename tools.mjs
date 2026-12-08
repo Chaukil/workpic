@@ -1635,7 +1635,7 @@ test('Firestore-only 2v2 reserves and settles each own profile with no callable'
  const start=source.indexOf('    async function firestoreTeamRequest(');
  const end=source.indexOf('    async function requestTeamRoom(',start);
  const users=['a','b','c','d'];
- const seatHelpers=new Function(helperSource+'\nreturn {petTeamOpenSlots,petTeamJoin,petTeamPreview,petTeamPendingInvite,petTeamToggleBot,petTeamCaptains,petTeamBotFighter,petTeamRpsChoices,petBattleEndAt};')();
+ const seatHelpers=new Function(helperSource+'\nreturn {petTeamOpenSlots,petTeamJoin,petTeamPreview,petTeamPendingInvite,petTeamInviteRetryAt,petTeamToggleBot,petTeamCaptains,petTeamBotFighter,petTeamRpsChoices,petBattleEndAt};')();
  let clock=Date.UTC(2026,11,6), active='';
  class Clock extends Date{static now(){return clock;}}
  const docs=new Map(), profileRef=()=>`users/${active}`;
@@ -1678,12 +1678,21 @@ test('Firestore-only 2v2 reserves and settles each own profile with no callable'
  await doAction('a','invite',{member:'absent'});
  await doAction('absent','decline');
  await assert.rejects(doAction('absent','join'),/không còn hiệu lực/);
+ clock+=4999;
+ await assert.rejects(doAction('a','invite',{member:'absent'}),/Không thể gửi/);
+ clock++;
  const resent=await doAction('a','invite',{member:'absent'});
  assert.equal(resent.match.inviteExpires.absent,clock+60000);
  clock+=60000;
  await assert.rejects(doAction('absent','join'),/không còn hiệu lực/);
  for(const uid of ['absent','d','c','b'])await doAction('a','invite',{member:uid});
  for(const uid of users.slice(1))await doAction(uid,'join');
+ clock+=5000;
+ const reinvited=await doAction('a','invite',{member:'b'});
+ assert.equal(seatHelpers.petTeamPendingInvite(reinvited.match,'b',clock),true);
+ const rejoined=await doAction('b','join');
+ assert.equal(seatHelpers.petTeamPendingInvite(rejoined.match,'b',clock),false);
+ assert.deepEqual(Array.from(rejoined.match.slots),users);
  assert.deepEqual(Object.keys(docs.get(`petBattles/${id}`).previews).sort(),users);
  const guestId=attendancePetRecords(docs.get('users/a').attendancePet,clock)[1].id;
  const changed=await doAction('a','preview',{petId:guestId});
@@ -1783,6 +1792,37 @@ test('Firestore-only 2v2 reserves and settles each own profile with no callable'
  assert.equal((await soloAction('advance')).match.status,'finished');
 });
 
+test('2v2 readiness reports missing pet, guardian, weight and stat points', () => {
+ const {petTeamReadyIssues,petTeamBalancedStats}=new Function(helperSource+'\nreturn {petTeamReadyIssues,petTeamBalancedStats};')();
+ const level=40, stats=petTeamBalancedStats(level);
+ assert.equal(petTeamReadyIssues(null,'',{},200).length,2);
+ assert.match(petTeamReadyIssues({level,weightGrams:199},'water',stats,200)[0],/không đủ cân nặng/);
+ assert.match(petTeamReadyIssues({level,weightGrams:200},'water',{...stats,attack:NaN},200)[0],/số nguyên/);
+ assert.match(petTeamReadyIssues({level,weightGrams:200},'water',{...stats,attack:stats.attack+1},200)[0],/Giảm 1 điểm/);
+ assert.deepEqual(petTeamReadyIssues({level,weightGrams:200},'water',stats,200),[]);
+});
+
+test('2v2 background reads do not block Ready or restore stale room data', async () => {
+ const source=fs.readFileSync('app.js','utf8');
+ const start=source.indexOf('    async function requestTeamRoom(');
+ const end=source.indexOf('    function tickTeamRoom(',start);
+ const teamRoom={match:{id:'room',ready:{}},busy:false,reading:false,revision:0};
+ let replyToRead;
+ const context=vm.createContext({teamRoom,PET_CLOUD_ENABLED:false,state:{uid:'a'},mine:()=>true,
+  renderTeamRoom(){},showTeamRequestMessage(){},firestoreTeamRequest:action=>action==='get'
+   ?new Promise(resolve=>{replyToRead=resolve;})
+   :Promise.resolve({match:{id:'room',ready:{a:true}}})});
+ vm.runInContext(source.slice(start,end),context);
+ const read=context.requestTeamRoom('get',{},true);
+ assert.equal(teamRoom.busy,false);
+ await context.requestTeamRoom('ready');
+ replyToRead({match:{id:'room',ready:{}}});
+ await read;
+ assert.equal(teamRoom.match.ready.a,true);
+ assert.equal(teamRoom.busy,false);
+ assert.equal(teamRoom.reading,false);
+});
+
 test('cloud pets migrate once and the server settles both profiles once without connected players', async () => {
  const source=fs.readFileSync('pet-cloud.mjs','utf8');
  const documents=new Map(),removed=Symbol('delete'),commits=[];
@@ -1826,7 +1866,7 @@ test('cloud pets migrate once and the server settles both profiles once without 
   Date:Clock,HttpsError,FieldValue:{delete:()=>removed},randomUUID:()=>String(commits.length),randomInt:()=>0,
   firebaseAuth:{getUser:async uid=>({displayName:uid.toUpperCase()})},petBattleRps,
   PET_TEAM_ASSIST:new Function(helperSource+'\nreturn PET_TEAM_ASSIST;')(),
-  ...new Function(helperSource+'\nreturn {petTeamOpenSlots,petTeamJoin,petTeamPreview,petTeamPendingInvite,petTeamToggleBot,petTeamCaptains,petTeamBotFighter,petBattleEndAt};')(),
+  ...new Function(helperSource+'\nreturn {petTeamOpenSlots,petTeamJoin,petTeamPreview,petTeamPendingInvite,petTeamInviteRetryAt,petTeamToggleBot,petTeamCaptains,petTeamBotFighter,petBattleEndAt};')(),
   ATTENDANCE_PET_BRANCHES,attendancePetActivityTime,attendancePetRecords,attendancePetView,buildPetComparison,petBattleBudget,petBattlePower,
   transitionPetHousehold,petBattleFighter,petBattleChangeWeight,petBattleSimulation,petBattleSettleXp,
   petBattleCompletePet,petBattleHistoryFighters,petBattleRecordResult,makePetBattleBot,petBattleTime:value=>Number(value)||0,PET_BATTLE_STEP_MS:1800,
@@ -2608,7 +2648,7 @@ let quickChatPanelOpen = false, quickChatUnreadCount = 0;
 const updateQuickChatBadge = () => {};
 ${extract('function openQuickChatPanel(', 'function createAttendancePet3D(')}
 try {
-    const kept = ['dayOffModal','viewJobModal','changeHistoryModal','sharedNotesPanel','sharedNotesToggle','quickChatToggleBtn','quickChatPanel','sharedNoteImageDialog','attendancePetDialog','attendancePetBranchDialog','petGuideDialog','petCompareDialog','petBattleHistoryDialog','petRankingPreviewDialog','petAdminDialog','petAdminOpen','petBattleDialog','petBattleLobby','petBattleInvitePicker','petBattleExitDialog','petBattleInvite','attendancePetToggle','attendancePetSwimmer'].map(id=>document.getElementById(id));
+    const kept = ['dayOffModal','viewJobModal','changeHistoryModal','sharedNotesPanel','sharedNotesToggle','quickChatToggleBtn','quickChatPanel','sharedNoteImageDialog','attendancePetDialog','attendancePetBranchDialog','petGuideDialog','petCompareDialog','petBattleHistoryDialog','petRankingPreviewDialog','petAdminDialog','petAdminOpen','petBattleDialog','petBattleLobby','petTeamDialog','petTeamInvitePicker','petBattleInvitePicker','petBattleExitDialog','petBattleInvite','attendancePetToggle','attendancePetSwimmer'].map(id=>document.getElementById(id));
     check(document.getElementById('scheduleActions').closest('#mainContent'),'job actions are inside schedule area');
     check(!document.getElementById('sidebar').contains(document.getElementById('addJobBtn')),'job actions leave sidebar');
     check(document.getElementById('jobColor')&&document.getElementById('settingsHideOutOfSchedule'),'color and hide-outside controls exist');
@@ -3288,6 +3328,31 @@ try {
  const eggImage=await peerRenderer.thumbnail(attendancePetView(newAttendancePet(now),now));
  check(creatureImage.startsWith('data:image/png')&&eggImage.startsWith('data:image/png')&&creatureImage!==eggImage,'hidden renderer captures distinct real creature and egg images');
  const decoded=new Image();decoded.src=creatureImage;await decoded.decode();check(decoded.naturalWidth>0&&decoded.naturalHeight>0,'thumbnail is a decodable image');
+ const teamSlot=document.createElement('div');
+ teamSlot.dataset.teamSide='1';
+ teamSlot.innerHTML='<div id="team-test" class="pet-battle-model" style="width:150px;height:170px"><span id="team-test-art"></span></div>';
+ document.body.appendChild(teamSlot);
+ const teamRenderer=createAttendancePet3D('team-test','team-test-art',null,'arena',true);
+ teamRenderer.start();
+ const team=teamRenderer.inspect();
+ await team.ready;
+ for(const branch of Object.keys(ATTENDANCE_PET_BRANCHES)){
+  const base=attendancePetView({...pet,branch,checkins:290},now);
+  const ascended=attendancePetView({...pet,branch,checkins:390},now);
+  teamRenderer.update(base);
+  const bodyParts=team.model.children.filter(part=>!part.userData.weaponSide).map(part=>part.type);
+  teamRenderer.update(ascended);
+  check(JSON.stringify(team.model.children.filter(part=>!part.userData.weaponSide).map(part=>part.type))===JSON.stringify(bodyParts),branch+' keeps the level 30 body');
+  const skill=petBattleSkill(ascended);
+  check(team.rig.some(part=>part.mesh.userData.weaponSide)&&skill.weapon&&skill.motion!=='breath',branch+' equips and attacks with a weapon');
+  if(skill.motion==='bow'||skill.motion==='cannon')check(team.projectileOrigin.parent.parent.userData.weaponSide,branch+' fires from its weapon');
+ }
+ teamRenderer.duelPose({facing:Math.PI,attackAt:Date.now(),skill:petBattleSkill(team.view),meleeOffset:{x:-108,y:40}});
+ await new Promise(resolve=>requestAnimationFrame(resolve));
+ check(Number.isFinite(team.model.scale.x)&&team.model.scale.x>0,'2v2 model scale: '+team.model.scale.x);
+ const railColor=team.platform.children[2].material.color.getHexString();
+ check(railColor==='ed9e66','2v2 opposing platform trim: '+railColor);
+ teamRenderer.stop();teamSlot.remove();
  const arenaButton=document.createElement('div');arenaButton.id='arena-test';arenaButton.className='pet-battle-model';arenaButton.innerHTML='<span id="arena-test-art"></span>';document.body.appendChild(arenaButton);
  const arenaRenderer=createAttendancePet3D('arena-test','arena-test-art',null,'arena');arenaRenderer.start();arenaRenderer.update(attendancePetView(pet,now));arenaRenderer.duelPose({facing:Math.PI,attackAt:Date.now(),skill:{motion:'claw',variant:4},skillColor:'#f97316'});
  await new Promise(resolve=>setTimeout(resolve,150));
@@ -3313,7 +3378,7 @@ try {
  check(arena.resultSpirit.children.some(child=>child.material?.color?.getHexString()==='163448'),'ghost has a visible face');
  arenaRenderer.duelPose({result:null});check(arena.model.visible&&!arena.resultGroup,'leaving the result pose restores the original pet model');
  arenaRenderer.stop();arenaButton.remove();
- const draft=document.createElement('div');draft.id='draft-test';draft.className='pet-battle-model pet-battle-draft-model';draft.innerHTML='<span id="draft-test-art"></span>';document.body.appendChild(draft);
+ const draft=document.createElement('div');draft.id='draft-test';draft.className='pet-battle-model pet-battle-draft-model';draft.style.height='180px';draft.innerHTML='<span id="draft-test-art"></span>';document.body.appendChild(draft);
  const draftRenderer=createAttendancePet3D(draft.id,'draft-test-art',null,'draft');
  const clownIndex=ATTENDANCE_PET_FORMS.findIndex(form=>form.shape==='clown');
  draftRenderer.start();draftRenderer.update(attendancePetView({...newAttendancePet(now-7200000),checkins:clownIndex*10},now));
@@ -3458,7 +3523,7 @@ const getJobDuration=j=>j.duration||30, getOverrideFor=(id,day)=>jobDayOverrides
 let opened;
 let openViewJobModal=j=>{opened=j;}, openEditJobModal=j=>{opened=j;}, openJobFromToday=j=>{opened=j;};
 const openDayOverridePopover=()=>{}, setJobOccurrenceCompleted=()=>{}, openPersonalEventEditor=()=>{};
-${['escapeHtml','personalEventCardContent','repeatLabel','setupDayOffDetailsToggle','getTodayShift','getJobOccurrences','resolveShiftedDate','computeScheduleEntries','buildScheduleEntries','renderJobList','renderOutOfScheduleJobs','renderSchedule','renderTodayJobs','renderTimeline','clockScope','refreshRenderedClock'].map(fn).join('\n')}
+${['escapeHtml','personalEventCardContent','repeatLabel','setupDayOffDetailsToggle','getTodayShift','getJobOccurrences','resolveShiftedDate','computeScheduleEntries','buildScheduleEntries','renderJobList','renderOutOfScheduleJobs','fixedScheduleMonday','renderSchedule','renderTodayJobs','renderTimeline','clockScope','refreshRenderedClock'].map(fn).join('\n')}
 const cachedScheduleEntries=createScheduleCache();
 const originalOccurrences=getJobOccurrences;
 getJobOccurrences=(...args)=>{occurrenceCalls++;return originalOccurrences(...args);};

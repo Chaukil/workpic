@@ -535,7 +535,8 @@ service cloud.firestore {
         && request.resource.data.joined.keys().hasOnly([request.auth.uid])
         && request.resource.data.joined[request.auth.uid] == true
         && request.resource.data.ready == {}
-        && request.resource.data.get('inviteExpires', {}) == {}
+        && request.resource.data.participantUids.removeAll([request.auth.uid])
+          .hasAll(request.resource.data.get('inviteExpires', {}).keys())
         && request.resource.data.get('bots', {}) == {}
         && request.resource.data.funded == {}
         && request.resource.data.claims == {}
@@ -620,8 +621,8 @@ service cloud.firestore {
             && after.participantUids.hasAll(newInvites.keys())
             && (request.auth.uid == before.challengerUid
               || (changed.hasOnly([request.auth.uid])
-                && !before.joined.get(request.auth.uid, false)
-                && newInvites.get(request.auth.uid, -1) == 0)));
+                && oldInvites.get(request.auth.uid, 0) >= 0
+                && newInvites.get(request.auth.uid, 1) == -oldInvites.get(request.auth.uid, 0))));
       }
 
       allow update: if battleParticipant(resource.data)

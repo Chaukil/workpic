@@ -15654,7 +15654,7 @@ body.modal-open .attendance-pet-swimmer,body:has(dialog[open]) .attendance-pet-s
 .pet-road-shared { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:8px 20px; }
 .pet-road-node { position:relative; display:grid; gap:3px; align-content:center; padding:7px 9px; border:1px solid var(--border); border-radius:9px; background:var(--surface); font-size:.72rem; line-height:1.35; overflow-wrap:anywhere; }
 .pet-road-node small,.pet-road-fork small { color:var(--muted); font-size:.65rem; }
-.pet-road-portrait { display:block; width:min(100%,112px); aspect-ratio:144/102; justify-self:center; background-image:url('./pet-portraits.webp?v=20261204-wood-archer'); background-size:1000% 1000%; background-repeat:no-repeat; }
+.pet-road-portrait { display:block; width:min(100%,112px); aspect-ratio:144/102; justify-self:center; background-image:url('./pet-portraits.webp?v=20261208-weapon-forms'); background-size:1000% 1000%; background-repeat:no-repeat; }
 .pet-road-node.pet-road-divine { border-color:currentColor; }
 .pet-road-node.is-current { border-color:var(--primary); background:color-mix(in srgb,var(--primary) 13%,var(--surface)); }
 .pet-road-shared li:not(:last-child)::after { content:'→'; position:absolute; left:100%; width:20px; top:50%; transform:translateY(-50%); text-align:center; color:var(--muted); }
@@ -16124,7 +16124,7 @@ body.theme-dark .pet-power-badge { border-color:#fbbf2480; background:linear-gra
 .pet-battle-room-head { display:flex; justify-content:space-between; flex-wrap:wrap; gap:8px; padding:13px 0; font-size:.8rem; }
 .pet-battle-room-head span { color:#b99552; }
 .pet-battle-arena {
-    display:grid; grid-template-columns:minmax(0,1fr) 45px minmax(0,1fr); align-items:center;
+    position:relative; display:grid; grid-template-columns:minmax(0,1fr) 45px minmax(0,1fr); align-items:center;
     gap:10px; padding:18px; border:1px solid #557183; border-radius:18px;
     isolation:isolate; overflow:clip; color-scheme:dark; color:#eaf6ff;
     background:
@@ -16292,7 +16292,6 @@ body.theme-dark .pet-power-badge { border-color:#fbbf2480; background:linear-gra
 #petBattleRpsWinner { font-size:clamp(2rem,7vw,4rem); color:#efc76c; }
 .pet-battle-rps-reveal.is-revealing { box-shadow:inset 0 0 35px #e3bb6125; animation:pet-rps-reveal .6s ease-out; }
 @keyframes pet-rps-reveal { from { transform:scale(.94); opacity:.2; } to { transform:scale(1); opacity:1; } }
-.pet-battle-arena { position:relative; }
 .pet-battle-skill.pet-battle-slash { overflow:visible; }
 .pet-battle-slash b {
     position:absolute; left:var(--strike-x); top:var(--strike-y);
@@ -16611,6 +16610,14 @@ body.theme-dark .pet-power-badge { border-color:#fbbf2480; background:linear-gra
     margin-block: .65rem;
 }
 
+.pet-team-grid.pet-battle-arena { align-items:start; }
+.pet-team-grid.pet-battle-arena .pet-team-slot {
+    background: transparent;
+    border-color: #a4c6de38;
+}
+.pet-team-grid.pet-battle-arena [data-team-side="0"] > small:first-child { color:#92e7f7; }
+.pet-team-grid.pet-battle-arena [data-team-side="1"] > small:first-child { color:#ffd1a9; }
+
 .pet-team-slot {
     display: grid;
     align-content: start;
@@ -16640,6 +16647,7 @@ body.theme-dark .pet-power-badge { border-color:#fbbf2480; background:linear-gra
 }
 
 .pet-team-slot .pet-team-model {
+    width:100%;
     height: clamp(135px, 21vh, 225px);
 }
 
