@@ -16640,8 +16640,29 @@ body.theme-dark .pet-power-badge { border-color:#fbbf2480; background:linear-gra
 }
 
 .pet-team-slot .pet-team-model {
-    height: clamp(105px, 18vh, 180px);
+    height: clamp(135px, 21vh, 225px);
 }
+
+.pet-team-hit {
+    position: absolute;
+    z-index: 5;
+    inset: 34% .5rem auto;
+    justify-self: center;
+    width: fit-content;
+    padding: .2rem .5rem;
+    border-radius: .45rem;
+    color: #ffe2cc;
+    background: #5b241be8;
+    font-size: .82rem;
+    font-weight: 750;
+    pointer-events: none;
+}
+.pet-team-hp,.pet-team-guardian { color: var(--text); }
+.pet-team-stats { width: 100%; font-size: .75rem; }
+.pet-team-stats summary { cursor: pointer; }
+.pet-team-stats dl { display: grid; gap: .2rem .6rem; grid-template-columns: repeat(auto-fit,minmax(min(100%,145px),1fr)); margin: .35rem 0; }
+.pet-team-stats dl div { display: flex; justify-content: space-between; gap: .35rem; }
+.pet-team-stats dd { margin: 0; }
 
 .pet-team-slot .pet-team-pet-name {
     font-size: .78rem;
