@@ -15654,7 +15654,7 @@ body.modal-open .attendance-pet-swimmer,body:has(dialog[open]) .attendance-pet-s
 .pet-road-shared { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:8px 20px; }
 .pet-road-node { position:relative; display:grid; gap:3px; align-content:center; padding:7px 9px; border:1px solid var(--border); border-radius:9px; background:var(--surface); font-size:.72rem; line-height:1.35; overflow-wrap:anywhere; }
 .pet-road-node small,.pet-road-fork small { color:var(--muted); font-size:.65rem; }
-.pet-road-portrait { display:block; width:min(100%,112px); aspect-ratio:144/102; justify-self:center; background-image:url('./pet-portraits.webp?v=20261208-weapon-forms'); background-size:1000% 1000%; background-repeat:no-repeat; }
+.pet-road-portrait { display:block; width:min(100%,112px); aspect-ratio:144/102; justify-self:center; background-image:url('./pet-portraits.webp?v=20261210-lv40-weapons'); background-size:1000% 1000%; background-repeat:no-repeat; }
 .pet-road-node.pet-road-divine { border-color:currentColor; }
 .pet-road-node.is-current { border-color:var(--primary); background:color-mix(in srgb,var(--primary) 13%,var(--surface)); }
 .pet-road-shared li:not(:last-child)::after { content:'→'; position:absolute; left:100%; width:20px; top:50%; transform:translateY(-50%); text-align:center; color:var(--muted); }
@@ -16124,20 +16124,51 @@ body.theme-dark .pet-power-badge { border-color:#fbbf2480; background:linear-gra
 .pet-battle-room-head { display:flex; justify-content:space-between; flex-wrap:wrap; gap:8px; padding:13px 0; font-size:.8rem; }
 .pet-battle-room-head span { color:#b99552; }
 .pet-battle-arena {
+    --arena-blue:#68d3e7;
+    --arena-amber:#ed9e66;
     position:relative; display:grid; grid-template-columns:minmax(0,1fr) 45px minmax(0,1fr); align-items:center;
-    gap:10px; padding:18px; border:1px solid #557183; border-radius:18px;
-    isolation:isolate; overflow:clip; color-scheme:dark; color:#eaf6ff;
+    gap:10px; padding:18px; border:1px solid #5c6c78; border-radius:20px;
+    isolation:isolate; overflow:clip; color-scheme:dark; color:#f1f7fe;
     background:
-        radial-gradient(ellipse at 24% 12%,#297a9b57,transparent 50%),
-        radial-gradient(ellipse at 76% 12%,#a55a3a45,transparent 48%),
-        linear-gradient(180deg,#142335,#0b1424 58%,#172634 80%,#080f1a);
+        radial-gradient(ellipse at 12% 9%,#26688270,transparent 58%),
+        radial-gradient(ellipse at 88% 9%,#894c325e,transparent 58%),
+        linear-gradient(180deg,#172232,#0a101c);
+    box-shadow:inset 0 1px #e2f1fa22,inset 0 -1px #050810,0 12px 30px #05081133;
+}
+.pet-battle-arena::before,.pet-battle-arena::after {
+    content:''; position:absolute; z-index:-1; pointer-events:none;
 }
 .pet-battle-arena::before {
-    content:''; position:absolute; z-index:-1; inset:54% 0 0; pointer-events:none; border-radius:inherit;
-    background:repeating-linear-gradient(90deg,transparent 0 51px,#8ecbe51a 52px 53px),
-        repeating-linear-gradient(0deg,transparent 0 23px,#8ecbe522 24px 25px);
-    transform:perspective(270px) rotateX(49deg) scale(1.4); transform-origin:center top;
-    mask-image:linear-gradient(transparent,#000 45%,transparent);
+    inset:24% -25% -26%;
+    transform:perspective(400px) rotateX(48deg); transform-origin:center 22%;
+    background:
+        repeating-linear-gradient(90deg,transparent 0 63px,#a6c9d323 64px 65px),
+        repeating-linear-gradient(0deg,transparent 0 39px,#a6c9d329 40px 41px),
+        linear-gradient(90deg,#234b5d,#192433 45% 55%,#544036);
+    mask-image:linear-gradient(transparent,#000 36%,#000 84%,transparent);
+}
+.pet-battle-arena::after {
+    inset:0;
+    background:
+        linear-gradient(180deg,transparent,#c7e4e878 24%,#c7e4e821 76%,transparent) center/1px 100% no-repeat,
+        linear-gradient(90deg,transparent 5%,var(--arena-blue) 33%,transparent 49% 51%,var(--arena-amber) 67%,transparent 95%) top/100% 2px no-repeat;
+}
+.pet-battle-arena [data-team-side="0"] { --arena-side:var(--arena-blue); }
+.pet-battle-arena [data-team-side="1"] { --arena-side:var(--arena-amber); }
+.pet-battle-arena .pet-battle-side[data-team-side] {
+    background:linear-gradient(180deg,#0e1926d9,#10192738 37%,#0c1423a6);
+    border:1px solid color-mix(in srgb,var(--arena-side) 34%,transparent);
+    box-shadow:inset 0 1px color-mix(in srgb,var(--arena-side) 26%,transparent);
+}
+.pet-battle-arena .pet-battle-side[data-team-side] > small { color:#c2d0dd; }
+.pet-battle-arena .pet-team-slot[data-team-side] > small:first-child {
+    color:color-mix(in srgb,var(--arena-side) 60%,white);
+    font-weight:700;
+}
+.pet-battle-arena .pet-team-pet-name,.pet-battle-arena .pet-team-guardian { color:#c2d0dd; }
+.pet-battle-arena .pet-battle-versus {
+    padding:.2rem 0; border:1px solid #c8ab7670; border-radius:.5rem;
+    background:#151f2d; letter-spacing:.04em;
 }
 .pet-battle-arena .pet-battle-model { background:none; pointer-events:none; }
 .pet-battle-arena .pet-battle-ready-under-power { position:relative; z-index:2; }
@@ -16381,17 +16412,114 @@ body.theme-dark .pet-power-badge { border-color:#fbbf2480; background:linear-gra
     100% { opacity:0; transform:rotate(var(--beam-angle)) translateY(var(--ray-offset)) scaleX(1); }
 }
 .pet-leaf-arrow { position:absolute; width:45px; height:12px; left:var(--strike-x); top:var(--strike-y); background:linear-gradient(90deg,#549f43,#eaffbf); clip-path:polygon(0 10%,16% 36%,76% 36%,76% 0,100% 50%,76% 100%,76% 64%,16% 64%,0 90%,6% 50%); opacity:0; animation:pet-leaf-arrow-flight .21s .42s linear both; }
-.pet-ascended-impact { position:absolute; left:clamp(32px,var(--impact-x),calc(100% - 32px)); top:var(--impact-y); width:clamp(54px,10vw,92px); aspect-ratio:1; display:grid; place-items:center; pointer-events:none; animation:pet-ascended-impact .48s var(--impact-delay) ease-out both; }
-.pet-ascended-impact::before { content:''; position:absolute; inset:12%; border:1px solid currentColor; border-radius:50%; box-shadow:0 0 14px currentColor; opacity:.6; }
-.pet-ascended-impact svg { width:100%; height:100%; overflow:visible; fill:none; stroke:currentColor; stroke-width:3.5; stroke-linecap:round; stroke-linejoin:round; filter:drop-shadow(0 0 5px currentColor); }
-@keyframes pet-ascended-impact {
-    0% { opacity:0; transform:translate(-50%,-50%) scale(.45); }
-    24% { opacity:1; }
-    100% { opacity:0; transform:translate(-50%,-50%) scale(1.24); }
+.pet-ascended-fx {
+    position:absolute; inset:0; overflow:hidden; pointer-events:none;
+    --ascended-white:color-mix(in srgb,currentColor 26%,white);
+}
+.pet-ascended-charge,
+.pet-ascended-impact {
+    position:absolute; display:grid; place-items:center; aspect-ratio:1; translate:-50% -50%;
+}
+.pet-ascended-charge {
+    left:var(--cast-x); top:var(--cast-y); width:clamp(42px,12vw,104px);
+    border-radius:50%;
+    background:radial-gradient(closest-side,var(--ascended-white),currentColor 16%,transparent 64%);
+    animation:pet-ascended-charge .57s var(--cast-delay) ease-out both;
+}
+.pet-ascended-charge::before,.pet-ascended-charge::after {
+    content:''; position:absolute; inset:8%; border:1px solid currentColor; border-radius:50%;
+    box-shadow:0 0 10px currentColor,inset 0 0 8px currentColor;
+}
+.pet-ascended-charge::after { inset:21%; border:2px dashed var(--ascended-white); rotate:18deg; }
+@keyframes pet-ascended-charge {
+    0% { opacity:0; transform:scale(1.34) rotate(-25deg); }
+    34% { opacity:.9; }
+    72% { opacity:.65; transform:scale(.74) rotate(20deg); }
+    100% { opacity:0; transform:scale(.38) rotate(44deg); }
+}
+.pet-ascended-trail,.pet-ascended-shot {
+    position:absolute; left:var(--cast-x); top:var(--cast-y);
+    width:var(--beam-length,31%); height:0; transform-origin:left center;
+    transform:rotate(var(--beam-angle,0deg));
+}
+.pet-ascended-trail i {
+    position:absolute; left:0; top:var(--ribbon-y,0);
+    width:100%; height:clamp(14px,4vw,38px);
+    border-top:2px solid var(--ascended-white); border-radius:56% 40% 65% 45%;
+    background:linear-gradient(180deg,currentColor,transparent 75%);
+    box-shadow:0 -3px 12px color-mix(in srgb,currentColor 52%,transparent);
+    transform-origin:left center;
+    animation:pet-ascended-ribbon .41s calc(var(--cast-delay) + var(--ribbon-delay,210ms)) ease-out both;
+}
+.pet-ascended-trail i:nth-child(2) { --ribbon-y:-20px; --ribbon-delay:260ms; scale:1 .65; }
+.pet-ascended-trail i:nth-child(3) { --ribbon-y:12px; --ribbon-delay:305ms; scale:1 .48; }
+@keyframes pet-ascended-ribbon {
+    0% { opacity:0; transform:scale(.12,.25) rotate(-9deg); }
+    48% { opacity:.78; }
+    100% { opacity:0; transform:scale(1.04,.35) rotate(4deg); }
+}
+.pet-ascended-shot i {
+    position:absolute; left:0; top:var(--shot-y,0); width:26%; height:5px;
+    border-radius:70%; background:linear-gradient(90deg,transparent,currentColor,var(--ascended-white));
+    box-shadow:0 0 8px currentColor;
+    animation:pet-ascended-streak .24s calc(var(--cast-delay) + var(--shot-delay,390ms)) linear both;
+}
+.pet-ascended-shot i + i { --shot-y:9px; --shot-delay:425ms; }
+.pet-lava-volley .pet-ascended-shot i:first-child { --shot-delay:250ms; }
+@keyframes pet-ascended-streak {
+    0% { opacity:0; left:0; }
+    35%,75% { opacity:1; }
+    100% { opacity:0; left:74%; }
+}
+.pet-ascended-impact {
+    left:clamp(30px,var(--impact-x),calc(100% - 30px)); top:var(--impact-y);
+    width:clamp(68px,15vw,144px);
+    --burst-scale:1;
+}
+.pet-ascended-impact.is-critical { --burst-scale:1.22; }
+.pet-ascended-impact::before {
+    content:''; position:absolute; inset:-12%; border-radius:50%;
+    background:radial-gradient(closest-side,var(--ascended-white),currentColor 20%,transparent 78%);
+    animation:pet-ascended-flash .52s var(--impact-delay) ease-out both;
+}
+.pet-ascended-impact svg {
+    position:absolute; width:76%; height:76%; overflow:visible;
+    fill:none; stroke:var(--ascended-white); stroke-width:3; stroke-linecap:round; stroke-linejoin:round;
+    filter:drop-shadow(0 0 6px currentColor);
+    animation:pet-ascended-flash .68s var(--impact-delay) ease-out both;
+}
+@keyframes pet-ascended-flash {
+    0% { opacity:0; transform:scale(.35); }
+    17% { opacity:1; transform:scale(var(--burst-scale)); }
+    100% { opacity:0; transform:scale(calc(var(--burst-scale) * 1.12)); }
+}
+.pet-ascended-shockwave,.pet-ascended-shockwave::after {
+    position:absolute; inset:0; border:2px solid currentColor; border-radius:50%;
+    box-shadow:0 0 13px currentColor,inset 0 0 8px currentColor;
+    animation:pet-ascended-wave .65s var(--impact-delay) ease-out both;
+}
+.pet-ascended-shockwave::after { content:''; inset:10%; border-style:dashed; box-shadow:none; }
+@keyframes pet-ascended-wave {
+    0% { opacity:0; transform:scale(.24); }
+    18% { opacity:.86; }
+    100% { opacity:0; transform:scale(calc(1.6 * var(--burst-scale))); }
+}
+.pet-ascended-shard {
+    position:absolute; left:50%; top:50%; width:var(--length); height:3px;
+    transform-origin:left center; border-radius:90% 0;
+    background:linear-gradient(90deg,currentColor,var(--ascended-white));
+    box-shadow:0 0 6px currentColor;
+    animation:pet-ascended-shard .55s calc(var(--impact-delay) + var(--lag)) ease-out both;
+}
+@keyframes pet-ascended-shard {
+    0% { opacity:0; transform:rotate(var(--angle)) translateX(8px) scaleX(.2); }
+    18% { opacity:.92; }
+    100% { opacity:0; transform:rotate(var(--angle)) translateX(calc(var(--reach) * var(--burst-scale))) scaleX(.5); }
 }
 @media(prefers-reduced-motion:reduce) {
-    .pet-ascended-impact { animation-name:pet-ascended-impact-fade; transform:translate(-50%,-50%); }
-    @keyframes pet-ascended-impact-fade { 0%,100% { opacity:0; } 30% { opacity:1; } }
+    .pet-ascended-trail,.pet-ascended-shot,.pet-ascended-shard,.pet-ascended-shockwave { display:none; }
+    .pet-ascended-charge,.pet-ascended-impact::before,.pet-ascended-impact svg { animation-name:pet-ascended-fade; }
+    @keyframes pet-ascended-fade { 0%,100% { opacity:0; } 30% { opacity:.72; } }
 }
 @keyframes pet-leaf-arrow-flight {
     0% { opacity:1; transform:translate(-50%,-50%) rotate(var(--beam-angle)); }
@@ -16610,13 +16738,7 @@ body.theme-dark .pet-power-badge { border-color:#fbbf2480; background:linear-gra
     margin-block: .65rem;
 }
 
-.pet-team-grid.pet-battle-arena { align-items:start; }
-.pet-team-grid.pet-battle-arena .pet-team-slot {
-    background: transparent;
-    border-color: #a4c6de38;
-}
-.pet-team-grid.pet-battle-arena [data-team-side="0"] > small:first-child { color:#92e7f7; }
-.pet-team-grid.pet-battle-arena [data-team-side="1"] > small:first-child { color:#ffd1a9; }
+.pet-team-grid.pet-battle-arena { align-items:stretch; }
 
 .pet-team-slot {
     display: grid;

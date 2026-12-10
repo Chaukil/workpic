@@ -1639,6 +1639,7 @@ test('Firestore-only 2v2 reserves and settles each own profile with no callable'
  let clock=Date.UTC(2026,11,6), active='';
  class Clock extends Date{static now(){return clock;}}
  const docs=new Map(), profileRef=()=>`users/${active}`;
+ let denyProfileRead=false;
  const snapshot=id=>({data:()=>structuredClone(docs.get(id))});
  const context=vm.createContext({
   Date:Clock, crypto, db:{}, collection:(_db,name)=>name, doc:(collection,id)=>`${collection}/${id}`,
@@ -1651,7 +1652,7 @@ test('Firestore-only 2v2 reserves and settles each own profile with no callable'
   runTransaction:async (_db,callback)=>{
    const writes=[];
    const result=await callback({
-    get:async key=>{assert.equal(writes.length,0);return snapshot(key);},
+    get:async key=>{assert.equal(writes.length,0);assert.ok(!denyProfileRead||!key.startsWith('users/'),'joining does not read a pet profile');return snapshot(key);},
     set:(key,value)=>writes.push([key,value]),update:(key,value)=>writes.push([key,{...docs.get(key),...value}])
    });
    for(const [key,value] of writes)docs.set(key,structuredClone(value));
@@ -1686,14 +1687,16 @@ test('Firestore-only 2v2 reserves and settles each own profile with no callable'
  clock+=60000;
  await assert.rejects(doAction('absent','join'),/không còn hiệu lực/);
  for(const uid of ['absent','d','c','b'])await doAction('a','invite',{member:uid});
+ denyProfileRead=true;
  for(const uid of users.slice(1))await doAction(uid,'join');
+ denyProfileRead=false;
  clock+=5000;
  const reinvited=await doAction('a','invite',{member:'b'});
  assert.equal(seatHelpers.petTeamPendingInvite(reinvited.match,'b',clock),true);
  const rejoined=await doAction('b','join');
  assert.equal(seatHelpers.petTeamPendingInvite(rejoined.match,'b',clock),false);
  assert.deepEqual(Array.from(rejoined.match.slots),users);
- assert.deepEqual(Object.keys(docs.get(`petBattles/${id}`).previews).sort(),users);
+ assert.deepEqual(Object.keys(docs.get(`petBattles/${id}`).previews),['a']);
  const guestId=attendancePetRecords(docs.get('users/a').attendancePet,clock)[1].id;
  const changed=await doAction('a','preview',{petId:guestId});
  assert.equal(changed.match.previews.a.petId,guestId);
@@ -1806,10 +1809,10 @@ test('2v2 background reads do not block Ready or restore stale room data', async
  const source=fs.readFileSync('app.js','utf8');
  const start=source.indexOf('    async function requestTeamRoom(');
  const end=source.indexOf('    function tickTeamRoom(',start);
- const teamRoom={match:{id:'room',ready:{}},busy:false,reading:false,revision:0};
+ const teamRoom={match:{id:'room',ready:{}},rooms:[],notices:[],busy:false,reading:false,revision:0};
  let replyToRead;
  const context=vm.createContext({teamRoom,PET_CLOUD_ENABLED:false,state:{uid:'a'},mine:()=>true,
-  renderTeamRoom(){},showTeamRequestMessage(){},firestoreTeamRequest:action=>action==='get'
+  renderTeamRoom(){},showTeamRequestMessage(){},updateInvites(){},firestoreTeamRequest:action=>action==='get'
    ?new Promise(resolve=>{replyToRead=resolve;})
    :Promise.resolve({match:{id:'room',ready:{a:true}}})});
  vm.runInContext(source.slice(start,end),context);
@@ -1821,6 +1824,10 @@ test('2v2 background reads do not block Ready or restore stale room data', async
  assert.equal(teamRoom.match.ready.a,true);
  assert.equal(teamRoom.busy,false);
  assert.equal(teamRoom.reading,false);
+ teamRoom.connectionError='permission-denied';
+ context.firestoreTeamRequest=async()=>({match:{id:'room',joined:{a:true}}});
+ assert.equal((await context.requestTeamRoom('join')).match.joined.a,true);
+ assert.equal(teamRoom.connectionError,'');
 });
 
 test('cloud pets migrate once and the server settles both profiles once without connected players', async () => {
@@ -3225,6 +3232,7 @@ if(process.argv.includes('--pet')||process.argv.includes('--pet-portraits')) awa
   code=code.replace(`import('${moduleUrl}')`,'Promise.resolve(THREE)').replace('return {start,stop,update,preview,thumbnail,','return {inspect:()=>state,start,stop,update,preview,thumbnail,');
   const script=`import * as THREE from './${moduleFile}';
 ${shared}
+${source.slice(source.indexOf('const PET_ASCENDED_IMPACTS='),source.indexOf('function placePetProjectileFx('))}
 const renderAttendancePet=()=>{};
 ${code}
 try {
@@ -3328,6 +3336,37 @@ try {
  const eggImage=await peerRenderer.thumbnail(attendancePetView(newAttendancePet(now),now));
  check(creatureImage.startsWith('data:image/png')&&eggImage.startsWith('data:image/png')&&creatureImage!==eggImage,'hidden renderer captures distinct real creature and egg images');
  const decoded=new Image();decoded.src=creatureImage;await decoded.decode();check(decoded.naturalWidth>0&&decoded.naturalHeight>0,'thumbnail is a decodable image');
+ const effects=document.createElement('div');
+ effects.className='pet-battle-skill';
+ document.body.append(effects);
+ const positions={originX:'20%',originY:'40%',hitX:'80%',hitY:'55%',age:140};
+ for(const branch of Object.keys(ATTENDANCE_PET_BRANCHES)){
+  appendPetAscendedFx(effects,{level:30,branch},positions);
+  check(!effects.children.length,branch+' level 30 keeps its regular effects');
+  appendPetAscendedFx(effects,{level:40,branch},{...positions,landed:false});
+  check(effects.querySelector('.pet-ascended-trail')&&!effects.querySelector('.pet-ascended-impact'),branch+' shows a cast when dodged, without contact effects');
+  effects.replaceChildren();
+  appendPetAscendedFx(effects,{level:40,branch},{hitX:'80%',hitY:'55%',age:140,critical:true});
+  const impact=effects.querySelector('.pet-ascended-impact');
+  check(effects.querySelector('.pet-ascended-shot')&&impact?.classList.contains('is-critical')&&impact.querySelectorAll('.pet-ascended-shard').length===24,branch+' critical hit adds the projectile trail and 24 shards');
+  check(getComputedStyle(impact.querySelector('svg')).animationDelay==='0.49s',branch+' impact is synchronized with the turn');
+  effects.replaceChildren();
+ }
+ effects.remove();
+ const arenaLayout=(team)=>{
+  const stage=document.createElement('div');
+  stage.className=team?'pet-battle-arena pet-team-grid':'pet-battle-arena';
+  const side=index=>'<div class="pet-battle-side'+(team?' pet-team-slot':'')+'" data-team-side="'+index+'"></div>';
+  stage.innerHTML=team?side(0)+side(1)+side(0)+side(1):side(0)+'<div class="pet-battle-versus">VS</div>'+side(1);
+  document.body.append(stage);
+  return stage;
+ };
+ const duelLayout=arenaLayout(false),teamLayout=arenaLayout(true);
+ check(getComputedStyle(duelLayout).backgroundImage===getComputedStyle(teamLayout).backgroundImage,'1v1 and 2v2 share the arena surface');
+ check(getComputedStyle(duelLayout).gridTemplateColumns.split(' ').length===3&&getComputedStyle(teamLayout).gridTemplateColumns.split(' ').length===2,'each mode keeps its columns on the phone viewport');
+ check(getComputedStyle(teamLayout.children[0]).borderColor===getComputedStyle(duelLayout.children[0]).borderColor&&
+  getComputedStyle(teamLayout.children[0]).borderColor!==getComputedStyle(teamLayout.children[1]).borderColor,'blue and amber teams share their card colors across modes');
+ duelLayout.remove();teamLayout.remove();
  const teamSlot=document.createElement('div');
  teamSlot.dataset.teamSide='1';
  teamSlot.innerHTML='<div id="team-test" class="pet-battle-model" style="width:150px;height:170px"><span id="team-test-art"></span></div>';
@@ -3345,19 +3384,21 @@ try {
   check(JSON.stringify(team.model.children.filter(part=>!part.userData.weaponSide).map(part=>part.type))===JSON.stringify(bodyParts),branch+' keeps the level 30 body');
   const skill=petBattleSkill(ascended);
   check(team.rig.some(part=>part.mesh.userData.weaponSide)&&skill.weapon&&skill.motion!=='breath',branch+' equips and attacks with a weapon');
+  const mounts=team.rig.filter(part=>part.mesh.userData.weaponSide);
+  check(mounts.every(({mesh})=>mesh.children[0].scale.x>=1.28&&mesh.children[0].children.some(child=>child.isSprite)),branch+' has larger equipment with smoke on every weapon');
   if(skill.motion==='bow'||skill.motion==='cannon')check(team.projectileOrigin.parent.parent.userData.weaponSide,branch+' fires from its weapon');
  }
  teamRenderer.duelPose({facing:Math.PI,attackAt:Date.now(),skill:petBattleSkill(team.view),meleeOffset:{x:-108,y:40}});
  await new Promise(resolve=>requestAnimationFrame(resolve));
  check(Number.isFinite(team.model.scale.x)&&team.model.scale.x>0,'2v2 model scale: '+team.model.scale.x);
- const railColor=team.platform.children[2].material.color.getHexString();
+ const railColor=team.platform.children[1].material.color.getHexString();
  check(railColor==='ed9e66','2v2 opposing platform trim: '+railColor);
  teamRenderer.stop();teamSlot.remove();
  const arenaButton=document.createElement('div');arenaButton.id='arena-test';arenaButton.className='pet-battle-model';arenaButton.innerHTML='<span id="arena-test-art"></span>';document.body.appendChild(arenaButton);
  const arenaRenderer=createAttendancePet3D('arena-test','arena-test-art',null,'arena');arenaRenderer.start();arenaRenderer.update(attendancePetView(pet,now));arenaRenderer.duelPose({facing:Math.PI,attackAt:Date.now(),skill:{motion:'claw',variant:4},skillColor:'#f97316'});
  await new Promise(resolve=>setTimeout(resolve,150));
  const arena=arenaRenderer.inspect();check(arena?.renderer&&arena.renderer!==peer.renderer,'arena has an independent real WebGL model');
- check(arena.renderer.toneMapping===THREE.AgXToneMapping&&arena.platform?.children.length===4,'arena uses AgX and draws the lit 3D platform and contact shadow');
+ check(arena.renderer.toneMapping===THREE.AgXToneMapping&&arena.platform?.getObjectByName('arena-markings')&&arena.contactShadow,'arena uses AgX and draws the lit 3D platform and contact shadow');
  if(MOBILE_BATTLE_MODE)check(Math.abs(arena.renderer.getPixelRatio()-.75)<.001&&!arena.renderer.getContext().getContextAttributes().antialias,'mobile arena caps pixel density and disables antialiasing');
  const sphereGeometries=new Set();arena.model.traverse(object=>{if(object.geometry?.type==='SphereGeometry')sphereGeometries.add(object.geometry);});
  check(sphereGeometries.size<=1,'battle model reuses its sphere geometry');

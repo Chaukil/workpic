@@ -327,6 +327,13 @@ ready. Players can settle their own results or recover expired stakes on
 returning to the app. Existing `petProfiles` documents are owner-readable so the
 browser can detect migrated accounts without creating a replacement pet.
 
+If an invited player can see a 2v2 challenge but Firestore denies joining,
+check that the active rules include the version 2 `allow update` branch
+and its `validTeamUpdate` helpers in the `/petBattles/{battleId}` block below.
+Reading an invitation and accepting it require separate permissions.
+After publishing the rules, the invited player can click **Tham gia** again
+while the invitation is still active. Keep the other deployed collection rules.
+
 ```firestore
 rules_version = '2';
 
