@@ -312,6 +312,9 @@ add one point each, and levels 10–30 add two each. Existing
 three-field battles remain supported. New combat sums separately mitigated physical
 and magic damage; deterministic seeded rolls apply capped dodge (40%) and critical
 chance (35%, 1.5x damage), each at 0.5 percentage points per allocated point.
+Base maximum HP is 500 plus 100 per level above level 1 and nine per health point.
+Direct attack damage uses ×1 for levels 1–29, ×1.5 for levels 30–39,
+and ×2 at level 40 before round-to-integer and defensive effects.
 Winner claims set the participating pet's `victoryAuraUntil` in the same profile
 transaction as payment. Expiry is combat end plus one hour, independent of claim
 time; timers merely render it and never extend it or write to Firestore.

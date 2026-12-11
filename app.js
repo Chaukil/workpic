@@ -836,6 +836,14 @@ function petTeamOpenSlots(room){
     }
     return room.slots;
 }
+function petTeamMoveToOpenSlot(room,uid,index){
+    const slots=petTeamOpenSlots(room), current=slots.indexOf(uid);
+    if(current<0||!room.joined[uid]||!Number.isInteger(index)||slots[index]!==null)
+        throw new Error('Ô này không còn trống để đổi chỗ.');
+    [slots[current],slots[index]]=[null,uid];
+    delete room.ready[uid];
+    room.swaps={};
+}
 function petTeamToggleBot(room,index){
     if(!Number.isInteger(index)||index<0||index>=room.slots.length)throw new Error('Chọn ô để thêm Bot.');
     const member=room.slots[index], bots=room.bots??={};
@@ -862,9 +870,24 @@ function petTeamBotFighter(room,index,players){
     const level=teammate?.appearance.level||Math.max(1,...rivals.map(rival=>rival?.appearance.level||0));
     const branches=selectablePetBranches.map(([key])=>key);
     const branch=level>9?branches[(level+index)%branches.length]:null;
-    const form=attendancePetCatalog(branch)[Math.min(ATTENDANCE_PET_MAX_LEVEL,level)-1];
+    const form=attendancePetCatalog(branch)[level-1];
+    const front=index%2===0;
+    const threat=rivals.reduce((sum,rival)=>sum+(rival?.stats?.attack||0)-(rival?.stats?.magic||0),0);
+    const weights=front?[14,14,12,8,8,10,8,26]:[23,23,5,5,5,12,17,10];
+    const adjustment=threat>0?3:threat<0?-3:0;
+    weights[3]-=adjustment;
+    weights[4]+=adjustment;
+    const budget=petBattleBudget(level)-weights.length;
+    let cumulative=0, allocated=0;
+    const stats=Object.fromEntries(Object.keys(PET_TEAM_STATS).map((key,i)=>{
+        cumulative+=weights[i];
+        const total=Math.floor(budget*cumulative/100);
+        const points=1+total-allocated;
+        allocated=total;
+        return [key,points];
+    }));
     return {uid:room.slots[index],petId:room.slots[index],name:'Bot',petName:form.name,team:side,bot:true,
-        budgetVersion:2,stats:petTeamBalancedStats(level),element:[...PET_BATTLE_ELEMENTS.keys()][(level+index)%PET_BATTLE_ELEMENTS.size],
+        budgetVersion:2,stats,element:front?'water':'metal',
         appearance:{form,level,branch,dead:false,egg:false}};
 }
 function petTeamRpsChoices(room,humanChoice,botChoice){
@@ -1004,8 +1027,8 @@ function petBattleNumber(value){return Number(value.toFixed(2));}
 const petBattleAmountFormat=new Intl.NumberFormat('en-US',{maximumFractionDigits:0});
 function petBattleAmount(value){return petBattleAmountFormat.format(value).replaceAll(',', ' ');}
 function petBattleMaxHp(stats,appearance={}){
-    const bonus=appearance.level>=ATTENDANCE_PET_MAX_LEVEL&&appearance.branch?2000:appearance.branch&&appearance.level>=9?500:0;
-    return petBattleNumber(500+stats.health*9+bonus+(appearance.branch&&appearance.level>=ATTENDANCE_PET_ASCENDED_LEVEL?4000:0));
+    const level=Math.max(1,Math.min(ATTENDANCE_PET_ASCENDED_LEVEL,Math.floor(Number(appearance.level)||1)));
+    return petBattleNumber(500+stats.health*9+(level-1)*100);
 }
 function petBattlePower(stats){
     const base=6*((Number(stats.attack)||0)+(Number(stats.magic)||0))+
@@ -1029,7 +1052,7 @@ function petBattleRps(first,second){
     const choices=['rock','paper','scissors'];if(!choices.includes(first)||!choices.includes(second))throw new Error('Lựa chọn oẳn tù tì không hợp lệ.');
     return first===second?null:({rock:'scissors',paper:'rock',scissors:'paper'}[first]===second?0:1);
 }
-function petBattleSimulation(players,firstUid,matchId='',targets={}){
+function petBattleSimulation(players,firstUid,matchId=''){
     const teamBattle=players.length===4;
     if((!teamBattle&&players.length!==2)||new Set(players.map(p=>p.uid)).size!==players.length||!players.some(p=>p.uid===firstUid))throw new Error('Đội hình trận đấu không hợp lệ.');
     players.forEach(p=>petBattleStats(p.stats,p.appearance.level,
@@ -1050,17 +1073,17 @@ function petBattleSimulation(players,firstUid,matchId='',targets={}){
         return next;
     };
     const teamsAlive=()=>teamBattle?hp.slice(0,2).some(value=>value>0)&&hp.slice(2).some(value=>value>0):hp.every(value=>value>0);
+    const frontOf=side=>hp[side*2]>0?side*2:side*2+1;
     let seed=2166136261;for(const c of JSON.stringify([players,firstUid],(key,value)=>key==='element'?undefined:value))seed=Math.imul(seed^c.charCodeAt(0),16777619)>>>0;
     for(const char of matchId)seed=Math.imul(seed^char.charCodeAt(0),16777619)>>>0;
     const roll=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};
     while(teamsAlive()&&turns.length<PET_BATTLE_MAX_TURNS){
-        const facing=opposite(attacker), selected=teamBattle?players.findIndex(p=>p.uid===targets[players[attacker].uid]):-1;
-        const defender=selected>=0&&team(selected)!==team(attacker)&&hp[selected]>0?selected:
-            hp[facing]>0||!teamBattle?facing:facing^1;
+        const defender=teamBattle?frontOf(1-team(attacker)):opposite(attacker);
         const a=teamBattle?petBattleEffectiveStats(players[attacker],players[defender]):stats[attacker];
         const d=teamBattle?petBattleEffectiveStats(players[defender],players[attacker]):stats[defender],attack=a.attack;
         const self=effects[attacker],target=effects[defender],element=players[attacker].element,rival=players[defender].element;
         const modern=Object.hasOwn(a,'magic')||Object.hasOwn(d,'magic');
+        const damageScale=petGuardianAscension(players[attacker].appearance.level);
         const spirit=petBattleSpirit(element);
         const bonus=petGuardianAscension(players[attacker].appearance.level),rivalBonus=petGuardianAscension(players[defender].appearance.level);
         const ultimate=petUltimateTuning(element,players[attacker].appearance.level),rivalUltimate=petUltimateTuning(rival,players[defender].appearance.level);
@@ -1096,7 +1119,7 @@ function petBattleSimulation(players,firstUid,matchId='',targets={}){
             const defenseMultiplier=100/(100+hitDefense);
             const hitPhysical=modern?(5+attack*2)*defenseMultiplier*100/(100+(d.physicalReduction||0)*2):(10+attack*2)*defenseMultiplier;
             const hitMagic=modern?(a.magic||0)*2*defenseMultiplier*100/(100+(d.magicReduction||0)*2):0;
-            let hitDamage=hitDodged?0:Math.max(1,Math.round((modern?hitPhysical+hitMagic:hitPhysical)*hitMultiplier*(element==='griffin'?1+.15*bonus:1)*(element==='cerberus'&&special?1.12*ultimate:1)));
+            let hitDamage=hitDodged?0:Math.max(1,Math.round((modern?hitPhysical+hitMagic:hitPhysical)*damageScale*hitMultiplier*(element==='griffin'?1+.15*bonus:1)*(element==='cerberus'&&special?1.12*ultimate:1)));
             if(target.armorBreak>0)target.armorBreak--;
             if(hitDodged&&rival==='kitsune'){
                 target.foxDodgeBonus=0;
@@ -1105,8 +1128,8 @@ function petBattleSimulation(players,firstUid,matchId='',targets={}){
             if(!hitDodged)landed++;
             hitResults.push({damage:hitDamage,dodged:hitDodged,critical:hitCritical});
             damage+=hitDamage;
-            physical+=hitDodged?0:hitPhysical*hitMultiplier;
-            magic+=hitDodged?0:hitMagic*hitMultiplier;
+            physical+=hitDodged?0:hitPhysical*hitMultiplier*damageScale;
+            magic+=hitDodged?0:hitMagic*hitMultiplier*damageScale;
             critical ||= hitCritical;
         }
         if(self.criticalTurns>0&&(bonus===1||landed>0))self.criticalTurns--;
@@ -1151,8 +1174,9 @@ function petBattleSimulation(players,firstUid,matchId='',targets={}){
             ?petBattleNumber(damageTaken*((rival==='qilin'?petQilinReflection(rivalBonus,target.reflectTurns>0?rivalUltimate:0):0)+(guard?.qilin?.10:0))):0;
         if(guard?.qilin&&damageTaken>0)delete guard.qilin;
         if(guard?.kitsune)delete guard.kitsune;
+        const reflectedTo=teamBattle?frontOf(team(attacker)):attacker;
         if(reflectedDamage){
-            hp[attacker]=Math.max(0,petBattleNumber(hp[attacker]-reflectedDamage));
+            hp[reflectedTo]=Math.max(0,petBattleNumber(hp[reflectedTo]-reflectedDamage));
         }
         const criticalHeal=rival==='qilin'&&target.reflectTurns>0&&(critical||rivalBonus>=2)&&damageTaken>0&&hp[defender]>0
             ?Math.min(maxHp[defender]-hp[defender],petBattleNumber(maxHp[defender]*petQilinHealRate(rivalBonus)*(1-(target.healingReductionTurns>0?target.healingReduction:0)))):0;
@@ -1200,7 +1224,7 @@ function petBattleSimulation(players,firstUid,matchId='',targets={}){
             physical:modern&&damage?physical:0,
             magic:modern&&damage?magic:0,
             ...(special?{special:players[attacker].element,specialName:spirit.move,spiritName:spirit.name,specialIcon:spirit.icon}:{}),...(burnCleansed?{burnCleansed:true}:{}),
-            ...(blocked||absorbed?{blocked:true,blockedDamage:petBattleNumber(blocked+absorbed)}:{}),...(reflectedDamage?{reflectedDamage}:{}),...(scorched?{burnDamage:scorched,burnPassiveDamage:burn.passive,burnUltimateDamage:burn.ultimate}:{}),
+            ...(blocked||absorbed?{blocked:true,blockedDamage:petBattleNumber(blocked+absorbed)}:{}),...(reflectedDamage?{reflectedDamage,...(reflectedTo!==attacker?{reflectedUid:players[reflectedTo].uid}:{})}:{}),...(scorched?{burnDamage:scorched,burnPassiveDamage:burn.passive,burnUltimateDamage:burn.ultimate}:{}),
             ...(appliedBurn?{burnApplied:appliedBurn,burnTurns:2}:{}),
             ...(healed?{healed}:{}),...(special&&element==='water'?{shielded:true}:{}),
             ...(foxHealed?{dodgeHealed:foxHealed}:{}),...(criticalHeal?{criticalHeal}:{}),
@@ -1430,17 +1454,17 @@ const PET_BRANCH_ATTACK_FX={
     pincer:{color:'#dfb0ff',path:'M13 16Q38 9 40 32T13 50M57 16Q32 9 30 32T57 50',description:'Khép hai càng giáp tím vào đối thủ trong một cú kẹp.'}
 };
 const PET_ASCENDED_ATTACKS={
-    fish:['Trấn Hải Chùy · Vỡ Đại Triều','hammer','hammer','hammer','Giơ búa sóng qua vai rồi nện xuống đối thủ.'],
-    dino:['Thanh Long Đao · Phá Hải','cleave','water-cleave','glaive','Vung trường đao bằng một tay rồi chém xuống, tung sóng nước về phía đối thủ.'],
-    bird:['Liệt Nhật Thương','thrust','flame-feather','spear','Sải cánh áp sát rồi đâm tới bằng thương lửa.'],
-    beast:['Bạch Hổ Song Đao Phá Thành','cross','silver-claw','blades','Vồ tới và chém chéo bằng đôi đao bạc.'],
-    arthropod:['Tử Giáp Liêm Đoạt Ảnh','cleave','pincer','scythe','Nâng lưỡi rìu thần chết qua đầu rồi bổ thẳng từ trên xuống.'],
-    arctic:['Hàn Phủ Bổ Cực Quang','cleave','frost-claw','axe','Giơ rìu băng lên cao rồi bổ xuống.'],
-    savanna:['Lôi Chùy Động Cửu Thiên','cleave','lightning','mace','Nện chùy cầu sấm, tạo vòng điện tại điểm va chạm.'],
-    swamp:['Cửu Xà Độc Kích','thrust','venom','trident','Dồn độc khí lên đinh ba rồi đâm thẳng về phía trước.'],
-    plant:['Vạn Diệp Thần Tiễn','bow','leaf','bow','Giương cung cổ mộc và phóng một mũi tên lá.'],
-    gorilla:['Hạch Tâm Pháo Dung Nham','cannon','nuclear','cannon','Xoay cụm nòng của pháo tinh thể và bắn loạt cầu dung nham.'],
-    titanape:['Sơn Vương Cự Bổng','cleave','double-slam','maul','Vung cự bổng đá qua vai rồi giáng xuống.']
+    fish:['Huyền Vũ Định Hải','hammer','hammer','hammer','Huyền Vũ dồn uy lực đại dương vào một đòn giáng làm rung chuyển mặt đất.'],
+    dino:['Long Uy Chấn Cửu Tiêu','cleave','water-cleave','glaive','Thanh Long giáng đòn, cuốn sóng dữ về phía đối thủ.'],
+    bird:['Chu Tước Giáng Nhật','thrust','flame-feather','spear','Chu Tước sải cánh, lao tới trong luồng lửa rực như mặt trời.'],
+    beast:['Bạch Hổ Chấn Sơn Hà','cross','silver-claw','blades','Bạch Hổ vồ tới, để lại hai vệt sáng bạc đan chéo.'],
+    arthropod:['Thiên Giáp Đoạt Ảnh','cleave','pincer','scythe','Thiên Giáp Tử Tinh dồn sức rồi giáng đòn từ trên cao.'],
+    arctic:['Băng Hùng Ngự Cực Quang','cleave','frost-claw','axe','Băng Hùng giáng đòn cuốn theo hàn khí vùng cực.'],
+    savanna:['Lôi Tượng Giáng Thiên Lôi','cleave','lightning','mace','Lôi Tượng giáng đòn khiến sấm điện lan ra từ điểm va chạm.'],
+    swamp:['Cửu Xà Trấn Thâm Uyên','thrust','venom','trident','Cửu Xà hội tụ độc khí từ vực sâu rồi lao thẳng vào đối thủ.'],
+    plant:['Mộc Linh Hiệu Lệnh Vạn Diệp','bow','leaf','bow','Mộc Linh gọi sức sống của rừng cổ, phóng một luồng lá về phía đối thủ.'],
+    gorilla:['Đế Uy Hạch Quang','cannon','nuclear','cannon','Godzilla giải phóng năng lượng hạt nhân thành loạt cầu dung nham.'],
+    titanape:['Sơn Vương Chấn Thiên Địa','cleave','double-slam','maul','King Kong dồn sức của núi đá vào một đòn giáng rung chuyển chiến trường.']
 };
 function petBattleSkill({form,level,branch}){
     if(level>=ATTENDANCE_PET_ASCENDED_LEVEL&&Object.hasOwn(PET_ASCENDED_ATTACKS,branch)){
@@ -9522,7 +9546,7 @@ function createAttendancePet3D(buttonId='attendancePetSwimmer',artId='attendance
         disposeBattleResult(s);
         if (!s.model) return;
         const geometries=new Set(),materials=new Set(),textures=new Set();
-        s.model.traverse(object=>{if(object.geometry)geometries.add(object.geometry);const mats=object.material?Array.isArray(object.material)?object.material:[object.material]:[];mats.forEach(mat=>materials.add(mat));});
+        s.model.traverse(object=>{if(object.isInstancedMesh)object.dispose();if(object.geometry)geometries.add(object.geometry);const mats=object.material?Array.isArray(object.material)?object.material:[object.material]:[];mats.forEach(mat=>materials.add(mat));});
         s.scene.remove(s.model);geometries.forEach(value=>value.dispose());materials.forEach(value=>{for(const key of ['map','bumpMap','roughnessMap'])if(value[key])textures.add(value[key]);value.dispose();});textures.forEach(value=>value.dispose());
     }
     function disposeBattleResult(s){
@@ -9800,13 +9824,104 @@ function createAttendancePet3D(buttonId='attendancePetSwimmer',artId='attendance
             if(weapon)equipAscendedWeapon();
             if(s.duel?.result)setBattleResult(s,s.duel.result);
         };
+        function sculptAscendedDragon(){
+            const cobalt=material('#183a67'), cobaltLight=material('#356598'), graphite=material('#182334');
+            const bone=material('#d4e2e7'), silver=material('#92bdd7'), mane=material('#322251');
+            const violet=material('#6749a3'), gold=material('#c9a569'), chest=material('#776069');
+            const cloth=material('#27293e'), glow=material('#a6f4fa');
+            cobaltLight.metalness=.54; cobaltLight.roughness=.36;
+            bone.roughness=.46; gold.metalness=.45;
+            glow.emissive.set('#478dce'); glow.emissiveIntensity=1.3;
+            const trace=(points,radii,mat,parent=group)=>tube(parent,points,radii,mat);
+
+            sphere(group,-.05,.34,0,.40,.56,.48,cobalt);
+            sphere(group,.06,-.03,0,.29,.29,.40,chest);
+            sphere(group,-.04,-.24,0,.38,.27,.43,cloth);
+            for(const side of [-1,1]){
+                const z=side;
+                sphere(group,.22,.52,z*.22,.23,.20,.25,chest).rotation.x=z*.23;
+                for(let i=0;i<3;i++){
+                    sphere(group,.28-i*.016,.31-i*.13,z*(.115-i*.014),.14,.095,.13,chest).rotation.x=z*.20;
+                }
+                trace([[.02,-.19,z*.26],[-.07,-.45,z*.33],[.12,-.72,z*.41],[-.04,-.91,z*.40]],[.24,.25,.18,.13],cloth);
+                for(let i=0;i<4;i++)trace([[.17,-.39-i*.11,z*.15],[.22,-.43-i*.11,z*.32],[.05,-.48-i*.11,z*.51]],
+                    [.011,.025,.008],mane);
+                trace([[-.04,-.86,z*.39],[-.09,-1.07,z*.42],[.08,-1.25,z*.44]],[.13,.13,.15],cobalt);
+                for(let i=0;i<3;i++){
+                    const toeZ=z*.44+(i-1)*.095;
+                    trace([[.03,-1.24,toeZ],[.25,-1.28,toeZ],[.39,-1.31,toeZ]],[.071,.063,.037],cobaltLight);
+                    trace([[.34,-1.30,toeZ],[.44,-1.32,toeZ],[.49,-1.37,toeZ]],[.044,.026,.004],bone);
+                }
+                sphere(group,-.02,.65,z*.52,.30,.32,.29,cobalt).rotation.z=.14;
+                trace([[.04,.59,z*.57],[.05,.34,z*.73],[.22,.16,z*.84],[.52,-.10,z*.88]],[.20,.22,.19,.11],cobalt);
+                sphere(group,.58,-.17,z*.89,.15,.13,.13,cobaltLight);
+                trace([[.43,-.09,z*.72],[.54,-.10,z*.87],[.46,-.11,z*1.02]],[.04,.08,.04],gold);
+                for(let i=0;i<3;i++){
+                    const digitZ=z*.89+(i-1)*.074;
+                    trace([[.63,-.17,digitZ],[.72,-.22,digitZ],[.66,-.30,digitZ]],[.047,.039,.024],cobalt);
+                    trace([[.67,-.29,digitZ],[.65,-.33,digitZ],[.59,-.32,digitZ]],[.024,.016,.003],bone);
+                }
+                for(let i=0;i<5;i++){
+                    const reach=.66+i*.095, height=.91+i*.044;
+                    trace([[-.12,.79,z*.31],[-.31,height,z*.63],[-.62,height+.07,z*reach],
+                        [-.84-i*.055,height+.03,z*reach],[-.98-i*.055,height+.17,z*(reach+.08)]],
+                        [.092,.100,.074,.048,.004],i%2?violet:mane);
+                    trace([[-.28,height+.047,z*.61],[-.61,height+.116,z*reach],[-.92-i*.043,height+.095,z*(reach+.025)]],
+                        [.017,.032,.003],i%2?cobaltLight:violet);
+                }
+            }
+
+            const plates=new T.InstancedMesh(sphereGeometry,cobaltLight,96);
+            const stamp=new T.Object3D();let plate=0;
+            for(const side of [-1,1])for(let row=0;row<8;row++){
+                const y=.79-row*.111,z=side*(.55+row*.043);
+                for(let column=0;column<6;column++){
+                    const angle=(column-2.5)*.28+(row%2)*.12;
+                    stamp.position.set(.08+Math.sin(angle)*.29+row*.049,y,z+side*Math.cos(angle)*.19);
+                    stamp.rotation.set(side*.25,0,-angle);
+                    stamp.scale.set(.059,.064,.029);
+                    stamp.updateMatrix();plates.setMatrixAt(plate++,stamp.matrix);
+                }
+            }
+            group.add(plates);
+
+            sphere(group,.07,.89,0,.20,.22,.23,cobalt);
+            sphere(group,.21,1.06,0,.29,.29,.25,cobalt);
+            sphere(group,.41,.98,0,.22,.14,.18,cobaltLight);
+            sphere(group,.42,.89,0,.18,.077,.16,graphite);
+            trace([[.44,.84,0],[.28,.76,0],[.37,.62,0],[.25,.48,0]],[.117,.16,.11,.006],graphite);
+            for(const side of [-1,1]){
+                const z=side;
+                trace([[.18,1.13,z*.21],[.10,1.02,z*.50],[-.09,1.09,z*.75],
+                    [-.13,1.40,z*.80],[.01,1.62,z*.73],[.09,1.79,z*.65]],[.118,.15,.12,.079,.045,.003],bone);
+                trace([[-.12,1.40,z*.78],[.01,1.62,z*.73],[.09,1.79,z*.65]],[.081,.047,.004],silver);
+                trace([[.28,1.23,z*.12],[.23,1.45,z*.20],[.30,1.65,z*.17]],[.064,.042,.003],cobaltLight);
+                sphere(group,.404,1.087,z*.155,.092,.040,.066,graphite).rotation.z=.2;
+                sphere(group,.440,1.090,z*.182,.048,.018,.040,glow).rotation.z=.17;
+                trace([[.35,1.15,z*.12],[.45,1.12,z*.19],[.33,1.17,z*.26]],[.036,.042,.007],cobaltLight);
+                trace([[.48,.96,z*.138],[.39,.81,z*.27],[.18,.63,z*.38],[.25,.43,z*.42],[.16,.35,z*.42]],
+                    [.029,.040,.029,.018,.004],graphite);
+                for(let i=0;i<3;i++)trace([[.47-i*.04,.929,z*(.075+i*.038)],[.48-i*.04,.887,z*(.075+i*.038)]],[.020,.003],bone);
+            }
+
+            trace([[-.13,-.17,-.41],[.17,-.17,-.38],[.28,-.19,0],[.17,-.17,.38],[-.13,-.17,.41]],[.057,.079,.082,.079,.057],violet);
+            for(let i=0;i<7;i++)sphere(group,.29-Math.abs(i-3)*.018,-.19,(i-3)*.105,.081,.086,.061,bone);
+            for(let i=0;i<5;i++)trace([[.31,-.25,(i-2)*.045],[.33,-.35,(i-2)*.056],[.29,-.43,(i-2)*.064]],
+                [.013,.014,.005],gold);
+            const tail=new T.Group();tail.position.set(-.26,-.15,0);group.add(tail);
+            trace([[0,0,0],[-.35,-.25,.16],[-.69,-.43,.36],[-1.12,-.34,.40],[-1.34,-.08,.32],[-1.39,.29,.20]],
+                [.22,.23,.18,.12,.083,.009],cobalt,tail);
+            for(let i=0;i<7;i++)cone(tail,-.27-i*.16,-.08-Math.sin(i*.46)*.20,.21+i*.022,.083-i*.007,.19-i*.013,i%2?cobaltLight:violet,1.0);
+            s.rig.push({mesh:tail,axis:'y',amount:.14,phase:1.3});
+        }
         function equipAscendedWeapon(){
             const bounds=new T.Box3(),partBounds=new T.Box3();
             for(const part of group.children)if(!part.isSprite)bounds.union(partBounds.setFromObject(part));
             if(bounds.isEmpty())return;
             const {min,max}=bounds,span=bounds.getSize(new T.Vector3());
             group.userData.bodyFoot=min.y;
-            const size=Math.min(1.65,Math.max(1.28,span.y*.60));
+            const dragon=weapon==='glaive'&&view.branch==='dino';
+            const size=dragon?1.30:Math.min(1.65,Math.max(1.28,span.y*.60));
             const steel=material('#dbe9fc'),alloy=material('#374558'),gold=material('#f1bf70'),core=material(divineColor);
             steel.metalness=.44;steel.roughness=.25;
             alloy.metalness=.31;gold.metalness=.43;
@@ -9848,7 +9963,8 @@ function createAttendancePet3D(buttonId='attendancePetSwimmer',artId='attendance
             for(const side of weapon==='blades'?[-1,1]:[1]){
                 const arm=new T.Group(),grip=new T.Group();
                 arm.position.set(max.x-span.x*(view.branch==='swamp'?.27:.20),min.y+span.y*.42,side*Math.min(.94,max.z*.82+.14));
-                grip.position.set(.11,-.13,side*.15);
+                if(dragon)arm.position.set(.48,-.13,side*.86);
+                grip.position.set(.11,-.13,dragon?side*.03:side*.15);
                 grip.rotation.set(side*.10,side*.12,weapon==='spear'||weapon==='trident'?-.86:-.48);
                 grip.scale.setScalar(size);
                 group.add(arm);arm.add(grip);
@@ -9960,6 +10076,12 @@ function createAttendancePet3D(buttonId='attendancePetSwimmer',artId='attendance
             sphere(group,0,0,0,.62,.84,.62,material('#ece9da'));
             for(let i=0;i<10;i++){const angle=i*2.399;const y=-.5+i*.105;const r=.61*Math.sqrt(Math.max(.1,1-y*y));sphere(group,Math.sin(angle)*r,y,Math.cos(angle)*r,.05,.07,.025,material(i%2?'#bfaa77':'#adc4c7'));}
             group.rotation.z=.07;finishModel();return;
+        }
+        if(weapon==='glaive'&&view.branch==='dino'){
+            group.userData.displayYaw=-.68;
+            sculptAscendedDragon();
+            finishModel();
+            return;
         }
         const species=view.form.shape,kind=view.form.kind;
         const shape=({dilophosaurus:'raptor',utahraptor:'raptor',styracosaurus:'triceratops',kentrosaurus:'stego',
@@ -11039,47 +11161,51 @@ function createAttendancePet3D(buttonId='attendancePetSwimmer',artId='attendance
         const mouth=new T.Mesh(new T.TorusGeometry(.07,.018,8,18),finMat);mouth.position.set(size*.98,-.08,0);mouth.rotation.y=Math.PI/2;group.add(mouth);s.mouth=mouth;
         finishModel();
     }
-    function buildArenaPlatform(s,opponent){
+    function buildArenaPlatform(s,opponent,sharedFloor){
         const T=s.THREE,platform=new T.Group();
         const floorY=-1.25,accent=opponent?'#ed9e66':'#68d3e7';
-        const tier=(top,bottom,height,offset,color)=>{
-            const mesh=new T.Mesh(new T.CylinderGeometry(top,bottom,height,8),
-                new T.MeshStandardMaterial({color,roughness:.58,metalness:.34}));
-            mesh.position.y=floorY+offset;
-            mesh.rotation.y=Math.PI/8;
-            platform.add(mesh);
-        };
-        tier(1.57,1.67,.22,-.17,'#101b2b');
-        tier(1.62,1.62,.043,-.069,accent);
-        tier(1.49,1.62,.083,-.005,'#344a5a');
+        if(!sharedFloor){
+            const tier=(top,bottom,height,offset,color)=>{
+                const mesh=new T.Mesh(new T.CylinderGeometry(top,bottom,height,8),
+                    new T.MeshStandardMaterial({color,roughness:.58,metalness:.34}));
+                mesh.position.y=floorY+offset;
+                mesh.rotation.y=Math.PI/8;
+                platform.add(mesh);
+            };
+            tier(1.57,1.67,.22,-.17,'#101b2b');
+            tier(1.62,1.62,.043,-.069,accent);
+            tier(1.49,1.62,.083,-.005,'#344a5a');
 
-        // Bake the engraved markings into a single plane for both arena layouts.
-        const surface=document.createElement('canvas');surface.width=surface.height=192;
-        const ink=surface.getContext('2d');
-        ink.translate(96,96);
-        const octagon=(radius,color,width)=>{
-            ink.beginPath();
+            // Bake the engraved markings into a single plane for both arena layouts.
+            const surface=document.createElement('canvas');surface.width=surface.height=192;
+            const ink=surface.getContext('2d');
+            ink.translate(96,96);
+            const octagon=(radius,color,width)=>{
+                ink.beginPath();
+                for(let i=0;i<8;i++){
+                    const angle=(i+.5)*Math.PI/4;
+                    const x=Math.cos(angle)*radius,y=Math.sin(angle)*radius;
+                    if(i===0)ink.moveTo(x,y);else ink.lineTo(x,y);
+                }
+                ink.closePath();ink.strokeStyle=color;ink.lineWidth=width;ink.stroke();
+            };
+            octagon(80,accent,2);
+            octagon(72,'#91aab18c',1);
+            octagon(36,'#91aab166',1);
             for(let i=0;i<8;i++){
-                const angle=(i+.5)*Math.PI/4;
-                const x=Math.cos(angle)*radius,y=Math.sin(angle)*radius;
-                if(i===0)ink.moveTo(x,y);else ink.lineTo(x,y);
+                ink.rotate(Math.PI/4);
+                ink.fillStyle=accent;ink.fillRect(62,-1,10,2);
+                ink.fillStyle='#7e959b85';ink.fillRect(39,-.5,17,1);
             }
-            ink.closePath();ink.strokeStyle=color;ink.lineWidth=width;ink.stroke();
-        };
-        octagon(80,accent,2);
-        octagon(72,'#91aab18c',1);
-        octagon(36,'#91aab166',1);
-        for(let i=0;i<8;i++){
-            ink.rotate(Math.PI/4);
-            ink.fillStyle=accent;ink.fillRect(62,-1,10,2);
-            ink.fillStyle='#7e959b85';ink.fillRect(39,-.5,17,1);
+            const markings=new T.Mesh(new T.PlaneGeometry(3.14,3.14),new T.MeshBasicMaterial({
+                map:new T.CanvasTexture(surface),transparent:true,depthWrite:false,toneMapped:false
+            }));
+            markings.material.map.colorSpace=T.SRGBColorSpace;
+            markings.name='arena-markings';
+            markings.rotation.x=-Math.PI/2;markings.position.y=floorY+.039;markings.renderOrder=1;
+            platform.add(markings);
+
         }
-        const markings=new T.Mesh(new T.PlaneGeometry(3.14,3.14),new T.MeshBasicMaterial({
-            map:new T.CanvasTexture(surface),transparent:true,depthWrite:false,toneMapped:false
-        }));
-        markings.material.map.colorSpace=T.SRGBColorSpace;
-        markings.name='arena-markings';
-        markings.rotation.x=-Math.PI/2;markings.position.y=floorY+.039;markings.renderOrder=1;
 
         const shadowCanvas=document.createElement('canvas');shadowCanvas.width=shadowCanvas.height=64;
         const ctx=shadowCanvas.getContext('2d'),paint=ctx.createRadialGradient(32,32,2,32,32,32);
@@ -11089,7 +11215,7 @@ function createAttendancePet3D(buttonId='attendancePetSwimmer',artId='attendance
             map:new T.CanvasTexture(shadowCanvas),transparent:true,depthWrite:false,toneMapped:false
         }));
         shadow.rotation.x=-Math.PI/2;shadow.position.y=floorY+.042;shadow.renderOrder=2;
-        platform.add(markings,shadow);s.scene.add(platform);
+        platform.add(shadow);s.scene.add(platform);
         s.platform=platform;s.contactShadow=shadow;s.arenaFloorY=floorY+.037;
     }
     function disposeArenaPlatform(s){
@@ -11158,17 +11284,19 @@ function createAttendancePet3D(buttonId='attendancePetSwimmer',artId='attendance
         const width=staged?Math.min(360,s.button.clientWidth):preview?(preview.clientWidth||320):s.width;
         const height=staged?s.button.clientHeight:preview?(preview.clientHeight||220):s.height;
         if(!width||!height)return;
-        const key=`${width}:${height}:${!!preview}`;
+        const arenaWidth=s.sharedFloor?s.button.closest('.pet-team-formation').clientWidth:0;
+        const key=`${width}:${height}:${!!preview}:${arenaWidth}`;
         if(s.sizeKey===key)return;s.sizeKey=key;
         // Give arena attacks extra canvas space without changing their on-screen scale.
-        const renderWidth=arena?Math.ceil(s.button.clientWidth*2.8):width;
+        const renderWidth=arena?Math.ceil(arenaWidth?arenaWidth*2:s.button.clientWidth*2.8):width;
         const renderHeight=arena?Math.ceil(height*(fitArena?2.2:1.4)):height;
+        const arenaZoom=s.sharedFloor?.97:.79;
         s.renderer.setSize(renderWidth,renderHeight);s.camera.aspect=renderWidth/renderHeight;
         if(arena){
             const halfWidth=s.camera.top*s.camera.aspect;
             s.camera.left=-halfWidth;s.camera.right=halfWidth;
         }
-        s.camera.zoom=preview?.73*Math.min(1,width/height):staged?(arena?.79*height/renderHeight:.83)*Math.min(1,width/height):1;
+        s.camera.zoom=preview?.73*Math.min(1,width/height):staged?(arena?arenaZoom*height/renderHeight:.83)*Math.min(1,width/height):1;
         if(arena||preview||staged&&presentation!=='showcase')s.camera.zoom*=.70;
         s.camera.updateProjectionMatrix();
         if(presentation==='showcase'&&s.model)fitRankingCamera(s,(s.model.userData.visualScale||1)*attendancePetScale(s.view));
@@ -11294,7 +11422,7 @@ function createAttendancePet3D(buttonId='attendancePetSwimmer',artId='attendance
                 if(presentation==='arena'||s.previewAttack){
                     const pose=s.previewAttack||s.duel||{},attackAge=(Date.now()-(pose.attackAt||0))/1000,hitAge=(Date.now()-(pose.hitAt||0))/1000;
                     const lunge=attackAge>=0&&attackAge<.9?Math.sin(attackAge/.9*Math.PI):0,hurt=hitAge>=0&&hitAge<.5?(1-hitAge/.5):0;
-                    const direction=pose.facing? -1:1;s.model.rotation.y=pose.facing||0;
+                    const direction=pose.facing? -1:1;s.model.rotation.y=(pose.facing||0)+direction*(s.model.userData.displayYaw||0)*(1-lunge);
                     const criticalAge=Date.now()-(pose.criticalAt||0);
                     if(!pose.result&&!pose.meleeOffset&&!reduced&&criticalAge>=0&&criticalAge<800)
                         s.model.scale.multiplyScalar(1+.26*Math.sin(Math.PI*criticalAge/800));
@@ -11373,9 +11501,10 @@ function createAttendancePet3D(buttonId='attendancePetSwimmer',artId='attendance
                     }
                     if(s.previewAttack&&attackAge>=1.15){s.previewAttack=null;disposeBattleBurst(s);}
                 }else if(s.previewMode){
-                    s.model.rotation.y=-.42+(reduced?0:Math.sin(s.t*1.3)*.17);
+                    s.model.rotation.y=(s.model.userData.displayYaw??-.42)+(reduced?0:Math.sin(s.t*1.3)*.17);
                 }else if(staged){
                     s.model.rotation.y=reduced?-.28:presentation==='showcase'?s.t*.62-.28:Math.sin(s.t*1.3)*.24-.2;
+                    if(draft&&s.teamFormation&&s.teamOpponent)s.model.rotation.y+=Math.PI;
                     s.model.position.y=reduced?0:Math.sin(s.t*2)*.055;
                 }
                 if(framing&&draft){
@@ -11453,12 +11582,15 @@ function createAttendancePet3D(buttonId='attendancePetSwimmer',artId='attendance
             if(state!==s||token!==generation)return;
             try{
                 const renderer=new T.WebGLRenderer({alpha:true,antialias:staged&&!s.mobile3D,powerPreference:'low-power'});
-                const pixelRatioLimit=fitArena&&arena ? .72 : s.mobile3D ? .75 : arena ? 1.35 : staged ? 1.25 : 1;
+                s.teamFormation=!!button.closest('.pet-team-formation');
+                s.sharedFloor=arena&&s.teamFormation;
+                const pixelRatioLimit=s.sharedFloor&&!s.mobile3D ? 1 : fitArena&&arena ? .75 : s.mobile3D ? .75 : arena ? 1.35 : staged ? 1.25 : 1;
                 renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,pixelRatioLimit));
                 renderer.setSize(144,104);renderer.setClearColor(0,0);renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.15;
                 s.THREE=T;s.renderer=renderer;s.scene=new T.Scene();s.camera=new T.PerspectiveCamera(38,144/104,.1,30);s.camera.position.set(.2,.35,5.7);s.camera.lookAt(0,0,0);
                 const light=new T.DirectionalLight('#fff2d9',arena?2.9:3);
                 const opponent=buttonId==='petBattleModel1'||button.closest('[data-team-side]')?.dataset.teamSide==='1';
+                s.teamOpponent=opponent;
                 const rim=new T.DirectionalLight(opponent?'#ffb38c':'#78d9ff',arena?3.3:2);
                 light.position.set(2,4,5);rim.position.set(-3,2,-3);
                 s.scene.add(new T.HemisphereLight('#e5f8ff','#344b6a',arena?1.45:2),light,rim);
@@ -11469,7 +11601,7 @@ function createAttendancePet3D(buttonId='attendancePetSwimmer',artId='attendance
                     const halfWidth=halfHeight*144/104;
                     s.camera=new T.OrthographicCamera(-halfWidth,halfWidth,halfHeight,-halfHeight,.1,30);
                     s.camera.position.set(0,1.05,5.7);s.camera.lookAt(0,-.35,0);
-                    buildArenaPlatform(s,opponent);
+                    buildArenaPlatform(s,opponent,s.sharedFloor);
                 }
                 if(s.view)build(s,s.view);
                 resizePet(s);
@@ -11505,7 +11637,7 @@ function createAttendancePet3D(buttonId='attendancePetSwimmer',artId='attendance
         if(state!==s)return null;
         if(s.renderer&&s.model){
             try{
-                s.model.rotation.y=.25;s.model.rotation.z=view.dead?Math.PI*.75:0;
+                s.model.rotation.y=s.model.userData.displayYaw??.25;s.model.rotation.z=view.dead?Math.PI*.75:0;
                 s.model.scale.setScalar(fit?1:attendancePetPortraitScale(view));
                 const camera=fit?fitRankingCamera(s,1,false):s.camera;
                 s.renderer.render(s.scene,camera||s.camera);
@@ -12695,7 +12827,7 @@ function renderAttendancePetBranches(view){
             </details>`;
         }).join('');
         road.innerHTML=`<ol class="pet-road-shared" aria-label="Các cấp tiến hóa chung">${sharedNodes}</ol>
-            <div class="pet-road-fork"><strong>Cá đuối cấp ${shared.length} mở ${selectablePetBranches.length} nhánh</strong><small>Cấp 30 mở dạng thần thú. Cấp 40 mở hình thể mới, cộng 4.000 HP và tăng sức mạnh hộ mệnh.</small></div>
+            <div class="pet-road-fork"><strong>Cá đuối cấp ${shared.length} mở ${selectablePetBranches.length} nhánh</strong><small>Cấp 30 mở dạng thần thú. Cấp 40 mở hình thể mới, sát thương đòn đánh ×2 và tăng sức mạnh hộ mệnh.</small></div>
             <div class="pet-road-branches">${branches}</div>`;
     }
 }
@@ -12734,7 +12866,7 @@ async function actOnAttendancePet(action,petId=selectedAttendancePetId) {
         messages['missing-pet']='Thú cưng đã thay đổi. Hãy chọn lại trong đàn.';
         Object.assign(messages,{branched:`Đã chọn nhánh ${after.branch?ATTENDANCE_PET_BRANCHES[after.branch].name:''}. Tiến độ điểm danh được giữ nguyên.`,'branch-locked':'Đạt cá đuối cấp 9 để mở nhánh.','already-branch':'Bạn đang ở nhánh này.'});
         attendancePetMessage(result.result==='checked' && after.level>previousLevel && !after.egg
-            ?after.level===ATTENDANCE_PET_ASCENDED_LEVEL?`Tiến hóa cấp 40! ${after.name} · +4.000 HP · Hộ mệnh ×2.`:
+            ?after.level===ATTENDANCE_PET_ASCENDED_LEVEL?`Tiến hóa cấp 40! ${after.name} · +100 HP · Sát thương ×2 · Hộ mệnh ×2.`:
                 after.level>ATTENDANCE_PET_MAX_LEVEL?`Lên cấp ${after.level}! · ${after.name}.`:`Tiến hóa! Cấp ${after.level} · ${after.name}.`
             :messages[result.result]||'Đã đồng bộ thú cưng.');
         if(result.spawned)attendancePetMessage(`Chúc mừng đạt mốc thần thú! Đã nhận ${result.spawned} trứng mới. Thú cưng trưởng thành vẫn ở trong đàn.`);
@@ -12994,14 +13126,32 @@ const PetBattleGame=(()=>{
     const ownRef=()=>attendancePetRef||authenticatedProfileSnapshot?.ref;
     const teamRoom={match:null,rooms:[],notices:[],invitePicker:false,stakeEditor:false,draft:null,models:new Map(),busy:false,reading:false,
         revision:0,frameKey:'',connectionError:'',pollAt:0,listAt:0,recoverAt:0,clock:0,key:'',formRoom:null};
-    const teamRpsLabels={rock:'Búa',paper:'Bao',scissors:'Kéo'};
+    const teamRpsLabels={rock:'✊ Búa',paper:'✋ Bao',scissors:'✌ Kéo'};
     const teamLabel=side=>side===0?'Đội A':'Đội B';
+    function teamRoomNumbers(ids){
+        const numbers=new Map(), used=new Set();
+        for(const id of [...new Set(ids)].sort()){
+            let hash=2166136261;
+            for(const char of id)hash=Math.imul(hash^char.charCodeAt(0),16777619)>>>0;
+            let number=hash%900+100;
+            while(used.has(number)&&used.size<900)number=number===999?100:number+1;
+            used.add(number);
+            numbers.set(id,String(number));
+        }
+        return numbers;
+    }
+    function knownTeamRoomNumbers(id){
+        return teamRoomNumbers([...teamRoom.rooms.map(room=>room.id),...teamRoom.notices.map(room=>room.id),
+            teamRoom.match?.id,id].filter(Boolean));
+    }
     const teamButton=(action,label,value='')=>`<button type="button" data-team-action="${action}" data-value="${escapeHtml(value)}">${escapeHtml(label)}</button>`;
     function renderTeamRoom(){
         if(!el('petTeamDialog').open)return;
         const room=teamRoom.match,uid=state.uid,now=Date.now()+teamRoom.clock;
         const content=el('petTeamContent');
         el('petTeamDialog').dataset.view=room?'room':'list';
+        el('petTeamDialog').dataset.phase=room?.status||'list';
+        el('petTeamTitle').textContent=room?'Phòng đấu 2v2':'Đấu người 2v2';
         el('petTeamRetry').hidden=!teamRoom.connectionError;
         if(teamRoom.connectionError)el('petTeamStatus').textContent=teamRoom.connectionError;
         const update=(key,html)=>{
@@ -13036,12 +13186,15 @@ const PetBattleGame=(()=>{
             return true;
         };
         if(!room){
-            const visibleRooms=teamRoom.rooms.filter(item=>item.joined[uid]||petTeamPendingInvite(item,uid,now));
-            update(JSON.stringify(visibleRooms),()=>{
+            const closed=new Set(dismissed());
+            const visibleRooms=teamRoom.rooms.filter(item=>!closed.has(item.id)&&(item.joined[uid]||petTeamPendingInvite(item,uid,now)));
+            const numbers=knownTeamRoomNumbers();
+            update(JSON.stringify([visibleRooms,visibleRooms.map(item=>numbers.get(item.id))]),()=>{
                 const rooms=visibleRooms.map(item=>`<li>
-                    <div><strong>${escapeHtml(item.names[item.challengerUid])}</strong>
+                    <div><div class="pet-team-room-identity"><small class="pet-team-room-number">Số phòng <b>${numbers.get(item.id)}</b></small>
+                    <strong>${escapeHtml(item.names[item.challengerUid])}</strong></div>
                     <small>${petWeightLabel(item.stakeGrams)} mỗi thú · ${!item.joined[uid]?'Được mời':item.status==='lobby'?Object.keys(item.joined).length+'/4 người':'Xem phòng'}</small></div>
-                    ${teamButton('open','Tham gia',item.id)}</li>`).join('');
+                    ${teamButton('open',item.joined[uid]?'Xem phòng':'Tham gia',item.id)}</li>`).join('');
                 return `<section class="pet-room-create" aria-labelledby="petTeamCreateTitle">
                     <h6 id="petTeamCreateTitle">Tạo phòng mới</h6>
                     <div class="pet-battle-room-head pet-room-stake">
@@ -13067,95 +13220,107 @@ const PetBattleGame=(()=>{
         const inCombat=['fighting','finished'].includes(room.status);
         const pets=lobby?teamAvailablePets():[];
         const {turns,maxHp,...details}=room;
-        const rebuilt=update(JSON.stringify([details,playback.finished,pets.map(pet=>[pet.pet.id,pet.displayName,pet.level]),pendingInvites,teamRoom.stakeEditor]),()=>{
+        const roomNumber=knownTeamRoomNumbers(room.id).get(room.id);
+        const rebuilt=update(JSON.stringify([details,roomNumber,playback.finished,pets.map(pet=>[pet.pet.id,pet.displayName,pet.level]),pendingInvites,teamRoom.stakeEditor]),()=>{
             const name=member=>room.names[member]||'Thành viên';
-            const slots=[0,2,1,3].map(index=>{
+            const slots=[1,0,2,3].map(index=>{
                 const member=slotsInRoom[index];
                 const player=room.players[index],slotSide=Math.floor(index/2);
-                if(!member)return `<div class="pet-team-slot pet-battle-side" data-team-side="${slotSide}">
-                    <small>${teamLabel(slotSide)} · ${slotSide===0?'A':'B'}${index%2+1}</small>
+                if(!member)return `<div class="pet-team-slot pet-battle-side pet-team-slot-vacant" data-team-side="${slotSide}">
+                    <small>${teamLabel(slotSide)} · ${index%2?'Sau':'Trước'}</small>
                     ${pendingBySlot.get(index)?`<strong>${escapeHtml(name(pendingBySlot.get(index)))}</strong><small>Đang chờ trả lời</small>`:''}
-                    ${pendingBySlot.get(index)?'':host?'<button type="button" class="pet-battle-add-opponent" data-team-action="invite-picker"><span class="pet-invite-plus" aria-hidden="true">+</span> Mời người chơi</button>':'<strong>Ô trống</strong>'}
+                    ${pendingBySlot.get(index)?'':host?'<button type="button" class="pet-battle-add-opponent" data-team-action="invite-picker">Mời người chơi</button>':'<strong>Ô trống</strong>'}
+                    ${room.joined[uid]&&!pendingBySlot.get(index)?teamButton('move-slot','Chuyển tới đây',String(index)):''}
                     ${host&&Object.keys(room.bots||{}).length<3?teamButton('bot-slot','Thêm Bot',String(index)):''}</div>`;
                 const pending=room.swaps[member]===uid;
                 const prepared=room.ready[member];
                 const bot=!!room.bots?.[member];
+                const ownSlot=member===uid;
                 const info=prepared||bot?'Đã sẵn sàng':'Đang chuẩn bị';
                 const captain=room.captains[slotSide]===member;
+                const readyAction=lobby&&ownSlot&&room.joined[member]?
+                    (prepared?teamButton('unready','Bỏ sẵn sàng'):teamButton('ready','Sẵn sàng')):'';
                 const actions=lobby&&bot?(host?teamButton('bot-slot','Bỏ Bot',String(index)):''):lobby&&room.joined[member]?
-                    (slotSide===side&&!captain?teamButton('captain','Cử đại diện',member):'')+
-                    (member!==uid?teamButton('swap',pending?'Đồng ý đổi chỗ':room.swaps[uid]===member?'Đã đề nghị đổi chỗ':'Đề nghị đổi chỗ',member):''):
-                    room.status==='team-target'&&slotSide!==side?teamButton('target',room.targets[uid]===member?'Đã chọn':'Chọn mục tiêu',member):'';
+                    (slotSide===side&&!captain?teamButton('captain','Xin được oẳn tù tì',member):'')+
+                    (member!==uid?teamButton('swap',pending?'Đồng ý đổi chỗ':room.swaps[uid]===member?'Đã đề nghị đổi chỗ':'Đề nghị đổi chỗ',member):''):'';
                 const guardian=inCombat&&player?PET_BATTLE_ELEMENTS.get(player.element):null;
-                const stats=inCombat&&player?`<details id="petTeamStats${index}" class="pet-team-stats"><summary>Chỉ số · ${Object.values(player.stats).reduce((sum,value)=>sum+value,0)}/${player.statBudget||petBattleBudget(player.appearance.level)} điểm</summary>
-                    <dl>${Object.entries(player.stats).map(([key,value])=>`<div><dt>${PET_TEAM_STATS[key]}</dt><dd>${value}</dd></div>`).join('')}</dl></details>`:'';
                 const health=inCombat&&player&&maxHp?.[index]?`<progress id="petTeamHp${index}" aria-label="Máu của ${escapeHtml(player.petName)}" max="${maxHp[index]}"></progress>
                     <small id="petTeamHpText${index}" class="pet-team-hp"></small>`:'';
                 const cycle=lobby&&member===uid&&!prepared&&pets.length>1?
                     '<button type="button" class="pet-battle-cycle" data-team-action="cycle" aria-label="Đổi thú cưng ra trận" title="Đổi thú cưng ra trận"><i class="bi bi-arrow-repeat" aria-hidden="true"></i></button>':'';
-                return `<div class="pet-team-slot pet-battle-side" data-team-side="${slotSide}"><small>${teamLabel(slotSide)} · ${slotSide===0?'A':'B'}${index%2+1}${member===uid?' · Bạn':''}</small>
+                return `<div class="pet-team-slot pet-battle-side" data-team-side="${slotSide}"><small>${teamLabel(slotSide)} · ${index%2?'Sau':'Trước'}${member===uid?' · Bạn':''}</small>
                     ${cycle}<strong>${bot?'Bot':escapeHtml(name(member))}</strong>
                     <span id="petTeamPetName${index}" class="pet-team-pet-name"></span>
-                    <div id="petTeamModel${index}" class="pet-battle-model pet-team-model${inCombat?'':' pet-battle-draft-model'}" aria-hidden="true" hidden><span id="petTeamArt${index}"></span></div>
-                    ${inCombat?`<span id="petTeamHit${index}" class="pet-team-hit" hidden></span>`:''}
-                    <span id="petTeamPower${index}" class="pet-power-badge" hidden></span>
+                    <div id="petTeamModel${index}" class="pet-battle-model pet-team-model${inCombat?'':' pet-battle-draft-model'}" aria-hidden="true" hidden>
+                        <span id="petTeamArt${index}"></span>
+                    </div>
+                    ${lobby&&prepared?'<b class="pet-team-ready-stamp" aria-hidden="true">SẴN SÀNG</b>':''}
+                    ${inCombat?`<span id="petTeamHit${index}" class="pet-battle-damage"></span>`:''}
+                    ${health}<div class="pet-team-slot-meta"><span id="petTeamPower${index}" class="pet-power-badge" hidden></span><span class="pet-battle-ready-tag${prepared||bot?' is-ready':''}" ${lobby?'':'hidden'}>${info}${captain?' · Đại diện':''}</span></div>
+                    ${readyAction?'<div class="pet-battle-actions pet-team-slot-ready">'+readyAction+'</div>':''}
                     ${guardian?`<small class="pet-team-guardian">${escapeHtml(guardian.icon+' '+guardian.label)}</small>`:''}
                     ${inCombat?`<small id="petTeamCast${index}" class="pet-team-guardian" hidden></small><small id="petTeamEffects${index}" hidden></small><small id="petTeamMatchup${index}" hidden></small>`:''}
-                    <span class="pet-battle-ready-tag${prepared||bot?' is-ready':''}" ${lobby?'':'hidden'}>${info}${captain?' · Đại diện':''}</span>
-                    ${health}${stats}<div class="pet-battle-actions">${actions}</div></div>`;
+
+                    ${actions?'<div class="pet-battle-actions">'+actions+'</div>':''}
+                    ${lobby&&ownSlot&&captain?'<span class="pet-team-rps-confirmation" role="status">Tôi sẽ oẳn tù tì nè</span>':''}</div>`;
             }).join('');
             const ready=room.ready[uid], canReady=lobby&&room.joined[uid];
             const choices=canReady&&!ready?teamSetupMarkup():'';
-            const inviteMore=canInvite&&(pendingInvites.length||!slotsInRoom.includes(null))?`<div class="pet-battle-actions">${teamButton('invite-picker','Mời / gửi lại lời mời')}</div>`:'';
-            const rps=room.status==='team-rps'&&room.captains[side]===uid&&!room.rpsSubmitted?.[uid]&&!room.commits?.[uid]?
-                Object.entries(teamRpsLabels).map(([key,label])=>teamButton('rps',label,key)).join(''):'';
-            const stake=`<div class="pet-battle-room-head pet-room-stake"><div><small>Mức cược mỗi thú</small>
+            const inviteMore=canInvite&&(pendingInvites.length||!slotsInRoom.includes(null))?teamButton('invite-picker','Mời người chơi'):'';
+            const rps=room.status==='team-rps'?'<section class="pet-battle-rps"><strong>Oẳn tù tì · đội thắng đánh trước</strong><p id="petTeamRpsStatus" role="status"></p><div>'+
+                (room.captains[side]===uid?Object.entries(teamRpsLabels).map(([key,label])=>teamButton('rps',label,key)).join(''):'')+
+                '</div></section>':'';
+            const rpsReveal=room.status==='team-rps'||room.status==='team-target'?
+                '<div id="petTeamRpsReveal" class="pet-battle-rps-reveal" hidden><div id="petTeamRpsHands"></div><strong id="petTeamRpsWinner"></strong><small id="petTeamRpsCountdown"></small></div>':'';
+            const stake=`<div class="pet-battle-room-head pet-room-stake"><div><div class="pet-team-room-identity"><small class="pet-team-room-number">Số phòng <b>${roomNumber}</b></small><strong>${escapeHtml(room.names[room.challengerUid]||'Chủ phòng')}</strong></div><small>Mức cược mỗi thú</small>
                 <strong>${petWeightLabel(room.stakeGrams)}</strong></div><span>Thắng +1 EXP · Thua −1 EXP</span>
                 ${host?(teamRoom.stakeEditor?`<div class="pet-room-stake-edit"><input id="petTeamStake" aria-label="Mức cược mới theo kg" type="number" min="0.1" step="0.1" value="${room.stakeGrams/1000}">
                 ${teamButton('stake','Lưu')}${teamButton('edit-stake','Đóng')}</div>`:teamButton('edit-stake','Đổi mức cược')):''}</div>`;
             const ended=room.status==='finished'||playback.finished;
-            const pendingResult=ended&&!room.claims?.[uid];
-            const highlights=ended?(turns||[]).filter(turn=>turn.specialName||turn.critical||turn.blocked||turn.teamBlocked||
-                turn.healed||turn.reflectedDamage||turn.hp.some((hp,index)=>hp===0&&(turns[turn.index-2]?.hp||maxHp)[index]>0)).slice(-12):[];
-            const result=ended?`<section class="pet-room-list">
-                <p role="status">${room.winnerTeam===null?'Hòa · Hoàn kg đã giữ.':side===room.winnerTeam?'Bạn thắng trận.':'Bạn thua trận.'}
-                ${pendingResult?'Đang đồng bộ kết quả…':'Đã cập nhật kết quả.'}</p>
-                <details id="petTeamHighlights" open><summary>Tình huống nổi bật</summary>
-                ${highlights.length?`<ul class="pet-battle-log">${highlights.map(turn=>{
-                    const fighter=room.players.find(player=>player.uid===turn.attacker);
-                    const notes=[turn.specialName,turn.critical?`Chí mạng · ${petBattleAmount(turn.damage)} sát thương`:'',
-                        turn.blockedDamage||turn.teamBlocked?`Chặn ${petBattleAmount((turn.blockedDamage||0)+(turn.teamBlocked||0))} HP`:'',
-                        turn.healed?`Hồi ${petBattleAmount(turn.healed)} HP`:'',
-                        turn.reflectedDamage?`Phản đòn ${petBattleAmount(turn.reflectedDamage)} HP`:'',
-                        ...turn.hp.flatMap((hp,index)=>hp===0&&(turns[turn.index-2]?.hp||maxHp)[index]>0?[`${room.players[index].petName} bị hạ`]:[])].filter(Boolean);
-                    return `<li>Lượt ${turn.index} · ${escapeHtml(fighter.petName)} · ${escapeHtml(notes.join(' · '))}</li>`;
-                }).join('')}</ul>`:'<p>Trận này không có tình huống nổi bật.</p>'}</details></section>`:'';
-            return `${stake}<p id="petTeamPhase" class="pet-battle-note" role="status"></p><div id="petTeamArena" class="pet-team-grid${inCombat?' pet-battle-arena':''}">${slots}</div>
-                ${inviteMore}${room.notice?`<p>${escapeHtml(room.notice)}</p>`:''}${choices}
-                ${result}<div class="pet-battle-actions">${ended?teamButton('exit','Thoát phòng'):''}
-                ${pendingResult?teamButton('advance','Nhận kết quả'):''}
-                ${ended&&!pendingResult&&room.challengerUid===uid?teamButton('rematch','Đấu lại'):''}${canReady?(ready?teamButton('unready','Bỏ sẵn sàng'):
-                    teamButton('ready','Sẵn sàng')):''}${host?teamButton('cancel','Hủy phòng'):''}${rps}${teamButton('back','Danh sách phòng')}</div>
-                <p id="petTeamReadyHelp" class="pet-battle-note" aria-live="polite" ${canReady&&!ready?'':'hidden'}></p>
-                ${inCombat?'<ul id="petTeamCombatLog" class="pet-battle-log" hidden></ul>':''}`;
+            const roomActions=ended?teamButton('result','Xem kết quả'):
+                lobby?inviteMore+(host?teamButton('cancel','Hủy phòng'):'')+teamButton('back','Danh sách phòng'):
+                teamButton('back','Danh sách phòng');
+            const arenaClass='pet-team-grid pet-battle-arena pet-team-formation'+(inCombat?'':' pet-team-formation-preview');
+            const liveLog=inCombat&&!ended?'<details id="petTeamLiveLog" class="pet-team-live-log"><summary>Diễn biến trận đấu</summary><ul id="petTeamCombatLog" class="pet-battle-log"></ul></details>':'';
+            return stake+'<p id="petTeamPhase" class="pet-battle-status pet-team-phase" role="status"></p>'+rps+rpsReveal+
+                '<div id="petTeamArena" class="'+arenaClass+'">'+slots+'</div>'+
+                (room.notice?'<p class="pet-battle-note">'+escapeHtml(room.notice)+'</p>':'')+choices+
+                '<p id="petTeamReadyHelp" class="pet-battle-note" aria-live="polite" '+(canReady&&!ready?'':'hidden')+'></p>'+
+                '<div class="pet-battle-actions pet-team-room-actions">'+roomActions+'</div>'+
+                (inCombat?teamCombatStats(room.players):'')+liveLog;
         });
         const seconds=Math.max(0,Math.ceil((room.phaseDeadline-now)/1000));
-        const rpsResult=room.rpsResult?.map(choice=>teamRpsLabels[choice]).join(' – ');
+        const reveal=el('petTeamRpsReveal'), rpsStatus=el('petTeamRpsStatus');
+        const submitted=!!(room.commits?.[uid]||room.rpsSubmitted?.[uid]);
+        const isCaptain=room.captains.includes(uid);
+        if(rpsStatus){
+            rpsStatus.textContent=!isCaptain?'Chờ hai đại diện chọn.':submitted?
+                'Đã khóa lựa chọn. Chờ cả hai bên để mở kết quả.':room.rpsRound?'Vừa hòa. Hai đội cùng chọn lại.':'Lựa chọn được giữ kín đến khi cả hai đã chọn.';
+            rpsStatus.parentElement.querySelectorAll('[data-team-action="rps"]').forEach(button=>button.disabled=teamRoom.busy||submitted);
+        }
+        if(reveal){
+            const tied=room.status==='team-rps'&&room.rpsRound>0&&!Object.keys(room.commits||{}).length&&!Object.keys(room.rpsSubmitted||{}).length;
+            const showingWinner=room.status==='team-target'&&seconds>6;
+            reveal.hidden=!tied&&!showingWinner;
+            reveal.classList.toggle('is-revealing',showingWinner);
+            el('petTeamRpsHands').textContent=showingWinner?(room.rpsResult||[]).map(choice=>teamRpsLabels[choice]).filter(Boolean).join('  –  '):'';
+            el('petTeamRpsWinner').textContent=tied?'HÒA':side===room.firstTeam?'THẮNG':'THUA';
+            el('petTeamRpsCountdown').textContent=tied?'Chọn lại để phân thắng thua':teamLabel(room.firstTeam)+' đánh trước';
+        }
         const vacant=slotsInRoom.filter(member=>!member).length;
         const waiting=slotsInRoom.filter(member=>member&&room.joined[member]&&!room.ready[member]).map(member=>room.names[member]||'Người chơi');
         const captainMissing=room.captains.flatMap((captain,index)=>!captain&&slotsInRoom[index*2]&&slotsInRoom[index*2+1]?[teamLabel(index)]:[]);
         const lobbyChecks=[vacant?`Còn ${vacant} ô trống`:'',waiting.length?`Chưa sẵn sàng: ${waiting.join(', ')}`:'',
-            captainMissing.length?`${captainMissing.join(', ')} chưa cử đại diện`:''].filter(Boolean);
+            captainMissing.length?`${captainMissing.join(', ')} chưa có người oẳn tù tì`:''].filter(Boolean);
         const fundingWaiting=room.slots.filter(member=>room.joined[member]&&!room.funded?.[member])
             .map(member=>room.names[member]||'Người chơi');
         const rpsInstruction=room.captains.includes(uid)?room.commits?.[uid]||room.rpsSubmitted?.[uid]?
             'Đã khóa lựa chọn, chờ đội kia':'Chọn Búa, Bao hoặc Kéo':'Chờ hai đại diện';
-        const selected=room.players.find(player=>player.uid===room.targets?.[uid]);
         const messages={
             lobby:`${lobbyChecks.join(' · ')||'Đủ điều kiện bắt đầu'} · ${seconds}s`,
             funding:`Đang giữ cược${fundingWaiting.length?` · Chờ ${fundingWaiting.join(', ')}`:''} · ${seconds}s`,
             'team-rps':`${room.rpsRound?'Oẳn tù tì lại · ':''}${rpsInstruction} · ${seconds}s`,
-            'team-target':`${rpsResult?rpsResult+' · ':''}${teamLabel(room.firstTeam)} đánh trước. ${selected?`Đã chọn ${selected.petName}.`:'Chưa chọn mục tiêu, mặc định đánh thú đối diện.'} · ${seconds}s`,
+            'team-target':`${teamLabel(room.firstTeam)} đánh trước. Thú hàng trước chịu đòn trước. · ${seconds}s`,
             fighting:playback.finished?(room.winnerTeam===null?'Hai đội hòa.':teamLabel(room.winnerTeam)+' thắng.'):
                 playback.count?`Lượt ${playback.count} / ${turns.length}`:'Chuẩn bị giao đấu…',
             finished:`${room.winnerTeam===null?'Hai đội hòa.':teamLabel(room.winnerTeam)+' thắng.'} EXP của bạn: ${(room.xpChanges?.[uid]||0)>0?'+':''}${room.xpChanges?.[uid]||0}.`,
@@ -13169,12 +13334,94 @@ const PetBattleGame=(()=>{
             renderTeamSetup();
         }else if(rebuilt)renderTeamPets();
         if(inCombat)renderTeamCombat(room,playback,now);
+        if(room.status==='finished'||playback.finished)renderTeamResult(room);
+    }
+    function teamCombatStats(players){
+        const ordered=[1,0,2,3].map(index=>players[index]);
+        const headings=ordered.map((player,index)=>'<th scope="col" data-team-side="'+Math.floor(index/2)+'">'+
+            '<small>'+teamLabel(Math.floor(index/2))+' · '+(index===0||index===3?'Sau':'Trước')+'</small>'+
+            escapeHtml(player.petName)+'</th>').join('');
+        const row=(label,values)=>'<tr><th scope="row">'+label+'</th>'+values.map(value=>'<td>'+petBattleAmount(value)+'</td>').join('')+'</tr>';
+        const rows=Object.entries(PET_TEAM_STATS).map(([key,label])=>row(label,ordered.map(player=>player.stats[key]||0))).join('');
+        return '<details id="petTeamStatsPanel" class="pet-team-stats-panel"><summary>So sánh chỉ số</summary>'+
+            '<div class="pet-team-stats-scroll" role="region" aria-label="Bảng chỉ số bốn thú" tabindex="0">'+
+            '<table><thead><tr><th scope="col">Chỉ số</th>'+headings+'</tr></thead><tbody>'+rows+'</tbody></table></div></details>';
+    }
+    function renderTeamResult(room,open=false){
+        const dialog=el('petTeamResultDialog'), first=dialog.dataset.room!==room.id;
+        const side=Math.floor(room.slots.indexOf(state.uid)/2), draw=room.winnerTeam==null;
+        const won=!draw&&room.winnerTeam===side, claimed=!!room.claims?.[state.uid];
+        const payout=draw?'Hoàn '+petWeightLabel(room.stakeGrams): (won?'+':'−')+petWeightLabel(room.stakeGrams);
+        const xp=room.xpChanges?.[state.uid]||0;
+        el('petTeamResultTitle').textContent=draw?'HÒA TRẬN':won?'THẮNG TRẬN':'THUA TRẬN';
+        dialog.dataset.outcome=draw?'draw':won?'win':'loss';
+        el('petTeamResultSummary').textContent=claimed?payout+(xp?' · '+(xp>0?'+':'')+xp+' EXP':''):'Đang đồng bộ kết quả và kg cược…';
+        el('petTeamResultClaim').hidden=claimed||PET_CLOUD_ENABLED;
+        el('petTeamResultRematch').hidden=!claimed||room.challengerUid!==state.uid;
+        el('petTeamResultClaim').disabled=el('petTeamResultRematch').disabled=teamRoom.busy;
+        if(first){
+            dialog.dataset.room=room.id;
+            el('petTeamResultDetail').open=false;
+            el('petTeamResultError').textContent='';
+            const hp=room.turns?.at(-1)?.hp||room.maxHp||[];
+            el('petTeamResultTeams').innerHTML=[0,1].map(team=>{
+                const names=room.players.slice(team*2,team*2+2).map((player,index)=>
+                    '<li><span>'+escapeHtml(player.petName)+'</span><small>'+(hp[team*2+index]>0?petBattleAmount(hp[team*2+index])+' HP':'Đã bị hạ')+'</small></li>').join('');
+                return '<section data-team-side="'+team+'"><strong>'+teamLabel(team)+'</strong><ul>'+names+'</ul></section>';
+            }).join('');
+            const highlights=(room.turns||[]).flatMap((turn,index)=>{
+                const before=room.turns[index-1]?.hp||room.maxHp||[];
+                const falls=turn.hp.flatMap((value,i)=>value===0&&before[i]>0?[room.players[i].petName+' bị hạ']:[]);
+                const blocked=(turn.blockedDamage||0)+(turn.teamBlocked||0);
+                const notes=[turn.specialName,turn.critical?'Chí mạng '+petBattleAmount(turn.damage)+' sát thương':'',
+                    blocked?'Chặn '+petBattleAmount(blocked)+' HP':'',turn.healed?'Hồi '+petBattleAmount(turn.healed)+' HP':'',...falls].filter(Boolean);
+                if(!notes.length)return [];
+                const row=document.createElement('li'), fighter=room.players.find(player=>player.uid===turn.attacker);
+                row.textContent='Lượt '+turn.index+' · '+(fighter?.petName||'')+' · '+notes.join(' · ');
+                return [row];
+            });
+            const log=el('petTeamResultLog');
+            log.replaceChildren(...highlights.slice(-12).reverse());
+            if(!highlights.length){const empty=document.createElement('li');empty.textContent='Không có tình huống nổi bật.';log.append(empty);}
+        }
+        if((first||open)&&!dialog.open)dialog.showModal();
+    }
+    function renderBattleDamage(damage,turn,turnKey,{attacking=false,hit=false,support=0,waiting=false,reflected=attacking&&!turn?.reflectedUid}={}){
+        const dodged=hit&&turn?.dodged,critical=hit&&!dodged&&turn?.critical;
+        const notes=[];
+        const blocked=hit?(turn.blockedDamage||0)+(turn.teamBlocked||0):0;
+        if(blocked)notes.push('ĐỠ ĐÒN · CHẶN '+petBattleAmount(blocked)+' HP');
+        if(dodged||hit&&turn.hits?.some(strike=>strike.dodged))notes.push('NÉ ĐÒN');
+        if(hit&&!dodged&&(!blocked||turn.damage>0))notes.push(`${critical?'CHÍ MẠNG · ':''}−${petBattleAmount(turn.damage)}`);
+        if(attacking&&turn?.healed)notes.push(`HỒI +${petBattleAmount(turn.healed)} HP`);
+        if(hit&&turn?.dodgeHealed)notes.push(`HỒI +${petBattleAmount(turn.dodgeHealed)} HP`);
+        if(hit&&turn?.criticalHeal)notes.push('HỒI +'+petBattleAmount(turn.criticalHeal)+' HP');
+        if(hit&&turn?.shieldHeal)notes.push(`KHIÊN VỠ · HỒI +${petBattleAmount(turn.shieldHeal)} HP`);
+        if(reflected&&turn?.reflectedDamage)notes.push(`PHẢN CHẤN −${petBattleAmount(turn.reflectedDamage)} HP`);
+        if(attacking&&turn?.burnCleansed)notes.push('GIẢI THIÊU ĐỐT');
+        if(attacking&&turn?.burnDamage){
+            const {burnDamage,burnUltimateDamage,burnPassiveDamage}=turn;
+            if(burnUltimateDamage)notes.push(`ĐỐT TUYỆT CHIÊU −${petBattleAmount(burnUltimateDamage)} HP`);
+            if(burnPassiveDamage||burnPassiveDamage===undefined)
+                notes.push(`THIÊU ĐỐT −${petBattleAmount(burnPassiveDamage??burnDamage)} HP`);
+        }
+        if(support>0)notes.push('ĐỒNG ĐỘI HỒI +'+petBattleAmount(support)+' HP');
+        const noteText=waiting?'':notes.join(' · '),noteKey=noteText?turnKey:'';
+        if(damage.dataset.noteTurn!==noteKey||damage.textContent!==noteText){
+            damage.dataset.noteTurn=noteKey;
+            damage.textContent=noteText;
+            damage.classList.remove('is-visible');
+            if(noteText){void damage.offsetWidth;damage.classList.add('is-visible');}
+        }
+        damage.classList.toggle('is-dodged',!!dodged);
+        damage.classList.toggle('is-critical',!!critical);
+        damage.classList.toggle('is-heal',!!(support||attacking&&turn?.healed||hit&&(turn?.shieldHeal||turn?.dodgeHealed||turn?.criticalHeal)));
     }
     function renderTeamCombat(room,play,now){
         const turn=play.last;
         const log=el('petTeamCombatLog');
         const turnKey=String(play.count);
-        if(log.dataset.turn!==turnKey){
+        if(log&&log.dataset.turn!==turnKey){
             log.dataset.turn=turnKey;
             log.hidden=!play.count;
             log.innerHTML=room.turns.slice(Math.max(0,play.count-6),play.count).map(entry=>{
@@ -13210,30 +13457,20 @@ const PetBattleGame=(()=>{
                 [effects,active],[matchup,affinity?`${affinity} · ${rival.petName}`:'']]){
                 if(node){node.hidden=!text;if(node.textContent!==text)node.textContent=text;}
             }
+            const frontIndex=index-index%2;
+            bar?.closest('.pet-team-slot')?.classList.toggle('is-front-guard',
+                health>0&&index===(hp[frontIndex]>0?frontIndex:frontIndex+1));
             if(bar&&(!bar.hasAttribute('value')||bar.value!==health)){
                 bar.value=health;
                 el(`petTeamHpText${index}`).textContent=health<=0?'Đã bị hạ':`${petBattleAmount(health)} / ${petBattleAmount(room.maxHp[index])} HP`;
             }
             const note=el(`petTeamHit${index}`);
             if(note){
-                const changes=[];
-                if(now>=at+630&&hit)changes.push(turn.dodged?'Né đòn':turn.damage>0?`${turn.critical?'Chí mạng · ':''}−${petBattleAmount(turn.damage)} HP`:'Chặn đòn');
-                if(attacking&&turn.burnDamage)changes.push(`Thiêu đốt −${petBattleAmount(turn.burnDamage)} HP`);
-                if(attacking&&now>=at+630&&turn.reflectedDamage)changes.push(`Phản đòn −${petBattleAmount(turn.reflectedDamage)} HP`);
-                if(now>=at+630&&hit){
-                    const block=(turn.blockedDamage||0)+(turn.teamBlocked||0);
-                    if(block)changes.push(`Khiên chặn ${petBattleAmount(block)} HP`);
-                    const heal=(turn.dodgeHealed||0)+(turn.shieldHeal||0)+(turn.criticalHeal||0);
-                    if(heal)changes.push(`Hồi +${petBattleAmount(heal)} HP`);
-                }
-                if(now>=at+630&&attacking&&turn.healed)changes.push(`Hồi +${petBattleAmount(turn.healed)} HP`);
-                if(now>=at+630&&turn?.supportedUid===player.uid){
-                    const before=room.turns[play.count-2]?.hp||room.maxHp;
-                    if(health>before[index])changes.push(`Đồng đội hồi +${petBattleAmount(health-before[index])} HP`);
-                }
-                note.hidden=!changes.length||now>=at+PET_BATTLE_STEP_MS;
-                const label=changes.join(' · ');
-                if(note.textContent!==label)note.textContent=label;
+                const contact=now>=at+630;
+                const previous=room.turns[play.count-2]?.hp||room.maxHp;
+                const support=contact&&turn?.supportedUid===player.uid?Math.max(0,health-previous[index]):0;
+                const reflected=contact&&(turn?.reflectedUid?turn.reflectedUid===player.uid:attacking);
+                renderBattleDamage(note,turn,turnKey,{attacking,hit:hit&&contact,support,reflected,waiting:(!contact&&!turn?.burnDamage)||now>=at+PET_BATTLE_STEP_MS});
             }
             const renderer=teamRoom.models.get(index)?.renderer;
             if(!renderer)return;
@@ -13242,9 +13479,11 @@ const PetBattleGame=(()=>{
             const skill=attacking&&!burnKnockout?petBattleSkill(player.appearance):null;
             const targetIndex=skill?room.players.findIndex(other=>other.uid===turn.defender):-1;
             const melee=skill&&petUsesMelee(player.appearance.form,skill);
+            const model=el(`petTeamModel${index}`);
+            model.closest('.pet-team-slot').classList.toggle('is-melee-striking',!!melee&&now-at<1150);
             const result=defeated?'defeat':play.finished&&player.team===room.winnerTeam?'victory':null;
             renderer.duelPose({facing,attackAt:skill?localAt:0,
-                meleeOffset:melee?petMeleeOffset(el("petTeamModel"+index),el("petTeamModel"+targetIndex)):null,
+                meleeOffset:melee?petMeleeOffset(model,el(`petTeamModel${targetIndex}`)):null,
                 hitAt:hit&&!turn.dodged&&turn.damage>0?localAt+630:0,
                 defeated,result,kind:player.appearance.form.kind,level:player.appearance.level,skill,
                 skillColor:player.appearance.form.color});
@@ -13451,6 +13690,7 @@ const PetBattleGame=(()=>{
         return runTransaction(db,async tx=>{
             const stamp=Date.now();
             if(creation){
+                if((await tx.get(roomRef)).data())throw new Error('Số phòng đã tồn tại. Hãy bấm tạo phòng lại.');
                 const participants=[uid,...(data.guests||[])], slots=[uid,null,null,null];
                 const directory=new Map(profileRows().map(profile=>[profile.uid,profile.displayName||profile.email?.split('@')[0]||'Thành viên']));
                 if(participants.length>50||new Set(participants).size!==participants.length||participants.slice(1).some(member=>!directory.has(member)))throw new Error('Danh sách mời không hợp lệ.');
@@ -13467,6 +13707,11 @@ const PetBattleGame=(()=>{
             }
             const room=(await tx.get(roomRef)).data();
             if(room?.mode!=='teams'||!room.participantUids.includes(uid))throw new Error('Không tìm thấy phòng 2v2.');
+            if(action==='cancel'&&room.challengerUid===uid&&room.status==='lobby'){
+                const status=stamp>=room.phaseDeadline?'expired':'cancelled';
+                tx.update(roomRef,{status});
+                return {match:{...room,id,status}};
+            }
             const slot=petTeamOpenSlots(room).indexOf(uid), side=Math.floor(slot/2), patch={};
             const ownProfile=async()=>{
                 const profile=(await tx.get(profileRef)).data();
@@ -13482,7 +13727,7 @@ const PetBattleGame=(()=>{
                     Object.assign(room,{status:'team-target',firstTeam:first??(room.createdMs%2),phaseDeadline:stamp+8000});
                 }else if(room.status==='team-target'&&stamp>=room.phaseDeadline){
                     const firstUid=room.slots[room.firstTeam*2];
-                    Object.assign(room,petBattleSimulation(room.players,firstUid,id,room.targets),
+                    Object.assign(room,petBattleSimulation(room.players,firstUid,id),
                         {firstUid,status:'fighting',startedAt:stamp});
                 }else if(room.status==='fighting'&&petBattlePlayback(room,stamp).finished)room.status='finished';
                 else if(room.status==='funding'&&room.ready[uid]&&!room.funded[uid]){
@@ -13545,6 +13790,7 @@ const PetBattleGame=(()=>{
                 }
                 else if(!room.joined[uid])throw new Error('Hãy mở lời mời vào phòng.');
                 else if(action==='bot-slot'&&uid===room.challengerUid)petTeamToggleBot(room,data.index);
+                else if(action==='move-slot')petTeamMoveToOpenSlot(room,uid,data.index);
                 else if(action==='invite'&&uid===room.challengerUid){
                     const member=data.member, profile=profileRows().find(candidate=>candidate.uid===member);
                     const listed=room.participantUids.includes(member);
@@ -13554,7 +13800,6 @@ const PetBattleGame=(()=>{
                     room.names[member]=profile.displayName||profile.email?.split('@')[0]||'Thành viên';
                     room.inviteExpires={...room.inviteExpires,[member]:stamp+60000};
                 }
-                else if(action==='cancel'&&uid===room.challengerUid)room.status='cancelled';
                 else if(action==='stake'&&uid===room.challengerUid){
                     const stake=stakeValue(data.stakeGrams);
                     if(room.stakeGrams!==stake)room.ready={};
@@ -13612,10 +13857,6 @@ const PetBattleGame=(()=>{
                         }else Object.assign(room,{status:'team-target',firstTeam:first??(room.createdMs%2),phaseDeadline:stamp+8000});
                     }
                 }else return {match:{...room,id}};
-            }else if(room.status==='team-target'&&stamp<room.phaseDeadline&&action==='target'){
-                const target=room.slots.indexOf(data.member);
-                if(target<0||Math.floor(target/2)===side)throw new Error('Chọn thú của đội đối phương.');
-                room.targets[uid]=data.member;
             }else throw new Error('Giai đoạn này đã kết thúc hoặc thao tác không hợp lệ.');
             tx.update(roomRef,room);
             if(Object.keys(patch).length)tx.update(profileRef,patch);
@@ -13624,6 +13865,7 @@ const PetBattleGame=(()=>{
     }
     function showTeamRequestMessage(message){
         if(el('petTeamDialog').open)el('petTeamStatus').textContent=message;
+        if(el('petTeamResultDialog')?.open)el('petTeamResultError').textContent=message;
         if(el('petTeamInvitePicker').open)el('petTeamInviteStatus').textContent=message;
         if(el('petBattleInvite').open&&el('petBattleInvite').dataset.mode==='teams')el('petBattleInviteError').textContent=message;
     }
@@ -13652,7 +13894,7 @@ const PetBattleGame=(()=>{
             }
             if(result.serverNow)teamRoom.clock=result.serverNow-Date.now();
             if(result.match&&action!=='decline'&&!(action==='advance'&&teamRoom.match?.id!==id))teamRoom.match=result.match;
-            if(result.match&&['join','decline'].includes(action)){
+            if(result.match&&(['join','decline','cancel'].includes(action)||['cancelled','expired'].includes(result.match.status))){
                 teamRoom.notices=teamRoom.notices.filter(room=>room.id!==result.match.id);
                 teamRoom.rooms=teamRoom.rooms.filter(room=>room.id!==result.match.id);
                 teamRoom.listAt=0;
@@ -13664,7 +13906,8 @@ const PetBattleGame=(()=>{
             }
             if(action==='stake')teamRoom.stakeEditor=false;
             if(result.rooms){
-                teamRoom.rooms=result.rooms.filter(room=>room.status!=='cancelled'&&
+                const closed=new Set(dismissed());
+                teamRoom.rooms=result.rooms.filter(room=>!closed.has(room.id)&&!['cancelled','expired'].includes(room.status)&&
                     (room.status!=='lobby'||room.phaseDeadline>Date.now()+teamRoom.clock));
                 renderTeamMenuOption();
                 if(PET_CLOUD_ENABLED){teamRoom.notices=teamRoom.rooms;updateInvites();}
@@ -13774,6 +14017,8 @@ const PetBattleGame=(()=>{
         });
         el('petTeamDialog').addEventListener('close',()=>{
             if(el('petTeamInvitePicker').open)el('petTeamInvitePicker').close();
+            el('petTeamResultDialog').close();
+            delete el('petTeamResultDialog').dataset.room;
             stopTeamModels();
             teamRoom.key='';
         });
@@ -13790,10 +14035,12 @@ const PetBattleGame=(()=>{
             draft.stats[draft.petId][key]=event.target.valueAsNumber;
             renderTeamSetup();
         });
-        el('petTeamContent').addEventListener('click',event=>{
+        const handleTeamAction=event=>{
             const button=event.target.closest('[data-team-action]');
             if(!button)return;
             const {teamAction:action,value}=button.dataset;
+            if(action==='stay'){el('petTeamResultDialog').close();return;}
+            if(action==='result'){if(teamRoom.match)renderTeamResult(teamRoom.match,true);return;}
             if(action==='exit'){
                 void leaveTeamRoom(false,true);
                 return;
@@ -13820,6 +14067,8 @@ const PetBattleGame=(()=>{
                     const guests=room.slots.filter(member=>member!==state.uid&&room.joined[member]);
                     const result=await requestTeamRoom('create',{guests,stakeGrams:room.stakeGrams,cloudProfiles:PET_CLOUD_ENABLED});
                     if(!result?.match)return;
+                    el('petTeamResultDialog').close();
+                    el('petTeamDialog').scrollTop=0;
                     for(let index=3;index>3-Object.keys(room.bots||{}).length;index--){
                         if(teamRoom.match?.id!==result.match.id||!await requestTeamRoom('bot-slot',{index}))break;
                     }
@@ -13859,32 +14108,40 @@ const PetBattleGame=(()=>{
                 teamRoom.invitePicker=true;
                 renderTeamRoom();return;
             }
-            if(action==='back'){
+            if(action==='back'||action==='cancel'){
                 void leaveTeamRoom(true);
                 return;
             }
             if(action==='open'){
                 const invite=teamRoom.rooms.find(item=>item.id===value);
-                void requestTeamRoom(invite.joined[state.uid]?'get':'join',{id:value});return;
+                if(invite)void requestTeamRoom(invite.joined[state.uid]?'get':'join',{id:value});
+                return;
             }
             const stakeGrams=Math.round(Number(el('petTeamStake')?.value)*1000);
             if(action==='create'){
                 void requestTeamRoom(action,{stakeGrams,cloudProfiles:PET_CLOUD_ENABLED});
             }else if(action==='stake')void requestTeamRoom(action,{stakeGrams});
-            else if(action==='bot-slot')void requestTeamRoom(action,{index:Number(value)});
+            else if(action==='bot-slot'||action==='move-slot')void requestTeamRoom(action,{index:Number(value)});
             else if(action==='ready')void requestTeamRoom(action,{stakeGrams:room.stakeGrams,profileId:ownRef()?.id,
                 petId:draft.petId,element:draft.element,stats:draft.stats[draft.petId]});
             else if(action==='rps')void chooseTeamRps(room,value);
             else void requestTeamRoom(action,{member:value});
-        });
+        };
+        el('petTeamContent').addEventListener('click',handleTeamAction);
+        el('petTeamResultDialog').addEventListener('click',handleTeamAction);
     }
     async function leaveTeamRoom(showList=false,completed=false){
         if(teamRoom.busy&&!completed)return;
         const room=teamRoom.match;
         if(room?.status==='lobby'&&room.challengerUid===state.uid){
-            const expired=Date.now()+teamRoom.clock>=room.phaseDeadline;
-            await requestTeamRoom(expired?'advance':'cancel');
+            await requestTeamRoom('cancel');
             if(teamRoom.match?.id===room.id&&!['cancelled','expired'].includes(teamRoom.match.status))return;
+        }
+        if(room&&(completed||['finished','cancelled','expired'].includes(room.status)||
+            room.status==='fighting'&&petBattlePlayback(room,Date.now()+teamRoom.clock).finished)){
+            try{rememberDismissedBattle(room.id);}catch{showTeamRequestMessage('Không lưu được phòng đã đóng trên máy này.');return;}
+            teamRoom.rooms=teamRoom.rooms.filter(item=>item.id!==room.id);
+            teamRoom.notices=teamRoom.notices.filter(item=>item.id!==room.id);
         }
         teamRoom.match=null;
         teamRoom.invitePicker=false;
@@ -13985,8 +14242,11 @@ const PetBattleGame=(()=>{
         }
     }
     function dismissed(){try{const ids=JSON.parse(localStorage.getItem('workpic-battle-dismissed:'+state.uid)||'[]');return Array.isArray(ids)?ids:[];}catch{return [];}}
+    function rememberDismissedBattle(id){
+        localStorage.setItem('workpic-battle-dismissed:'+state.uid,JSON.stringify([...new Set([...dismissed(),id])].slice(-200)));
+    }
     function closeBattleRoom(m,replayBot=false){
-        try{localStorage.setItem('workpic-battle-dismissed:'+state.uid,JSON.stringify([...new Set([...dismissed(),m.id])].slice(-200)));}catch{state.message='Không lưu được danh sách trận đã kết thúc trên máy này.';render();return;}
+        try{rememberDismissedBattle(m.id);}catch{state.message='Không lưu được danh sách trận đã kết thúc trên máy này.';render();return;}
         if(m.bot){try{localStorage.removeItem(`workpic-bot-pending:${state.uid}`);}catch{}}
         if(!state.own?.petBattleLocks?.[m.id]){
             state.subs.get(m.id)?.();state.subs.delete(m.id);state.matches.delete(m.id);
@@ -14138,6 +14398,9 @@ const PetBattleGame=(()=>{
         if(notice.dataset.matchId!==invitation.id)el('petBattleInviteError').textContent='';
         el('petBattleInviteText').textContent=teams?invitation.names[invitation.challengerUid]:invitation.players[0].name;
         el('petBattleInviteMode').textContent=teams?'Đấu người 2v2':'Đấu người 1v1';
+        const number=el('petBattleInviteRoomNumber');
+        number.hidden=!teams;
+        number.querySelector('b').textContent=teams?knownTeamRoomNumbers(invitation.id).get(invitation.id):'';
         el('petBattleInviteStake').textContent=`${petWeightLabel(invitation.stakeGrams)} mỗi thú`;
         notice.dataset.matchId=invitation.id;
         notice.dataset.mode=teams?'teams':'duel';
@@ -14970,32 +15233,7 @@ const PetBattleGame=(()=>{
                 kind:p?.appearance.form.kind,level:p?.appearance.level,skill,
                 skillColor:PET_BRANCH_ATTACK_FX[skill?.effect]?.color||(hideGuardianIdentity?p?.appearance.form.color:element?.color||p?.appearance.form.color)});
             el(`petBattleSide${i}`).classList.toggle('is-attacking',!!attacking&&Date.now()-at<1000);el(`petBattleSide${i}`).classList.toggle('is-hit',!!hit&&Date.now()-at<1000);
-            const damage=el(`petBattleDamage${i}`),dodged=hit&&play.last?.dodged,critical=hit&&!dodged&&play.last?.critical;
-            const notes=[];
-            if(hit&&play.last?.blocked)notes.push(`ĐỠ ĐÒN · CHẶN ${petBattleAmount(play.last.blockedDamage||0)} HP`);
-            if(dodged||hit&&play.last.hits?.some(strike=>strike.dodged))notes.push('NÉ ĐÒN');
-            if(hit&&!dodged&&(!play.last.blocked||play.last.damage>0))notes.push(`${critical?'CHÍ MẠNG · ':''}−${petBattleAmount(play.last.damage)}`);
-            if(attacking&&play.last?.healed)notes.push(`HỒI +${petBattleAmount(play.last.healed)} HP`);
-            if(hit&&play.last?.dodgeHealed)notes.push(`HỒI +${petBattleAmount(play.last.dodgeHealed)} HP`);
-            if(hit&&play.last?.criticalHeal)notes.push('HỒI +'+petBattleAmount(play.last.criticalHeal)+' HP');
-            if(hit&&play.last?.shieldHeal)notes.push(`KHIÊN VỠ · HỒI +${petBattleAmount(play.last.shieldHeal)} HP`);
-            if(attacking&&play.last?.reflectedDamage)notes.push(`PHẢN CHẤN −${petBattleAmount(play.last.reflectedDamage)} HP`);
-            if(attacking&&play.last?.burnCleansed)notes.push('GIẢI THIÊU ĐỐT');
-            if(attacking&&play.last?.burnDamage){
-                const {burnDamage,burnUltimateDamage,burnPassiveDamage}=play.last;
-                if(burnUltimateDamage)notes.push(`ĐỐT TUYỆT CHIÊU −${petBattleAmount(burnUltimateDamage)} HP`);
-                if(burnPassiveDamage||burnPassiveDamage===undefined)
-                    notes.push(`THIÊU ĐỐT −${petBattleAmount(burnPassiveDamage??burnDamage)} HP`);
-            }
-            const noteText=approaching?'':notes.filter(Boolean).join(' · '),noteKey=noteText?turnKey:'';
-            if(damage.dataset.noteTurn!==noteKey){
-                damage.dataset.noteTurn=noteKey;
-                damage.textContent=noteText;
-                damage.classList.remove('is-visible');
-                if(noteText){void damage.offsetWidth;damage.classList.add('is-visible');}
-            }
-            damage.classList.toggle('is-dodged',!!dodged);damage.classList.toggle('is-critical',!!critical);
-            damage.classList.toggle('is-heal',healing);
+            renderBattleDamage(el('petBattleDamage'+i),play.last,turnKey,{attacking,hit,waiting:approaching});
         }
         el('petBattleRps').hidden=m.status!=='rps';el('petBattleRpsStatus').textContent=m.commits?.[state.uid]?'Đã khóa lựa chọn. Chờ cả hai bên để mở kết quả.':m.rpsRound?'Vừa hòa. Cả hai cùng chọn lại.':'Lựa chọn được giữ kín đến khi cả hai đã chọn.';
         el('petBattleRps').querySelectorAll('button').forEach(button=>button.disabled=state.busy||!!m.commits?.[state.uid]);

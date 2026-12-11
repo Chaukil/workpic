@@ -21,7 +21,7 @@
         rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
-    <link rel="stylesheet" href="styles.css?v=20261210-ascended-fx">
+    <link rel="stylesheet" href="styles.css?v=20261211-team-arena">
     <link rel="icon"
         href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><text y='14' font-size='14'>📅</text></svg>">
 </head>
@@ -2257,7 +2257,7 @@ Thứ 6 hàng tuần gửi báo cáo cho sếp."></textarea>
     <dialog id="petGuideDialog" class="pet-battle-dialog pet-guide-dialog" aria-labelledby="petGuideTitle">
         <header><h5 id="petGuideTitle">Hướng dẫn cách chơi</h5><button type="button" id="petGuideClose" aria-label="Đóng hướng dẫn">✕</button></header>
         <div id="petGuideCare" class="attendance-pet-guide">
-            <section class="attendance-pet-guide-card"><h6><i class="bi bi-heart-pulse" aria-hidden="true"></i> Nhiệm vụ chăm sóc</h6><ul class="attendance-pet-tips"><li><strong>Điểm danh cả đàn · 1 lần/ngày</strong><span>+1 XP cho mỗi thú cưng còn sống, không cộng cân nặng. Ngày mới tính theo giờ Việt Nam.</span></li><li><strong>Cho ăn khi đói · mỗi 2 giờ</strong><span>Mỗi lần ăn +0,2 kg và +1 XP. Đủ 10 XP lên một cấp.</span></li><li><strong>Vắng điểm danh 72 giờ</strong><span>Thú cưng sẽ chết sau 72 giờ không điểm danh, dù vẫn cho ăn. Hồi sinh trở về trứng, nở sau 1 giờ.</span></li><li><strong>Đạt cấp 30 · nhận trứng mới</strong><span>Mỗi thú cưng tặng một trứng khi đạt cấp 30. Cấp 31–39 giữ dạng thần thú. Cấp 40 mở hình thể mới, cộng 4.000 HP và hộ mệnh đạt ×2 mức cơ bản. Các cấp 1–29 dùng ×1 và các cấp 30–39 dùng ×1,5.</span></li></ul></section>
+            <section class="attendance-pet-guide-card"><h6><i class="bi bi-heart-pulse" aria-hidden="true"></i> Nhiệm vụ chăm sóc</h6><ul class="attendance-pet-tips"><li><strong>Điểm danh cả đàn · 1 lần/ngày</strong><span>+1 XP cho mỗi thú cưng còn sống, không cộng cân nặng. Ngày mới tính theo giờ Việt Nam.</span></li><li><strong>Cho ăn khi đói · mỗi 2 giờ</strong><span>Mỗi lần ăn +0,2 kg và +1 XP. Đủ 10 XP lên một cấp.</span></li><li><strong>Vắng điểm danh 72 giờ</strong><span>Thú cưng sẽ chết sau 72 giờ không điểm danh, dù vẫn cho ăn. Hồi sinh trở về trứng, nở sau 1 giờ.</span></li><li><strong>Đạt cấp 30 · nhận trứng mới</strong><span>Mỗi thú cưng tặng một trứng khi đạt cấp 30. Cấp 31–39 giữ dạng thần thú. Mỗi lần lên cấp cộng 100 HP. Sát thương đòn đánh và hiệu lực hộ mệnh theo cấp: 1–29 ×1, 30–39 ×1,5, 40 ×2.</span></li></ul></section>
             <section class="attendance-pet-guide-card attendance-pet-journey">
                 <h6><i class="bi bi-stars" aria-hidden="true"></i> Hành trình tiến hóa</h6>
                 <div id="attendancePetRoad"></div>
@@ -2298,7 +2298,7 @@ Thứ 6 hàng tuần gửi báo cáo cho sếp."></textarea>
                     <li><strong>Giảm sát thương phép</strong><span>Phần phép nhân thêm 100 ÷ (100 + 2 × điểm giảm phép của bên đỡ).</span></li>
                     <li><strong>Né đòn</strong><span>Mỗi điểm cho 0,5 điểm phần trăm cơ hội né toàn bộ đòn, tối đa 40%.</span></li>
                     <li><strong>Chí mạng</strong><span>Mỗi điểm cho 0,5 điểm phần trăm cơ hội chí mạng, tối đa 35%. Bạch Hổ được cộng 12 điểm phần trăm; tuyệt chiêu bảo đảm chí mạng ×1,6 trong 2 lượt đánh. Các thần thú khác chí mạng nhân 1,5.</span></li>
-                    <li><strong>Máu</strong><span>HP tối đa = 500 + 9 × điểm máu.</span></li>
+                    <li><strong>Máu</strong><span>HP tối đa cơ bản = 500 + 100 × (cấp − 1) + 9 × điểm máu.</span></li>
                     <li><strong>Sát thương cuối cùng</strong><span>Cộng phần vật lý và phép sau khi giảm, tính chí mạng nếu có rồi làm tròn. Đòn trúng gây ít nhất 1 HP, đòn bị né gây 0 HP.</span></li>
                     <li><strong>Lưu phân bổ chỉ số</strong><span>Chỉ số tự lưu trên trình duyệt này cho từng thú cưng.</span></li>
                 </ul>
@@ -2308,6 +2308,7 @@ Thứ 6 hàng tuần gửi báo cáo cho sếp."></textarea>
     <dialog id="petBattleInvite" class="pet-battle-invite" aria-labelledby="petBattleInviteTitle">
         <div class="pet-battle-invite-crest" aria-hidden="true">⚔</div>
         <h5 id="petBattleInviteTitle">Lời mời thách đấu</h5>
+        <small id="petBattleInviteRoomNumber" class="pet-team-room-number" hidden>Số phòng <b></b></small>
         <p><strong id="petBattleInviteText"></strong> mời bạn thi đấu</p>
         <div class="pet-battle-invite-details"><span id="petBattleInviteMode"></span><span id="petBattleInviteStake"></span></div>
         <p id="petBattleInviteError" role="status"></p>
@@ -2325,9 +2326,22 @@ Thứ 6 hàng tuần gửi báo cáo cho sếp."></textarea>
     </dialog>
     <dialog id="petTeamDialog" class="pet-battle-dialog" aria-labelledby="petTeamTitle">
         <header><h5 id="petTeamTitle">Đấu người 2v2</h5><button type="button" id="petTeamClose" aria-label="Đóng">✕</button></header>
-        <p id="petTeamStatus" class="pet-battle-note" role="status"></p>
-        <div class="pet-battle-actions"><button type="button" id="petTeamRetry" hidden>Thử lại</button></div>
+        <div class="pet-battle-actions pet-team-tools"><button type="button" id="petTeamRetry" hidden>Thử lại</button></div>
+        <p id="petTeamStatus" class="pet-battle-status" role="status"></p>
         <div id="petTeamContent"></div>
+    </dialog>
+    <dialog id="petTeamResultDialog" class="pet-battle-dialog pet-battle-overlay pet-battle-exit pet-team-result" aria-labelledby="petTeamResultTitle" aria-describedby="petTeamResultSummary">
+        <h5 id="petTeamResultTitle"></h5>
+        <p id="petTeamResultSummary" role="status"></p>
+        <div id="petTeamResultTeams" class="pet-team-result-teams"></div>
+        <details id="petTeamResultDetail"><summary>Chi tiết trận đấu</summary><ul id="petTeamResultLog" class="pet-battle-log"></ul></details>
+        <p id="petTeamResultError" class="pet-battle-note" role="status"></p>
+        <div class="pet-battle-actions">
+            <button type="button" data-team-action="stay" autofocus>Ở lại</button>
+            <button type="button" data-team-action="advance" id="petTeamResultClaim" hidden>Nhận kết quả</button>
+            <button type="button" data-team-action="rematch" id="petTeamResultRematch" hidden>Đấu lại</button>
+            <button type="button" data-team-action="exit" class="pet-team-primary">Rời phòng</button>
+        </div>
     </dialog>
     <dialog id="petTeamInvitePicker" class="pet-battle-dialog pet-battle-overlay pet-battle-invite-picker" aria-labelledby="petTeamInvitePickerTitle">
         <header><h5 id="petTeamInvitePickerTitle">Mời người chơi</h5><button type="button" id="petTeamInvitePickerClose" aria-label="Đóng danh sách">✕</button></header>
@@ -2348,7 +2362,6 @@ Thứ 6 hàng tuần gửi báo cáo cho sếp."></textarea>
     </dialog>
     <dialog id="petBattleDialog" class="pet-battle-dialog" aria-labelledby="petBattleTitle">
         <header><div><small>ĐẤU TRƯỜNG THÚ CƯNG</small><h5 id="petBattleTitle">Phòng đấu</h5></div><button type="button" id="petBattleClose" aria-label="Đóng">✕</button></header>
-        <div class="pet-battle-actions"><button type="button" data-pet-guide="battle" aria-haspopup="dialog" aria-controls="petGuideDialog">Hướng dẫn cách chơi</button></div>
         <p id="petBattleStatus" class="pet-battle-status" role="status" aria-live="polite"></p>
         <p id="petBattleDraftHelp" class="pet-battle-note" aria-live="polite" hidden></p>
         <div id="petBattleStakeCard" class="pet-battle-room-head pet-room-stake" hidden>
@@ -2581,7 +2594,7 @@ Thứ 6 hàng tuần gửi báo cáo cho sếp."></textarea>
     <div class="noel-room-decor" aria-hidden="true"><svg class="noel-ribbon-tree" viewBox="0 0 120 184"><use href="#noel-ribbon-tree"/></svg><svg class="noel-golden-deer" viewBox="0 0 150 156"><use href="#noel-golden-deer"/></svg></div>
     <div class="noel-fairy-lights noel-global-lights" aria-hidden="true"><svg viewBox="0 0 280 98" focusable="false"><use href="#noel-wire-strand"/></svg><svg viewBox="0 0 280 98" focusable="false"><use href="#noel-wire-strand"/></svg><svg viewBox="0 0 280 98" focusable="false"><use href="#noel-wire-strand"/></svg><svg viewBox="0 0 280 98" focusable="false"><use href="#noel-wire-strand"/></svg><svg viewBox="0 0 280 98" focusable="false"><use href="#noel-wire-strand"/></svg><svg viewBox="0 0 280 98" focusable="false"><use href="#noel-wire-strand"/></svg><svg viewBox="0 0 280 98" focusable="false"><use href="#noel-wire-strand"/></svg><svg viewBox="0 0 280 98" focusable="false"><use href="#noel-wire-strand"/></svg></div>
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
-    <script type="module" src="app.js?v=20261210-ascended-fx"></script>
+    <script type="module" src="app.js?v=20261211-team-arena"></script>
 </body>
 
 </html>

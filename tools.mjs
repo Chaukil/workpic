@@ -1380,16 +1380,25 @@ test('five elements resolve resolve across every unique matchup',()=>{
  }
 });
 
+test('battle levels increase base HP by 100 and scale direct damage in both modes',()=>{
+ const stats={attack:50,defense:25,health:10};
+ for(const [level,expected] of [[1,88],[29,88],[30,132],[39,132],[40,176]]){
+  const players=['a','b','c','d'].map((uid,index)=>({uid,stats,appearance:{level:index?1:level}}));
+  assert.equal(petBattleMaxHp(stats,players[0].appearance),590+100*(level-1));
+  for(const count of [2,4])assert.equal(petBattleSimulation(players.slice(0,count),'a').turns[0].damage,expected);
+ }
+});
+
 test('eight battle stats split damage and produce reproducible dodge and critical turns',()=>{
  const stats={attack:20,magic:20,defense:10,physicalReduction:10,magicReduction:10,dodge:10,luck:10,health:10};
  assert.equal(Object.keys(petBattleStats(stats,1)).length,8);
  assert.equal(petBattleStats({...stats,magic:19},1).magic,19);
  assert.equal(petBattleMaxHp(stats),590,'duel HP starts at 500 and adds nine per health point');
  assert.equal(petBattlePower(stats,{level:30,branch:'fish'}),petBattlePower(stats));
- assert.equal(petBattleMaxHp(stats,{level:8,branch:'fish'}),590);
- assert.equal(petBattleMaxHp(stats,{level:9,branch:'fish'}),1090);
- assert.equal(petBattleMaxHp(stats,{level:30,branch:'fish'}),2590);
- assert.equal(petBattleMaxHp(stats,{level:40,branch:'fish'}),6590);
+ assert.equal(petBattleMaxHp(stats,{level:8,branch:'fish'}),1290);
+ assert.equal(petBattleMaxHp(stats,{level:9,branch:'fish'}),1390);
+ assert.equal(petBattleMaxHp(stats,{level:30,branch:'fish'}),3490);
+ assert.equal(petBattleMaxHp(stats,{level:40,branch:'fish'}),4490);
  assert.throws(()=>petBattleStats({...stats,magic:21},1));assert.throws(()=>petBattleStats({...stats,dodge:0,health:20},1));
  const players=[{uid:'a',stats,appearance:{level:1}},{uid:'b',stats:{...stats},appearance:{level:1}}];
  const battle=petBattleSimulation(players,'a');assert.deepEqual(battle,petBattleSimulation(JSON.parse(JSON.stringify(players)),'a'));
@@ -1618,16 +1627,36 @@ test('2v2 alternates teams and applies every guardian assist only to a living te
  const stats={attack:5,magic:5,defense:170,physicalReduction:1,magicReduction:1,dodge:1,luck:1,health:500};
  const fighter=(uid,element)=>({uid,petId:uid,element,stats,statBudget:700,appearance:{level:30}});
  for(const element of Object.keys(assists)){
-  const players=[fighter('a1',element),fighter('a2','water'),fighter('b1','water'),fighter('b2','water')];
+  const players=[fighter('a1',element==='wood'?'water':element),fighter('a2',element==='wood'?'wood':'water'),fighter('b1','water'),fighter('b2','water')];
   const {turns}=petBattleSimulation(players,'a1','team-rotation');
   assert.deepEqual(turns.slice(0,4).map(turn=>turn.attacker),['a1','b1','a2','b2']);
-  assert.ok(turns.some(turn=>turn.attacker==='a1'&&turn.special===element&&turn.supportedUid==='a2'),element);
+  const [caster,ally]=element==='wood'?['a2','a1']:['a1','a2'];
+  assert.ok(turns.some(turn=>turn.attacker===caster&&turn.special===element&&turn.supportedUid===ally),element);
   assert.ok(turns.every((turn,index)=>!index||turn.attacker[0]!==turns[index-1].attacker[0]));
   const reversed=petBattleSimulation(players,'b1','team-rotation');
   assert.deepEqual(reversed.turns.slice(0,4).map(turn=>turn.attacker),['b1','a1','b2','a2']);
   const solo=petBattleSimulation([players[0],players[2]],'a1','solo');
   assert.ok(solo.turns.every(turn=>!('supportedUid' in turn)));
  }
+});
+
+test('2v2 fronts absorb all damage until the rear takes over',()=>{
+ const stats={attack:67,defense:10,health:12};
+ const players=['a1','a2','b1','b2'].map((uid,index)=>({uid,stats,appearance:{level:1},element:index===2?'qilin':undefined}));
+ const battle=petBattleSimulation(players,'a1','frontline');
+ let previous=battle.maxHp, promoted=false, rearAttackReflected=false;
+ for(const turn of battle.turns){
+  const attacker=players.findIndex(player=>player.uid===turn.attacker);
+  const opposingFront=attacker<2?2:0;
+  const defender=previous[opposingFront]>0?opposingFront:opposingFront+1;
+  assert.equal(turn.defender,players[defender].uid);
+  promoted ||= defender%2===1;
+  for(const front of [0,2])if(previous[front]>0)assert.ok(turn.hp[front+1]>=previous[front+1]);
+  rearAttackReflected ||= turn.attacker==='a2'&&turn.reflectedUid==='a1';
+  previous=turn.hp;
+ }
+ assert.ok(promoted);
+ assert.ok(rearAttackReflected);
 });
 
 test('Firestore-only 2v2 reserves and settles each own profile with no callable', async () => {
@@ -1720,11 +1749,11 @@ test('Firestore-only 2v2 reserves and settles each own profile with no callable'
   await doAction(uid,'commit',{round:0,hash:await petBattleCommitment(id,uid,0,choice,'private-'+uid)});
  for(const [uid,choice] of [['a','paper'],['c','rock']])
   await doAction(uid,'reveal',{round:0,choice,nonce:'private-'+uid});
- await doAction('a','target',{member:'d'});
+ await assert.rejects(doAction('a','target',{member:'d'}));
  clock=docs.get(`petBattles/${id}`).phaseDeadline;
  const {match:fight}=await doAction('a','advance');
  assert.deepEqual(fight.players[0].stats,stats);
- assert.equal(fight.turns[0].defender,'d');
+ assert.equal(fight.turns[0].defender,'c');
  const fightEnd=seatHelpers.petBattleEndAt(fight);
  assert.equal(petBattlePlayback(fight,fightEnd-1).finished,false);
  clock=fightEnd;
@@ -1773,6 +1802,14 @@ test('Firestore-only 2v2 reserves and settles each own profile with no callable'
  assert.equal(docs.get(`petBattles/${withBots.id}`).status,'team-target');
  const {match:solo}=await request('c','create',{stakeGrams:100});
  const soloAction=(action,data={})=>request('c',action,{id:solo.id,...data});
+ const {match:cancelledLobby}=await request('c','create',{stakeGrams:100});
+ assert.notEqual(solo.id,cancelledLobby.id,'creating twice in one millisecond gives distinct room numbers');
+ const cancelAction=(action,data={})=>request('c',action,{id:cancelledLobby.id,...data});
+ for(const index of [1,2,3])await cancelAction('bot-slot',{index});
+ const {match:closed}=await cancelAction('cancel');
+ assert.equal(closed.status,'cancelled');
+ assert.equal(Object.keys(closed.bots).length,3);
+ assert.equal(Object.keys(closed.funded).length,0);
  for(const index of [1,2,3])await soloAction('bot-slot',{index});
  const soloPet=attendancePetRecords(docs.get('users/c').attendancePet,clock)[0];
  await soloAction('ready',{petId:soloPet.id,element:'water',stakeGrams:100});
@@ -1803,6 +1840,25 @@ test('2v2 readiness reports missing pet, guardian, weight and stat points', () =
  assert.match(petTeamReadyIssues({level,weightGrams:200},'water',{...stats,attack:NaN},200)[0],/số nguyên/);
  assert.match(petTeamReadyIssues({level,weightGrams:200},'water',{...stats,attack:stats.attack+1},200)[0],/Giảm 1 điểm/);
  assert.deepEqual(petTeamReadyIssues({level,weightGrams:200},'water',stats,200),[]);
+});
+
+test('2v2 exits finished Bot rooms and remembers the dismissal',async()=>{
+ const source=fs.readFileSync('app.js','utf8');
+ const leave=source.slice(source.indexOf('    async function leaveTeamRoom('),source.indexOf('    function openTeamRoom('));
+ const storage=source.slice(source.indexOf('    function dismissed()'),source.indexOf('    function closeBattleRoom('));
+ const room={id:'team-bots',status:'finished',challengerUid:'a',bots:{one:true,two:true,three:true}};
+ const teamRoom={match:room,rooms:[room],notices:[room]};
+ const items=new Map();
+ let closed=false;
+ const context=vm.createContext({teamRoom,state:{uid:'a'},el:()=>({close(){closed=true;}}),
+  localStorage:{getItem:key=>items.get(key),setItem:(key,value)=>items.set(key,value)}});
+ vm.runInContext(storage+leave,context);
+ await context.leaveTeamRoom(false,true);
+ assert.ok(closed);
+ assert.equal(teamRoom.match,null);
+ assert.equal(teamRoom.rooms.length,0);
+ assert.equal(teamRoom.notices.length,0);
+ assert.deepEqual(Array.from(context.dismissed()),[room.id]);
 });
 
 test('2v2 background reads do not block Ready or restore stale room data', async () => {
@@ -1952,10 +2008,10 @@ test('cloud pets migrate once and the server settles both profiles once without 
  assert.equal(documents.get(teamRoomPath).rpsResult,undefined);
  const targeting=await teamAction('g','rps',{round:0,choice:'scissors'});
  assert.equal(targeting.match.phaseDeadline,clock+8000);
- await teamAction('e','target',{member:'h'});
+ await assert.rejects(teamAction('e','target',{member:'h'}));
  clock=targeting.match.phaseDeadline;
  const teamFight=await settle(teamId,clock);
- assert.equal(teamFight.turns[0].defender,'h');
+ assert.equal(teamFight.turns[0].defender,'g');
  assert.equal(teamFight.turns[1].defender,'e');
  assert.ok(teamFight.turns.every((turn,index)=>!index||
   (['e','f'].includes(turn.attacker)!==['e','f'].includes(teamFight.turns[index-1].attacker))));
@@ -2655,7 +2711,7 @@ let quickChatPanelOpen = false, quickChatUnreadCount = 0;
 const updateQuickChatBadge = () => {};
 ${extract('function openQuickChatPanel(', 'function createAttendancePet3D(')}
 try {
-    const kept = ['dayOffModal','viewJobModal','changeHistoryModal','sharedNotesPanel','sharedNotesToggle','quickChatToggleBtn','quickChatPanel','sharedNoteImageDialog','attendancePetDialog','attendancePetBranchDialog','petGuideDialog','petCompareDialog','petBattleHistoryDialog','petRankingPreviewDialog','petAdminDialog','petAdminOpen','petBattleDialog','petBattleLobby','petTeamDialog','petTeamInvitePicker','petBattleInvitePicker','petBattleExitDialog','petBattleInvite','attendancePetToggle','attendancePetSwimmer'].map(id=>document.getElementById(id));
+    const kept = ['dayOffModal','viewJobModal','changeHistoryModal','sharedNotesPanel','sharedNotesToggle','quickChatToggleBtn','quickChatPanel','sharedNoteImageDialog','attendancePetDialog','attendancePetBranchDialog','petGuideDialog','petCompareDialog','petBattleHistoryDialog','petRankingPreviewDialog','petAdminDialog','petAdminOpen','petBattleDialog','petBattleLobby','petTeamDialog','petTeamResultDialog','petTeamInvitePicker','petBattleInvitePicker','petBattleExitDialog','petBattleInvite','attendancePetToggle','attendancePetSwimmer'].map(id=>document.getElementById(id));
     check(document.getElementById('scheduleActions').closest('#mainContent'),'job actions are inside schedule area');
     check(!document.getElementById('sidebar').contains(document.getElementById('addJobBtn')),'job actions leave sidebar');
     check(document.getElementById('jobColor')&&document.getElementById('settingsHideOutOfSchedule'),'color and hide-outside controls exist');
@@ -2888,7 +2944,7 @@ try {
     check(hostModel.classList.contains('has-element-aura')===(draftLevel===30)&&hostModel.style.getPropertyValue('--pet-battle-element-color')==='#38bdf8','draft only shows the selected element aura at level 30');
     elementPicker.value='';elementPicker.dispatchEvent(new Event('change'));
     check(!hostModel.classList.contains('has-element-aura'),'clearing the draft element removes its aura');
-    document.querySelector('#petBattleDialog [data-pet-guide="battle"]').click();
+    document.querySelector('#petBattleLobby [data-pet-guide="battle"]').click();
     const battleGuide=document.getElementById('petGuideBattle'),balance=document.getElementById('petBattleBalance');
     check(guide.open&&!battleGuide.hidden&&!balance.hidden&&balance.textContent.includes('để cược')&&battleGuide.textContent.includes('Tương sinh và tương khắc')&&battleGuide.textContent.includes('Kỳ Lân'),'battle guide shows the current pet balance and updated guardian rules');
     document.getElementById('petGuideClose').click();
@@ -3336,6 +3392,23 @@ try {
  const eggImage=await peerRenderer.thumbnail(attendancePetView(newAttendancePet(now),now));
  check(creatureImage.startsWith('data:image/png')&&eggImage.startsWith('data:image/png')&&creatureImage!==eggImage,'hidden renderer captures distinct real creature and egg images');
  const decoded=new Image();decoded.src=creatureImage;await decoded.decode();check(decoded.naturalWidth>0&&decoded.naturalHeight>0,'thumbnail is a decodable image');
+ {
+  const markup=${JSON.stringify(fs.readFileSync('index.html','utf8').match(/<dialog id="petTeamResultDialog"[\s\S]*?<\/dialog>/)?.[0]||'')};
+  const el=id=>document.getElementById(id),state={uid:'a'},teamRoom={busy:false};
+  const PET_CLOUD_ENABLED=false, teamLabel=side=>side?'Đội B':'Đội A';
+  const petWeightLabel=grams=>grams+' g',escapeHtml=value=>String(value);
+  ${source.slice(source.indexOf('    function renderTeamResult('),source.indexOf('    function renderBattleDamage('))}
+  document.body.insertAdjacentHTML('beforeend',markup);
+  const fixture={id:'team-finished',challengerUid:'a',slots:['a','b','c','d'],players:['a','b','c','d'].map(uid=>({uid,petName:uid})),winnerTeam:0,stakeGrams:100,maxHp:[500,500,500,500],turns:[{index:1,attacker:'a',damage:500,critical:true,hp:[500,500,0,0]}],claims:{}};
+  renderTeamResult(fixture);
+  const dialog=el('petTeamResultDialog');
+  check(dialog.open&&!el('petTeamResultDetail').open&&el('petTeamResultRematch').hidden,'2v2 opens one compact result dialog while claims are pending');
+  fixture.claims.a=true;renderTeamResult(fixture);
+  check(el('petTeamResultClaim').hidden&&!el('petTeamResultRematch').hidden&&el('petTeamResultTeams').children.length===2,'settled team result shows both teams and rematch');
+  dialog.close();renderTeamResult(fixture);check(!dialog.open,'room refresh respects Stay');
+  renderTeamResult(fixture,true);check(dialog.open&&dialog.scrollWidth<=dialog.clientWidth+1,'result can reopen without horizontal overflow');
+  dialog.close();dialog.remove();
+ }
  const effects=document.createElement('div');
  effects.className='pet-battle-skill';
  document.body.append(effects);
@@ -3355,7 +3428,7 @@ try {
  effects.remove();
  const arenaLayout=(team)=>{
   const stage=document.createElement('div');
-  stage.className=team?'pet-battle-arena pet-team-grid':'pet-battle-arena';
+  stage.className=team?'pet-battle-arena pet-team-grid pet-team-formation':'pet-battle-arena';
   const side=index=>'<div class="pet-battle-side'+(team?' pet-team-slot':'')+'" data-team-side="'+index+'"></div>';
   stage.innerHTML=team?side(0)+side(1)+side(0)+side(1):side(0)+'<div class="pet-battle-versus">VS</div>'+side(1);
   document.body.append(stage);
@@ -3363,12 +3436,30 @@ try {
  };
  const duelLayout=arenaLayout(false),teamLayout=arenaLayout(true);
  check(getComputedStyle(duelLayout).backgroundImage===getComputedStyle(teamLayout).backgroundImage,'1v1 and 2v2 share the arena surface');
- check(getComputedStyle(duelLayout).gridTemplateColumns.split(' ').length===3&&getComputedStyle(teamLayout).gridTemplateColumns.split(' ').length===2,'each mode keeps its columns on the phone viewport');
- check(getComputedStyle(teamLayout.children[0]).borderColor===getComputedStyle(duelLayout.children[0]).borderColor&&
-  getComputedStyle(teamLayout.children[0]).borderColor!==getComputedStyle(teamLayout.children[1]).borderColor,'blue and amber teams share their card colors across modes');
+ check(getComputedStyle(duelLayout).gridTemplateColumns.split(' ').length===3&&getComputedStyle(teamLayout).gridTemplateColumns.split(' ').length===4,'each mode keeps its columns on the phone viewport');
+ check(getComputedStyle(teamLayout.children[0]).getPropertyValue('--arena-side')===getComputedStyle(duelLayout.children[0]).getPropertyValue('--arena-side')&&
+  getComputedStyle(teamLayout.children[0]).getPropertyValue('--arena-side')!==getComputedStyle(teamLayout.children[1]).getPropertyValue('--arena-side'),'blue and amber teams share their card colors across modes');
+ const checkModel=document.createElement('div');
+ checkModel.className='pet-battle-model pet-team-model';
+ teamLayout.children[0].append(checkModel);
+ check(getComputedStyle(checkModel).clipPath.startsWith('inset(')&&checkModel.clientHeight>=108,'2v2 isolates vertical 3D overflow in a taller display slot');
+ {
+  const teamLabel=index=>index?'B':'A',PET_TEAM_STATS={attack:'Attack',health:'Health'};
+  const escapeHtml=value=>String(value);
+  ${source.slice(source.indexOf('    function teamCombatStats('),source.indexOf('    function renderTeamResult('))}
+  const panel=document.createElement('div');
+  panel.innerHTML=teamCombatStats(['a','b','c','d'].map((petName,i)=>({petName,stats:{attack:i+1,health:5}})));
+  document.body.append(panel);panel.querySelector('details').open=true;
+  check(panel.querySelectorAll('thead th').length===5&&[...panel.querySelectorAll('tbody tr:first-child td')].map(cell=>cell.textContent).join(',')==='2,1,3,4','stats show all four fighters in arena order');
+  check(getComputedStyle(panel.querySelector('[role=region]')).overflowX==='auto','stats table scrolls independently on narrow screens');panel.remove();
+ }
+ const combatHeight=checkModel.clientHeight;
+ teamLayout.classList.add('pet-team-formation-preview');
+ check(getComputedStyle(teamLayout).gridTemplateColumns.split(' ').length===4&&checkModel.clientHeight<combatHeight,'2v2 lobby keeps all four slots in one compact row');
  duelLayout.remove();teamLayout.remove();
  const teamSlot=document.createElement('div');
  teamSlot.dataset.teamSide='1';
+ teamSlot.className='pet-team-formation';
  teamSlot.innerHTML='<div id="team-test" class="pet-battle-model" style="width:150px;height:170px"><span id="team-test-art"></span></div>';
  document.body.appendChild(teamSlot);
  const teamRenderer=createAttendancePet3D('team-test','team-test-art',null,'arena',true);
@@ -3381,7 +3472,8 @@ try {
   teamRenderer.update(base);
   const bodyParts=team.model.children.filter(part=>!part.userData.weaponSide).map(part=>part.type);
   teamRenderer.update(ascended);
-  check(JSON.stringify(team.model.children.filter(part=>!part.userData.weaponSide).map(part=>part.type))===JSON.stringify(bodyParts),branch+' keeps the level 30 body');
+  if(branch==='dino')check(team.model.children.some(part=>part.isInstancedMesh&&part.count===96),'Thanh Long level 40 uses new dragon armor geometry');
+  else check(JSON.stringify(team.model.children.filter(part=>!part.userData.weaponSide).map(part=>part.type))===JSON.stringify(bodyParts),branch+' keeps the level 30 body');
   const skill=petBattleSkill(ascended);
   check(team.rig.some(part=>part.mesh.userData.weaponSide)&&skill.weapon&&skill.motion!=='breath',branch+' equips and attacks with a weapon');
   const mounts=team.rig.filter(part=>part.mesh.userData.weaponSide);
@@ -3391,8 +3483,7 @@ try {
  teamRenderer.duelPose({facing:Math.PI,attackAt:Date.now(),skill:petBattleSkill(team.view),meleeOffset:{x:-108,y:40}});
  await new Promise(resolve=>requestAnimationFrame(resolve));
  check(Number.isFinite(team.model.scale.x)&&team.model.scale.x>0,'2v2 model scale: '+team.model.scale.x);
- const railColor=team.platform.children[1].material.color.getHexString();
- check(railColor==='ed9e66','2v2 opposing platform trim: '+railColor);
+ check(team.platform.children.length===1&&team.platform.children[0]===team.contactShadow,'2v2 fighters share a floor with individual contact shadows');
  teamRenderer.stop();teamSlot.remove();
  const arenaButton=document.createElement('div');arenaButton.id='arena-test';arenaButton.className='pet-battle-model';arenaButton.innerHTML='<span id="arena-test-art"></span>';document.body.appendChild(arenaButton);
  const arenaRenderer=createAttendancePet3D('arena-test','arena-test-art',null,'arena');arenaRenderer.start();arenaRenderer.update(attendancePetView(pet,now));arenaRenderer.duelPose({facing:Math.PI,attackAt:Date.now(),skill:{motion:'claw',variant:4},skillColor:'#f97316'});
