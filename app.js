@@ -12595,17 +12595,45 @@ async function adminControlRequest(action, data = {}) {
 }
 
 let adminControlUsers = [], adminControlJobs = [], adminControlLoad = 0, adminControlReady = false, adminControlBusy = false;
+let adminControlTaskLoad = 0, adminControlTaskBusy = false, adminControlEditingJob = null, adminControlJobDraftStart = null;
+
+function adminControlElement(name) {
+    return document.getElementById('adminControl' + name);
+}
+
+function selectedAdminControlUser() {
+    return adminControlUsers.find(user => user.uid === adminControlElement('User').value);
+}
+
+function fillAdminControlDepartments(value) {
+    const select = adminControlElement('Department');
+    const names = new Map(departmentDocs
+        .filter(department => typeof department.name === 'string' && department.name.trim())
+        .map(department => [department.id, department.name]));
+    for (const { department } of adminControlUsers) {
+        if (!names.has(department) && /\s|[^\x00-\x7F]/.test(department)) names.set(department, department);
+    }
+    if (value && !names.has(value)) names.set(value, 'Bộ phận hiện tại (chưa có tên)');
+    select.replaceChildren(new Option('Chưa phân bộ phận', ''), ...[...names]
+        .sort(([, a], [, b]) => a.localeCompare(b, 'vi'))
+        .map(([id, name]) => new Option(name, id)));
+    select.value = value;
+}
+
 function fillAdminControlUser() {
-    const user = adminControlUsers.find(item => item.uid === document.getElementById('adminControlUser').value);
-    if (!user) return;
-    document.getElementById('adminControlName').value = user.displayName;
-    document.getElementById('adminControlEmail').value = user.email;
-    document.getElementById('adminControlDepartment').value = user.department;
-    document.getElementById('adminControlShift').value = user.workShift;
-    document.getElementById('adminControlDeleteUser').disabled = user.uid === auth.currentUser?.uid;
+    const user = selectedAdminControlUser();
+    adminControlElement('ProfileFields').disabled = !user;
+    adminControlElement('Name').value = user?.displayName || '';
+    adminControlElement('Email').value = user?.email || '';
+    fillAdminControlDepartments(user?.department || '');
+    adminControlElement('Shift').value = user?.workShift || 'day';
+    adminControlElement('DeleteUser').disabled = !user || user.uid === auth.currentUser?.uid;
+    adminControlElement('TaskOwner').textContent = user?.displayName || user?.email || '';
+    adminControlElement('JobSearch').value = '';
+    loadAdminControlJobs();
 }
 async function loadAdminControlUsers() {
-    if (!canUseAdminControl() || adminControlBusy) return;
+    if (!canUseAdminControl() || adminControlBusy || adminControlTaskBusy) return;
     const token = ++adminControlLoad, status = document.getElementById('adminControlUserStatus');
     status.textContent = 'Đang tải tài khoản…';
     try {
@@ -12629,7 +12657,8 @@ async function loadAdminControlUsers() {
         adminControlUsers = [...profilesByUid.values()]
             .sort((a, b) => (a.displayName || a.email).localeCompare(b.displayName || b.email, 'vi'));
         const select = document.getElementById('adminControlUser');
-        select.replaceChildren(...adminControlUsers.map(user => new Option(`${user.displayName || user.email}${user.disabled ? ' · Đã khóa' : ''}`, user.uid)));
+        select.replaceChildren(...adminControlUsers.map(user => new Option(
+            [user.displayName, user.email === user.displayName ? '' : user.email].filter(Boolean).join(' · '), user.uid)));
         select.value = adminControlUsers.some(user => user.uid === previous) ? previous : adminControlUsers[0]?.uid || '';
         fillAdminControlUser();
         status.textContent = `${adminControlUsers.length} hồ sơ tài khoản được tải.`;
@@ -12638,7 +12667,7 @@ async function loadAdminControlUsers() {
     }
 }
 async function saveAdminControlUser() {
-    if (!canUseAdminControl() || adminControlBusy) return;
+    if (!canUseAdminControl() || adminControlBusy || adminControlTaskBusy) return;
     const uid = document.getElementById('adminControlUser').value;
     const status = document.getElementById('adminControlUserStatus');
     const button = document.getElementById('adminControlSaveUser');
@@ -12684,9 +12713,9 @@ async function saveAdminControlUser() {
             status.textContent = 'Đã cập nhật hồ sơ.';
         }
         adminControlBusy = false;
+        const successMessage = status.textContent;
         await loadAdminControlUsers();
-        document.getElementById('adminControlUser').value = uid;
-        fillAdminControlUser();
+        if (selectedAdminControlUser()?.uid === uid) status.textContent = successMessage;
     } catch (error) {
         status.textContent = error.message || 'Không lưu được thay đổi tài khoản.';
     } finally {
@@ -12694,96 +12723,344 @@ async function saveAdminControlUser() {
     }
 }
 function confirmAdminControlDeleteUser() {
-    if (!canUseAdminControl() || adminControlBusy) return;
+    if (!canUseAdminControl() || adminControlBusy || adminControlTaskBusy) return;
     const user = adminControlUsers.find(item => item.uid === document.getElementById('adminControlUser').value);
     if (!user || user.uid === auth.currentUser?.uid) return;
-    showConfirmDialog({
-        title: 'Xóa tài khoản',
-        message: 'Tài khoản, hồ sơ, task thuộc tài khoản và dữ liệu liên quan sẽ bị xóa vĩnh viễn. Không thể hoàn tác.',
-        confirmText: 'Xóa tài khoản', confirmClass: 'btn-delete',
-        onConfirm: async () => {
-            const button = document.getElementById('adminControlDeleteUser');
-            const status = document.getElementById('adminControlUserStatus');
-            adminControlBusy = true; button.disabled = true; status.textContent = 'Đang xóa tài khoản và dữ liệu…';
-            try {
-                await adminControlRequest('delete-user', { uid: user.uid });
-                status.textContent = 'Đã xóa tài khoản và dữ liệu liên quan.';
-                adminControlBusy = false;
-                await loadAdminControlUsers();
-                await loadAdminControlJobs();
-            } catch (error) {
-                status.textContent = error.message || 'Không xóa được tài khoản.';
-            } finally {
-                adminControlBusy = false; button.disabled = false;
-            }
-        }
-    });
+    if (!window.confirm(`Xóa vĩnh viễn tài khoản “${user.displayName || user.email}” cùng hồ sơ, task và dữ liệu liên quan?`)) return;
+    return deleteAdminControlUser(user);
 }
-async function loadAdminControlJobs() {
-    if (!canUseAdminControl() || adminControlBusy) return;
-    const collectionName = document.getElementById('adminControlJobType').value;
-    const status = document.getElementById('adminControlJobStatus');
-    status.textContent = 'Đang tải task…';
+
+async function deleteAdminControlUser(user) {
+    const button = adminControlElement('DeleteUser');
+    const status = adminControlElement('UserStatus');
+    adminControlBusy = true;
+    button.disabled = true;
+    status.textContent = 'Đang xóa tài khoản và dữ liệu…';
     try {
-        if (!['jobs', 'quickJobs'].includes(collectionName)) throw new Error('Loại task không hợp lệ.');
-        const snapshot = await getDocs(collection(db, collectionName));
-        if (!canUseAdminControl() || document.getElementById('adminControlJobType').value !== collectionName) return;
-        adminControlJobs = snapshot.docs.map(document => {
-            const data = document.data();
-            const createdAt = typeof data.createdAt === 'number' ? data.createdAt
-                : typeof data.createdAt?.toMillis === 'function' ? data.createdAt.toMillis()
-                    : Date.parse(data.createdAt || '') || 0;
-            return {
-                id: document.id,
-                collection: collectionName,
-                title: String(data.title || data.content || data.name || 'Job không có tiêu đề').slice(0, 180),
-                owner: String(data.ownerId || data.createdBy || data.assigneeUid || ''),
-                createdAt
-            };
-        }).sort((a, b) => b.createdAt - a.createdAt);
-        const select = document.getElementById('adminControlJob'), previous = select.value;
-        select.replaceChildren(...adminControlJobs.map(job => new Option(`${job.title} · ${job.id}${job.owner ? ` · ${job.owner}` : ''}`, job.id)));
-        select.value = adminControlJobs.some(job => job.id === previous) ? previous : adminControlJobs[0]?.id || '';
-        status.textContent = `${adminControlJobs.length} task được tải.`;
+        await adminControlRequest('delete-user', { uid: user.uid });
+        adminControlBusy = false;
+        await loadAdminControlUsers();
+        status.textContent = 'Đã xóa tài khoản và dữ liệu liên quan.';
     } catch (error) {
-        status.textContent = error.message || 'Không tải được danh sách task.';
+        status.textContent = error.message || 'Không xóa được tài khoản.';
+    } finally {
+        adminControlBusy = false;
+        const selected = selectedAdminControlUser();
+        button.disabled = !selected || selected.uid === auth.currentUser?.uid;
     }
 }
-function confirmAdminControlDeleteJob() {
-    if (!canUseAdminControl() || adminControlBusy) return;
-    const id = document.getElementById('adminControlJob').value;
-    const job = adminControlJobs.find(item => item.id === id);
-    if (!job) return;
-    showConfirmDialog({
-        title: 'Xóa task',
-        message: 'Task đã chọn sẽ bị xóa vĩnh viễn. Không thể hoàn tác.',
-        confirmText: 'Xóa task', confirmClass: 'btn-delete',
-        onConfirm: async () => {
-            const button = document.getElementById('adminControlDeleteJob');
-            const status = document.getElementById('adminControlJobStatus');
-            adminControlBusy = true; button.disabled = true; status.textContent = 'Đang xóa task…';
-            try {
-                if (!['jobs', 'quickJobs'].includes(job.collection)) throw new Error('Loại task không hợp lệ.');
-                await deleteDoc(doc(db, job.collection, job.id));
-                adminControlJobs = adminControlJobs.filter(item => item.id !== job.id);
-                const select = document.getElementById('adminControlJob');
-                [...select.options].find(option => option.value === job.id)?.remove();
-                status.textContent = 'Đã xóa task.';
-            } catch (error) {
-                status.textContent = error.message || 'Không xóa được task.';
-            } finally {
-                adminControlBusy = false; button.disabled = false;
-            }
+const ADMIN_TASK_REPEAT_LABELS = {
+    once: 'Một lần', daily: 'Hàng ngày', weekly: 'Hàng tuần',
+    biweekly: 'Mỗi hai tuần', monthly: 'Hàng tháng', custom: 'Ngoài lịch'
+};
+const ADMIN_QUICK_STATUS_LABELS = {
+    open: 'Chưa có người nhận', invited: 'Chờ nhận', claimed: 'Đang thực hiện', completed: 'Đã hoàn thành'
+};
+
+function adminTaskBelongsTo(data, collectionName, uid) {
+    return collectionName === 'jobs' ? data.ownerId === uid : data.createdBy === uid || data.assigneeUid === uid;
+}
+
+function adminTaskDescription(html) {
+    const template = document.createElement('template');
+    template.innerHTML = String(html || '').replace(/<br\s*\/?>|<\/(?:div|p|li)>/gi, '\n');
+    template.content.querySelectorAll('script, style').forEach(element => element.remove());
+    return template.content.textContent.trim();
+}
+
+function adminTaskDateLabel(date) {
+    return /^\d{4}-\d{2}-\d{2}$/.test(date || '') ? date.split('-').reverse().join('/') : '';
+}
+
+function adminTaskCard(job, index) {
+    const { data, collection, description, title } = job;
+    const scheduled = collection === 'jobs';
+    const paused = scheduled && data.isPaused === true;
+    const status = scheduled ? (paused ? 'Đang tắt' : 'Đang bật') : ADMIN_QUICK_STATUS_LABELS[data.status || 'open'] || 'Chưa rõ trạng thái';
+    const details = scheduled
+        ? [ADMIN_TASK_REPEAT_LABELS[data.isOutOfSchedule ? 'custom' : data.type],
+            [adminTaskDateLabel(data.date), data.time].filter(Boolean).join(' · '),
+            getJobDuration(data) + ' phút', (data.checklist?.length ? data.checklist.length + ' mục checklist' : '')]
+        : [adminTaskDateLabel(data.dateKey), data.deadline && 'Hạn ' + data.deadline,
+            adminTaskPersonLabel(data.createdByName, data.createdBy, 'Người tạo'),
+            adminTaskPersonLabel(data.assigneeName, data.assigneeUid, 'Người nhận'),
+            data.invitedName && data.status === 'invited' && 'Được mời: ' + data.invitedName];
+    const card = document.createElement('article');
+    card.className = 'admin-control-job-card';
+    const heading = document.createElement('h6');
+    heading.textContent = title;
+    const meta = document.createElement('p');
+    meta.textContent = details.filter(Boolean).join(' · ');
+    const badges = document.createElement('div');
+    badges.className = 'admin-control-badges';
+    const typeBadge = document.createElement('span');
+    typeBadge.textContent = scheduled ? 'Task lịch' : 'Task trong ngày';
+    const statusBadge = document.createElement('span');
+    statusBadge.classList.toggle('is-paused', paused);
+    statusBadge.textContent = status;
+    badges.append(typeBadge, statusBadge);
+    card.append(badges, heading, meta);
+    if (description || (scheduled && data.checklist?.length)) {
+        const detailsPanel = document.createElement('details');
+        const summary = document.createElement('summary');
+        summary.textContent = 'Xem chi tiết';
+        detailsPanel.append(summary);
+        if (description) {
+            const text = document.createElement('p');
+            text.className = 'admin-control-task-description';
+            text.textContent = description;
+            detailsPanel.append(text);
         }
+        if (scheduled && Array.isArray(data.checklist) && data.checklist.length) {
+            const list = document.createElement('ul');
+            data.checklist.forEach(item => {
+                const entry = document.createElement('li');
+                entry.textContent = item.text;
+                list.append(entry);
+            });
+            detailsPanel.append(list);
+        }
+        card.append(detailsPanel);
+    }
+    const actions = document.createElement('div');
+    actions.className = 'admin-control-actions';
+    actions.innerHTML = '<button type="button" class="btn btn-sm btn-outline-primary" data-task-action="edit"><i class="bi bi-pencil" aria-hidden="true"></i> Sửa</button>'
+        + '<button type="button" class="btn btn-sm btn-outline-danger" data-task-action="delete"><i class="bi bi-trash" aria-hidden="true"></i> Xóa</button>';
+    actions.querySelectorAll('button').forEach(button => {
+        button.dataset.taskIndex = index;
+        button.disabled = adminControlTaskBusy;
+        button.setAttribute('aria-label', button.textContent.trim() + ' task ' + title);
+    });
+    card.append(actions);
+    return card;
+}
+
+function adminTaskPersonLabel(name, uid, role) {
+    const profile = adminControlUsers.find(user => user.uid === uid);
+    const label = name && name !== uid ? name : profile?.displayName || profile?.email;
+    return label ? role + ': ' + label : '';
+}
+
+function renderAdminControlJobs() {
+    const type = adminControlElement('JobType').value;
+    const search = adminControlElement('JobSearch').value.trim().toLocaleLowerCase('vi');
+    const cards = [];
+    adminControlJobs.forEach((job, index) => {
+        if (type && job.collection !== type) return;
+        if (search && !(job.title + ' ' + job.description).toLocaleLowerCase('vi').includes(search)) return;
+        cards.push(adminTaskCard(job, index));
+    });
+    adminControlElement('JobList').replaceChildren(...cards);
+    const count = cards.length === adminControlJobs.length ? cards.length : cards.length + '/' + adminControlJobs.length;
+    adminControlElement('JobCount').textContent = count + ' task';
+}
+
+async function loadAdminControlJobs(message = '') {
+    if (!canUseAdminControl()) return;
+    const token = ++adminControlTaskLoad;
+    const user = selectedAdminControlUser();
+    const status = adminControlElement('JobStatus');
+    adminControlJobs = [];
+    closeAdminControlJobEditor();
+    adminControlElement('JobList').replaceChildren();
+    adminControlElement('JobCount').textContent = '';
+    adminControlElement('NewJob').disabled = !user || adminControlTaskBusy;
+    status.textContent = user ? 'Đang tải task…' : 'Chọn tài khoản để xem task.';
+    if (!user) return;
+
+    const isCurrent = () => token === adminControlTaskLoad && canUseAdminControl()
+        && selectedAdminControlUser()?.uid === user.uid;
+    const sources = [
+        ['jobs', 'ownerId'],
+        ['quickJobs', 'createdBy'],
+        ['quickJobs', 'assigneeUid']
+    ];
+    const results = await Promise.allSettled(sources.map(([name, field]) =>
+        getDocs(query(collection(db, name), where(field, '==', user.uid)))));
+    if (!isCurrent()) return;
+    const tasks = new Map();
+    results.forEach((result, index) => {
+        if (result.status !== 'fulfilled') return;
+        const name = sources[index][0];
+        result.value.docs.forEach(snapshot => {
+            const data = snapshot.data();
+            if (!adminTaskBelongsTo(data, name, user.uid)) return;
+            const scheduled = name === 'jobs';
+            const createdAt = data.createdAt?.toMillis?.() ?? (typeof data.createdAt === 'number'
+                ? data.createdAt : Date.parse(data.createdAt || ''));
+            const content = String(data.content || '').trim();
+            const preview = content.split(/\r?\n/)[0];
+            tasks.set(name + '/' + snapshot.id, {
+                id: snapshot.id, collection: name, data, createdAt: createdAt || 0,
+                title: String((scheduled ? data.title || data.name : preview.slice(0, 120)) || 'Task chưa có tên'),
+                description: scheduled ? adminTaskDescription(data.description) : content !== preview.slice(0, 120) ? content : ''
+            });
+        });
+    });
+    adminControlJobs = [...tasks.values()].sort((a, b) => Number(a.data.isPaused === true) - Number(b.data.isPaused === true)
+        || b.createdAt - a.createdAt || a.title.localeCompare(b.title, 'vi'));
+    const failed = [...new Set(results.flatMap((result, index) => result.status === 'rejected'
+        ? [sources[index][0] === 'jobs' ? 'task lịch' : 'task trong ngày'] : []))];
+    status.textContent = [message, failed.length ? 'Không tải đầy đủ ' + failed.join(' và ') + '.' : ''].filter(Boolean).join(' ');
+    renderAdminControlJobs();
+}
+
+function syncAdminTaskFields() {
+    const name = adminControlElement('JobCollection').value;
+    adminControlElement('JobForm').querySelectorAll('[data-admin-job-fields]').forEach(group => {
+        group.hidden = group.dataset.adminJobFields !== name;
+        group.querySelectorAll('input, select, textarea').forEach(input => { input.disabled = group.hidden; });
     });
 }
+
+function openAdminControlJobEditor(job = null) {
+    if (!selectedAdminControlUser() || adminControlTaskBusy || adminControlBusy) return;
+    adminControlEditingJob = job;
+    const form = adminControlElement('JobForm');
+    form.reset();
+    adminControlElement('EditorTitle').textContent = job ? 'Sửa task' : 'Thêm task';
+    adminControlElement('JobCollectionRow').hidden = Boolean(job);
+    const name = job?.collection || adminControlElement('JobType').value || 'jobs';
+    adminControlElement('JobCollection').value = name;
+    const data = job?.data || {};
+    adminControlElement('JobTitle').value = data.title || data.name || '';
+    adminControlElement('JobRepeat').value = data.isOutOfSchedule ? 'custom' : data.type || 'once';
+    adminControlElement('JobDuration').value = getJobDuration(data);
+    adminControlElement('JobDate').value = data.date || todayKey();
+    adminControlElement('JobTime').value = data.time || nowTimeHHmm();
+    adminControlElement('JobDescription').value = job?.description || '';
+    adminControlElement('JobChecklist').value = (Array.isArray(data.checklist) ? data.checklist : []).map(item => item.text).join('\n');
+    adminControlElement('JobPaused').checked = data.isPaused === true;
+    adminControlElement('JobSunday').checked = data.workOnSunday !== false;
+    adminControlElement('QuickContent').value = data.content || '';
+    adminControlElement('QuickDate').value = data.dateKey || todayKey();
+    adminControlElement('QuickDeadline').value = data.deadline || '';
+    syncAdminTaskFields();
+    adminControlJobDraftStart = job ? readAdminControlTaskFields(name, job) : null;
+    form.hidden = false;
+    adminControlElement(name === 'jobs' ? 'JobTitle' : 'QuickContent').focus();
+}
+
+function closeAdminControlJobEditor() {
+    adminControlEditingJob = null;
+    adminControlJobDraftStart = null;
+    adminControlElement('JobForm').hidden = true;
+}
+
+function readAdminControlTaskFields(name, job) {
+    const value = key => adminControlElement(key).value;
+    if (name === 'quickJobs') {
+        return { content: value('QuickContent').trim(), dateKey: value('QuickDate'), deadline: value('QuickDeadline') || null };
+    }
+    const type = value('JobRepeat');
+    const description = value('JobDescription').trim();
+    const previousChecklist = Array.isArray(job?.data.checklist) ? job.data.checklist : [];
+    const checklistText = value('JobChecklist');
+    return {
+        title: value('JobTitle').trim(), type, date: value('JobDate'), time: value('JobTime'),
+        duration: Number(value('JobDuration')), workOnSunday: adminControlElement('JobSunday').checked,
+        isPaused: adminControlElement('JobPaused').checked, isOutOfSchedule: type === 'custom',
+        description: job && description === job.description ? job.data.description || '' : escapeHtml(description).replace(/\r?\n/g, '<br>'),
+        checklist: checklistText === previousChecklist.map(item => item.text).join('\n')
+            ? previousChecklist : checklistFromText(checklistText, previousChecklist),
+        excludedWeekdays: type === 'daily' && Array.isArray(job?.data.excludedWeekdays) ? job.data.excludedWeekdays : []
+    };
+}
+
+function setAdminTaskBusy(busy) {
+    adminControlTaskBusy = busy;
+    adminControlElement('JobFields').disabled = busy;
+    adminControlElement('NewJob').disabled = busy || !selectedAdminControlUser();
+    adminControlElement('RefreshJobs').disabled = busy;
+    adminControlElement('User').disabled = busy;
+    adminControlElement('Refresh').disabled = busy;
+    adminControlElement('ProfileFields').disabled = busy || !selectedAdminControlUser();
+    adminControlElement('JobList').querySelectorAll('button').forEach(button => { button.disabled = busy; });
+}
+
+async function writeAdminControlTask({ user, name, job, fields }) {
+    if (!canUseAdminControl() || adminControlBusy || adminControlTaskBusy) return;
+    if (!['jobs', 'quickJobs'].includes(name) || selectedAdminControlUser()?.uid !== user.uid) return;
+    const actorUid = auth.currentUser.uid;
+    const status = adminControlElement('JobStatus');
+    const stamp = new Date().toISOString();
+    setAdminTaskBusy(true);
+    status.textContent = fields ? 'Đang lưu task…' : 'Đang xóa task…';
+    try {
+        if (job) {
+            const ref = doc(db, name, job.id);
+            await runTransaction(db, async tx => {
+                const snapshot = await tx.get(ref);
+                if (!canUseAdminControl() || auth.currentUser.uid !== actorUid) throw new Error('Phiên đăng nhập đã thay đổi.');
+                if (!snapshot.exists() || !adminTaskBelongsTo(snapshot.data(), name, user.uid)) {
+                    throw new Error('Task đã bị xóa hoặc không còn thuộc tài khoản đang chọn. Hãy tải lại danh sách.');
+                }
+                if (fields) {
+                    const latest = snapshot.data();
+                    if (Object.keys(fields).some(key => JSON.stringify(latest[key]) !== JSON.stringify(job.data[key]))) {
+                        throw new Error('Task vừa được cập nhật. Hãy tải lại danh sách trước khi sửa.');
+                    }
+                    if (Object.keys(fields).length) tx.update(ref, { ...fields, updatedAt: stamp,
+                        ...(name === 'quickJobs' ? { edited: true } : {}) });
+                } else {
+                    tx.delete(ref);
+                }
+            });
+        } else {
+            const identity = name === 'jobs'
+                ? { ownerId: user.uid, enableNotification: true }
+                : { createdBy: user.uid, createdByName: user.displayName || user.email, department: user.department,
+                    status: 'open', assigneeUid: null, assigneeName: null, time: null, invitedUid: null,
+                    invitedName: null, invitedBy: null, invitedByName: null, invitedAt: null, edited: false };
+            await addDoc(collection(db, name), { ...fields, ...identity, createdAt: stamp, updatedAt: stamp });
+        }
+        if (canUseAdminControl() && selectedAdminControlUser()?.uid === user.uid) {
+            await loadAdminControlJobs(fields ? 'Đã lưu task.' : 'Đã xóa task.');
+        }
+    } catch (error) {
+        status.textContent = error.message || 'Không thể thực hiện thao tác với task.';
+    } finally {
+        setAdminTaskBusy(false);
+    }
+}
+
+function saveAdminControlJob(event) {
+    event.preventDefault();
+    const user = selectedAdminControlUser();
+    if (!user) return;
+    const name = adminControlElement('JobCollection').value;
+    const job = adminControlEditingJob;
+    const values = readAdminControlTaskFields(name, job);
+    if (name === 'quickJobs' ? !values.content : !values.title || !Object.hasOwn(ADMIN_TASK_REPEAT_LABELS, values.type)) {
+        adminControlElement('JobStatus').textContent = name === 'quickJobs'
+            ? 'Nhập nội dung task.' : 'Nhập tên và chọn lịch lặp cho task.';
+        return;
+    }
+    const fields = job ? Object.fromEntries(Object.entries(values).filter(([key, value]) =>
+        JSON.stringify(value) !== JSON.stringify(adminControlJobDraftStart[key]))) : values;
+    return writeAdminControlTask({ user, name, job, fields });
+}
+
+function handleAdminControlJobAction(event) {
+    const button = event.target.closest('[data-task-action]');
+    const user = selectedAdminControlUser();
+    if (!button || !user || adminControlTaskBusy || adminControlBusy) return;
+    const job = adminControlJobs[Number(button.dataset.taskIndex)];
+    if (!job) return;
+    if (button.dataset.taskAction === 'edit') {
+        openAdminControlJobEditor(job);
+    } else if (window.confirm('Xóa vĩnh viễn task “' + job.title + '”?')) {
+        writeAdminControlTask({ user, name: job.collection, job });
+    }
+}
+
 function initAdminControlPanel() {
     const launch = document.getElementById('adminControlOpen'), panel = document.getElementById('adminControlPanel');
     const dialog = document.getElementById('adminControlDialog');
     launch.hidden = !canUseAdminControl();
     panel.hidden = !canUseAdminControl();
     if (panel.hidden) {
-        adminControlLoad++; adminControlUsers = []; adminControlJobs = [];
+        adminControlLoad++; adminControlTaskLoad++; adminControlUsers = []; adminControlJobs = [];
         if (dialog.open) dialog.close();
         return;
     }
@@ -12793,7 +13070,6 @@ function initAdminControlPanel() {
         if (!canUseAdminControl()) return;
         if (!dialog.open) dialog.showModal();
         loadAdminControlUsers();
-        loadAdminControlJobs();
     });
     document.getElementById('adminControlClose').addEventListener('click', () => dialog.close());
     dialog.addEventListener('click', event => { if (event.target === dialog) dialog.close(); });
@@ -12801,9 +13077,14 @@ function initAdminControlPanel() {
     document.getElementById('adminControlRefresh').addEventListener('click', loadAdminControlUsers);
     document.getElementById('adminControlSaveUser').addEventListener('click', saveAdminControlUser);
     document.getElementById('adminControlDeleteUser').addEventListener('click', confirmAdminControlDeleteUser);
-    document.getElementById('adminControlJobType').addEventListener('change', loadAdminControlJobs);
-    document.getElementById('adminControlRefreshJobs').addEventListener('click', loadAdminControlJobs);
-    document.getElementById('adminControlDeleteJob').addEventListener('click', confirmAdminControlDeleteJob);
+    adminControlElement('JobType').addEventListener('change', renderAdminControlJobs);
+    adminControlElement('JobSearch').addEventListener('input', renderAdminControlJobs);
+    adminControlElement('RefreshJobs').addEventListener('click', () => loadAdminControlJobs());
+    adminControlElement('NewJob').addEventListener('click', () => openAdminControlJobEditor());
+    adminControlElement('JobCollection').addEventListener('change', syncAdminTaskFields);
+    adminControlElement('JobForm').addEventListener('submit', saveAdminControlJob);
+    adminControlElement('CancelJob').addEventListener('click', closeAdminControlJobEditor);
+    adminControlElement('JobList').addEventListener('click', handleAdminControlJobAction);
 }
 
 let petAdminProfiles = [], petAdminBusy = false, petAdminLoad = 0;
@@ -13957,7 +14238,7 @@ async function startAttendancePet() {
 
 function stopAttendancePet() {
     PetBattleGame.stop();
-    adminControlLoad++;adminControlUsers=[];adminControlJobs=[];
+    adminControlLoad++;adminControlTaskLoad++;adminControlUsers=[];adminControlJobs=[];
     const controlPanel=document.getElementById('adminControlPanel');if(controlPanel)controlPanel.hidden=true;
     const controlLaunch=document.getElementById('adminControlOpen');if(controlLaunch)controlLaunch.hidden=true;
     const controlDialog=document.getElementById('adminControlDialog');if(controlDialog?.open)controlDialog.close();
@@ -19700,6 +19981,9 @@ function fillDeptSelect(sel, value, opts) {
 
 function refreshDeptSelects() {
     fillDeptSelect(document.getElementById('profileDepartment'), currentUser ? (currentUser.department || '') : '', { none: true, noneLabel: '— Chưa chọn —' });
+    if (adminControlElement('Dialog')?.open && selectedAdminControlUser()) {
+        fillAdminControlDepartments(adminControlElement('Department').value);
+    }
     fillDeptSelect(document.getElementById('spinDeptSelect'), spinDeptFilter, { all: true, none: true, noneLabel: 'Chưa phân bộ phận' });
     fillDeptSelect(document.getElementById('statsDeptSelect'), statsDeptFilter, { all: true, none: true, noneLabel: 'Chưa phân bộ phận' });
     fillDeptSelect(document.getElementById('whDeptSelect'), workHoursViewDept, { none: true, noneLabel: 'Chưa phân bộ phận' });
@@ -19734,7 +20018,7 @@ function rebuildDepartmentsList() {
 function listenDepartments() {
     if (unsubscribeDepartments) unsubscribeDepartments();
     unsubscribeDepartments = onSnapshot(collection(db, DEPT_COLLECTION), (snapshot) => {
-        departmentDocs = snapshot.docs.map(d => ({ id: d.id, name: (d.data().name || d.id) }));
+        departmentDocs = snapshot.docs.map(d => ({ id: d.id, name: d.data().name }));
         rebuildDepartmentsList();
     }, (error) => {
         // Chưa có quyền/collection => vẫn chạy được, chỉ dùng bộ phận lấy từ user
