@@ -231,7 +231,7 @@ function reconcileChildren(target, incoming) {
             if (node.nodeValue !== fresh.nodeValue) node.nodeValue = fresh.nodeValue;
         } else if (node.outerHTML !== fresh.outerHTML) {
             // Job cards have closures over their rendered data; replace changed cards.
-            if (id && id.startsWith('job:')) node = fresh;
+            if (id && id.startsWith('task:')) node = fresh;
             else {
                 for (const attr of [...node.attributes]) if (!fresh.hasAttribute(attr.name)) node.removeAttribute(attr.name);
                 for (const attr of [...fresh.attributes]) if (node.getAttribute(attr.name) !== attr.value) node.setAttribute(attr.name, attr.value);
@@ -413,8 +413,8 @@ const ATTENDANCE_PET_ASCENDED_LEVEL=40;
 const PET_ASCENDED_NAMES={
     fish:'Huyền Vũ Trấn Hải',dino:'Thanh Long Ngự Lôi',bird:'Chu Tước Nhật Diệm',
     beast:'Bạch Hổ Ngân Giáp',arthropod:'Thiên Giáp Tử Tinh',arctic:'Băng Hùng Cực Quang',
-    savanna:'Lôi Tượng Cửu Thiên',swamp:'Cửu Xà Uyên Độc',plant:'Mộc Linh Vạn Tán',
-    gorilla:'Godzilla Hạch Quang',titanape:'King Kong Sơn Vương'
+    savanna:'Lôi Tượng Cửu Thiên',swamp:'Cửu Anh',plant:'Mộc Linh Vạn Tán',
+    gorilla:'Godzilla Hạch Quang',titanape:'Ngộ Không · Tề Thiên Đại Thánh'
 };
 const PET_EXTENDED_BRANCHES={
     arctic:['Thú Bắc Cực','bi-snow','#8dc6e9','arctic',[
@@ -1446,6 +1446,7 @@ const PET_BRANCH_ATTACK_FX={
     lightning:{color:'#79e9ff',beam:true,beamOnly:true,path:'M4 35l16-12 10 18 15-15 10 12 13-3M30 41l-6 14M45 26l8-13',description:'Phóng tia sét phân nhánh từ miệng tới đối thủ.'},
     leaf:{glyph:'🍃',color:'#87f49e',path:'M8 50Q8 17 62 14Q53 57 8 50L53 23',description:'Phóng lốc lá cây về phía đối thủ.'},
     venom:{glyph:'●',color:'#c0ed70',path:'M6 37q22-16 44 0m5-10 8 4m-8 10 7 5',description:'Phun độc từ nhiều đầu về phía đối thủ.'},
+    'flood-fire':{glyph:'💧',alternate:'🔥',color:'#8ae4ee',path:'M5 47Q20 29 34 44T65 33M20 30Q16 20 29 9Q29 22 39 15Q43 26 36 34'},
     'double-slam':{glyph:'',color:'#ffc476',path:'M22 8v27m29-27v27M7 49l16-8 13 11 13-11 16 8',description:'Nhảy tới và giậm cả hai tay xuống ngay trước đối thủ.'},
     'water-jet':{glyph:'💧',color:'#6dd9ff',beam:true,path:'M5 35Q25 22 65 35M11 45Q38 33 64 43',description:'Phun luồng nước về phía đối thủ.'},
     hammer:{color:'#68dcff',path:'M12 23l15-15 25 25-15 15zM24 37 10 57M45 48l10 6 11-8M47 58h17',description:'Áp sát, giơ búa qua vai rồi nện xuống đối thủ, tạo sóng va chạm.'},
@@ -1462,10 +1463,10 @@ const PET_ASCENDED_ATTACKS={
     arthropod:['Thiên Giáp Đoạt Ảnh','cleave','pincer','pincers','Thiên Giáp Tử Tinh nâng đôi càng bọc giáp rồi giáng xuống đối thủ.'],
     arctic:['Băng Hùng Ngự Cực Quang','double-slam','lightning','claws','Băng Hùng nhảy áp sát, bổ cả hai bộ móng vuốt từ trên cao và giáng sét tại điểm chạm.'],
     savanna:['Lôi Tượng Giáng Thiên Lôi','cleave','lightning','mace','Lôi Tượng giáng đòn khiến sấm điện lan ra từ điểm va chạm.'],
-    swamp:['Cửu Xà Trấn Thâm Uyên','thrust','venom','trident','Cửu Xà hội tụ độc khí từ vực sâu rồi lao thẳng vào đối thủ.'],
+    swamp:['Cửu Anh Thủy Hỏa Triều','breath','flood-fire',null,'Chín đầu Cửu Anh đồng loạt phun nước và lửa về phía đối thủ.'],
     plant:['Mộc Linh Hiệu Lệnh Vạn Diệp','bow','leaf','bow','Mộc Linh tụ linh hỏa lục ngọc rồi phóng một mũi lá về phía đối thủ.'],
     gorilla:['Đế Uy Hạch Quang','wing-gust','wind',null,'Godzilla dang cánh hắc thạch rồi quạt luồng gió xoáy cuốn tàn lửa về phía đối thủ.'],
-    titanape:['Sơn Vương Chấn Thiên Địa','cleave','double-slam','maul','King Kong dồn sức của núi đá vào một đòn giáng rung chuyển chiến trường.']
+    titanape:['Tề Thiên Trấn Sơn Hà','cleave','double-slam','staff','Ngộ Không vung Như Ý Thiết Bảng qua vai rồi giáng xuống, tạo sóng chấn động tại điểm chạm.']
 };
 function petBattleSkill({form,level,branch}){
     if(level>=ATTENDANCE_PET_ASCENDED_LEVEL&&Object.hasOwn(PET_ASCENDED_ATTACKS,branch)){
@@ -1770,17 +1771,9 @@ function applyTheme(theme) {
 
     const toggleBtn = document.getElementById('themeToggleBtn');
     if (toggleBtn) {
-        const icon = toggleBtn.querySelector('i');
-        const label = toggleBtn.querySelector('span');
-        if (theme === 'dark') {
-            toggleBtn.setAttribute('aria-pressed', 'true');
-            icon.className = 'bi bi-sun-fill';
-            if (label) label.textContent = 'Chế độ sáng';
-        } else {
-            toggleBtn.setAttribute('aria-pressed', 'false');
-            icon.className = 'bi bi-moon-fill';
-            if (label) label.textContent = 'Chế độ tối';
-        }
+        const dark = theme === 'dark';
+        toggleBtn.setAttribute('aria-checked', String(dark));
+        toggleBtn.title = dark ? 'Chuyển sang chế độ sáng' : 'Chuyển sang chế độ tối';
     }
 
     const authBtn = document.getElementById('authThemeBtn');
@@ -1793,6 +1786,7 @@ function applyTheme(theme) {
     // Sau 2 frame (browser đã paint xong theme mới) → trả lại transition bình thường
     requestAnimationFrame(() => requestAnimationFrame(() => {
         document.body.classList.remove('no-theme-transition');
+        toggleBtn?.setAttribute('data-ready', '');
     }));
 }
 
@@ -4750,12 +4744,61 @@ function updateUserProfileUI() {
     if (!currentUser) return;
     const displayName = currentUser.displayName || currentUser.email?.split('@')[0] || 'User';
     document.getElementById('userDisplayName').textContent = displayName;
+    document.getElementById('accountMenuEmail').textContent = currentUser.email || '';
     document.getElementById('profileHeroName').textContent = displayName;
 
     // Ưu tiên avatar từ Firestore (đồng bộ mọi thiết bị), fallback default
     const avatarSrc = currentUser.avatar
-        || `https://ui-avatars.com/api/?name=${encodeURIComponent(displayName)}&background=3b82f6&color=fff&size=28`;
+        || `https://ui-avatars.com/api/?name=${encodeURIComponent(displayName)}&background=transparent&color=3b82f6&size=28`;
     document.getElementById('userAvatar').src = avatarSrc;
+}
+
+function initAccountMenu() {
+    const menu = document.getElementById('accountMenu');
+    const trigger = document.getElementById('accountMenuTrigger');
+    const panel = document.getElementById('accountMenuPanel');
+    const items = [...panel.querySelectorAll('[role="menuitem"]')];
+    const isOpen = () => !panel.inert;
+    const setOpen = (open, focusIndex = 0) => {
+        menu.classList.toggle('is-open', open);
+        panel.inert = !open;
+        trigger.setAttribute('aria-expanded', String(open));
+        if (open) items.at(focusIndex).focus({ preventScroll: true });
+    };
+    const closeFromMenu = () => {
+        trigger.focus({ preventScroll: true });
+        setOpen(false);
+    };
+
+    trigger.addEventListener('click', () => setOpen(!isOpen()));
+    trigger.addEventListener('keydown', event => {
+        if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+            event.preventDefault();
+            setOpen(true, event.key === 'ArrowUp' ? -1 : 0);
+        } else if (event.key === 'Escape' && isOpen()) {
+            event.stopPropagation();
+            setOpen(false);
+        }
+    });
+    panel.addEventListener('keydown', event => {
+        const current = items.indexOf(document.activeElement);
+        switch (event.key) {
+            case 'ArrowDown': items[(current + 1) % items.length].focus(); break;
+            case 'ArrowUp': items[(current + items.length - 1) % items.length].focus(); break;
+            case 'Home': items[0].focus(); break;
+            case 'End': items.at(-1).focus(); break;
+            case 'Escape': event.stopPropagation(); closeFromMenu(); break;
+            case 'Tab': closeFromMenu(); return;
+            default: return;
+        }
+        event.preventDefault();
+    });
+    panel.addEventListener('click', event => {
+        if (event.target.closest('[role="menuitem"]')) closeFromMenu();
+    }, true);
+    document.addEventListener('pointerdown', event => {
+        if (isOpen() && !menu.contains(event.target)) setOpen(false);
+    });
 }
 
 function openUserProfileModal() {
@@ -4778,7 +4821,7 @@ function openUserProfileModal() {
     if (wsEl) wsEl.value = currentUser.workShift || 'day';
 
     const avatarSrc = currentUser.avatar
-        || `https://ui-avatars.com/api/?name=${encodeURIComponent(displayName)}&background=3b82f6&color=fff&size=120`;
+        || `https://ui-avatars.com/api/?name=${encodeURIComponent(displayName)}&background=transparent&color=3b82f6&size=120`;
     document.getElementById('profileAvatar').src = avatarSrc;
 
     userProfileModal.show();
@@ -4833,7 +4876,7 @@ async function saveNotifyLead(minutes) {
                 updatedAt: new Date().toISOString()
             });
         }
-        showNotification('Đã lưu', minutes > 0 ? `Bạn sẽ được nhắc job trước ${minutes} phút.` : 'Bạn sẽ được nhắc đúng giờ job.', false, 'success');
+        showNotification('Đã lưu', minutes > 0 ? `Bạn sẽ được nhắc task trước ${minutes} phút.` : 'Bạn sẽ được nhắc đúng giờ task.', false, 'success');
     } catch (error) {
         showNotification('Đã lưu trên máy này', 'Chưa đồng bộ được lên tài khoản, sẽ dùng cài đặt trên máy này.', false, 'warning');
     }
@@ -4873,8 +4916,8 @@ async function saveJobCompletionEnabled(enabled) {
         showNotification(
             'Đã lưu',
             jobCompletionEnabled
-                ? 'Đã bật tích hoàn thành. Bấm nút ✓ trên ô job trong lịch hoặc nút Hoàn thành trong thông báo.'
-                : 'Đã tắt tích hoàn thành. Job qua giờ thực hiện sẽ mặc định là hoàn thành.',
+                ? 'Đã bật tích hoàn thành. Bấm nút ✓ trên ô task trong lịch hoặc nút Hoàn thành trong thông báo.'
+                : 'Đã tắt tích hoàn thành. Task qua giờ thực hiện sẽ mặc định là hoàn thành.',
             false, 'success'
         );
     } catch (error) {
@@ -4893,8 +4936,7 @@ async function saveUserProfile() {
     }
     const button = document.getElementById('saveProfileBtn');
     const status = document.getElementById('profileSaveStatus');
-    const original = button.innerHTML;
-    button.disabled = true; button.innerHTML = '<span class="loading"></span> Đang lưu…';
+    const finishButton = startActionButton(button);
     status.textContent = ''; status.classList.remove('text-danger');
 
     try {
@@ -4915,10 +4957,11 @@ async function saveUserProfile() {
         updateUserProfileUI();
         showNotification('Thành công', 'Đã cập nhật tên hiển thị!', false, 'success');
         status.textContent = 'Đã lưu tên hiển thị. Bạn có thể tiếp tục chỉnh thông tin khác.';
+        await finishButton(true);
     } catch (error) {
         showNotification('Lỗi', 'Không thể cập nhật tên hiển thị.', false, 'danger');
         status.textContent = 'Chưa lưu được. Vui lòng thử lại.'; status.classList.add('text-danger');
-    } finally { button.disabled = false; button.innerHTML = original; }
+    } finally { await finishButton(false); }
 }
 
 function handleChangePassword() {
@@ -5305,8 +5348,14 @@ document.addEventListener('DOMContentLoaded', function () {
     highlightColorInput.addEventListener('change', applyHighlightColor);
 
     document.getElementById('searchJob').addEventListener('input', handleSearch);
-    document.getElementById('isOutOfSchedule').addEventListener('change', toggleOutOfScheduleFields);
-    document.getElementById('jobType').addEventListener('change', toggleDailyExcludeWrap);
+    document.getElementById('isOutOfSchedule').addEventListener('change', () => {
+        toggleOutOfScheduleFields();
+        updateJobColorInput();
+    });
+    document.getElementById('jobType').addEventListener('change', () => {
+        toggleDailyExcludeWrap();
+        updateJobColorInput();
+    });
     document.getElementById('dailyExcludeDays').addEventListener('click', (e) => {
         const chip = e.target.closest('.daily-exclude-chip');
         if (chip) chip.classList.toggle('active');
@@ -5323,14 +5372,14 @@ document.addEventListener('DOMContentLoaded', function () {
     document.getElementById('loginTab').addEventListener('click', () => setAuthMode('login'));
     document.getElementById('registerTab').addEventListener('click', () => setAuthMode('register'));
     document.getElementById('authForm').addEventListener('submit', handleAuthSubmit);
+    initAccountMenu();
     document.getElementById('logoutBtn').addEventListener('click', async () => {
         try {
-            // Ẩn modal trước để Bootstrap dọn backdrop + body.modal-open
-            userProfileModal.hide();
-            // Chờ Bootstrap chạy xong hiệu ứng đóng
-            await new Promise(r => setTimeout(r, 200));
-        } catch (e) { /* modal chưa init thì bỏ qua */ }
-        try { await signOut(auth); } catch (e) { console.error(e); }
+            await signOut(auth);
+        } catch (error) {
+            console.error(error);
+            showNotification('Lỗi đăng xuất', 'Chưa thể đăng xuất. Vui lòng thử lại.', false, 'danger');
+        }
     });
     document.getElementById('viewDataBtn').addEventListener('click', openViewDataModal);
     let todayTimelineTimer;
@@ -5391,7 +5440,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
     document.getElementById('settingsBtn').addEventListener('click', openSettingsModal);
     document.getElementById('settingsHideOutOfSchedule').addEventListener('change', event => saveOutOfScheduleVisibility(event.target.checked));
-    document.getElementById('useJobColor').addEventListener('change', event => { document.getElementById('jobColor').disabled = !event.target.checked; });
+    document.getElementById('useJobColor').addEventListener('change', () => updateJobColorInput());
     document.getElementById('desktopNotificationSetup').addEventListener('click', () => { openSettingsModal(); enableDesktopNotifications(); });
     document.getElementById('settingsPetHungerNotifications').addEventListener('change', async event => {
         const toggle=event.currentTarget,uid=currentUser?.uid;
@@ -5524,7 +5573,7 @@ function requestNotificationPermission() {
             Notification.requestPermission().then(permission => {
                 console.log('📢 Notification permission:', permission);
                 if (permission === 'granted') {
-                    showNotification('Thông báo đã bật', 'Bạn sẽ nhận được thông báo desktop khi đến giờ làm job!');
+                    showNotification('Thông báo đã bật', 'Bạn sẽ nhận được thông báo desktop khi đến giờ làm task!');
 
                 } else if (permission === 'denied') {
                     console.warn('⚠️ Người dùng từ chối thông báo desktop');
@@ -5575,6 +5624,15 @@ function toggleDailyExcludeWrap() {
     if (wrap) wrap.classList.toggle('d-none', type !== 'daily');
 }
 
+function updateJobColorInput(customColor) {
+    const picker = document.getElementById('jobColor');
+    const type = document.getElementById('jobType').value;
+    const outOfSchedule = document.getElementById('isOutOfSchedule').checked;
+    const typeColor = getComputedStyle(document.documentElement).getPropertyValue(`--${type}-color`).trim();
+    picker.value = customColor || (outOfSchedule ? '#f59e0b' : typeColor || '#ef4444');
+    picker.disabled = !document.getElementById('useJobColor').checked;
+}
+
 function getExcludedWeekdaysFromForm() {
     return Array.from(document.querySelectorAll('#dailyExcludeDays .daily-exclude-chip:not(.active)'))
         .map(chip => parseInt(chip.dataset.dow, 10));
@@ -5596,9 +5654,10 @@ function toggleOutOfScheduleFields() {
     if (scheduleFields) {
         scheduleFields.classList.toggle('d-none', isOutOfSchedule);
     }
+    document.getElementById('workOnSunday').disabled = isOutOfSchedule;
 
     if (jobTitle) {
-        jobTitle.placeholder = isOutOfSchedule ? 'Nhập tiêu đề job phát sinh...' : 'Nhập tiêu đề job...';
+        jobTitle.placeholder = isOutOfSchedule ? 'Nhập tiêu đề task phát sinh...' : 'Nhập tiêu đề task...';
     }
 }
 
@@ -5766,7 +5825,7 @@ function openUserJobs() {
         modal.className = 'modal fade workpic-dialog';
         modal.tabIndex = -1;
         modal.innerHTML = `<div class="modal-dialog modal-dialog-scrollable"><div class="modal-content">
-            <div class="modal-header"><div><h5 class="modal-title">Job của tôi</h5><p class="text-muted mb-0">Toàn bộ job hiện có · Job đã tắt nằm cuối danh sách</p></div><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button></div>
+            <div class="modal-header"><div><h5 class="modal-title">Task của tôi</h5><p class="text-muted mb-0">Toàn bộ task hiện có · Task đã tắt nằm cuối danh sách</p></div><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button></div>
             <div class="modal-body"></div><div class="modal-footer"><button type="button" class="btn btn-cancel" data-bs-dismiss="modal">Đóng</button></div>
         </div></div>`;
         document.body.appendChild(modal);
@@ -5788,14 +5847,14 @@ function openUserJobs() {
         || (['weekly', 'biweekly'].includes(a.type) ? getWeekdayIndex(a.date) - getWeekdayIndex(b.date) : 0)
         || String(a.time || '').localeCompare(String(b.time || ''))
         || String(a.title || '').localeCompare(String(b.title || ''), 'vi'));
-    modal.querySelector('.modal-body').innerHTML = ownJobs.length ? `<p class="text-muted">${ownJobs.length} job · ${ownJobs.filter(job => job.isPaused).length} đã tắt</p><p class="text-muted user-jobs-period">Số lần theo tuần/tháng hiện tại, từ lịch lặp. Job đã tắt vẫn hiện lịch dự kiến, tổng giờ tuần tính 0.</p><div class="table-responsive"><table class="stats-table"><thead><tr><th>Job</th><th>Loại</th><th>Lịch bắt đầu</th><th>Giờ</th><th>Thời lượng</th><th>Thứ thực hiện</th><th>Số lần</th><th>Tổng giờ/tuần</th><th>Trạng thái</th></tr></thead><tbody>${ownJobs.map(job => { const metrics = getUserJobMetrics(job); return `<tr class="${job.isPaused ? 'user-job-paused' : ''}"><td><button type="button" class="user-job-link" data-user-job="${escapeHtml(job.id)}">${escapeHtml(job.title)}</button></td><td>${escapeHtml(getTypeLabel(job.type))}</td><td>${escapeHtml(formatDate(job.date))}</td><td>${escapeHtml(job.time || '—')}</td><td>${getJobDuration(job)} phút</td><td>${escapeHtml(metrics.weekdays)}</td><td>${metrics.count} lần/${metrics.period}</td><td><strong>${metrics.weekHours.toLocaleString('vi-VN', {maximumFractionDigits: 2})} h</strong></td><td><span class="user-job-status ${job.isPaused ? 'paused' : 'active'}">${job.isPaused ? 'Đã tắt' : 'Đang bật'}</span></td></tr>`; }).join('')}</tbody></table></div>` : '<p class="text-muted">Bạn chưa có job nào.</p>';
+    modal.querySelector('.modal-body').innerHTML = ownJobs.length ? `<p class="text-muted">${ownJobs.length} task · ${ownJobs.filter(job => job.isPaused).length} đã tắt</p><p class="text-muted user-jobs-period">Số lần theo tuần/tháng hiện tại, từ lịch lặp. Task đã tắt vẫn hiện lịch dự kiến, tổng giờ tuần tính 0.</p><div class="table-responsive"><table class="stats-table"><thead><tr><th>Task</th><th>Loại</th><th>Lịch bắt đầu</th><th>Giờ</th><th>Thời lượng</th><th>Thứ thực hiện</th><th>Số lần</th><th>Tổng giờ/tuần</th><th>Trạng thái</th></tr></thead><tbody>${ownJobs.map(job => { const metrics = getUserJobMetrics(job); return `<tr class="${job.isPaused ? 'user-job-paused' : ''}"><td><button type="button" class="user-job-link" data-user-job="${escapeHtml(job.id)}">${escapeHtml(job.title)}</button></td><td>${escapeHtml(getTypeLabel(job.type))}</td><td>${escapeHtml(formatDate(job.date))}</td><td>${escapeHtml(job.time || '—')}</td><td>${getJobDuration(job)} phút</td><td>${escapeHtml(metrics.weekdays)}</td><td>${metrics.count} lần/${metrics.period}</td><td><strong>${metrics.weekHours.toLocaleString('vi-VN', {maximumFractionDigits: 2})} h</strong></td><td><span class="user-job-status ${job.isPaused ? 'paused' : 'active'}">${job.isPaused ? 'Đã tắt' : 'Đang bật'}</span></td></tr>`; }).join('')}</tbody></table></div>` : '<p class="text-muted">Bạn chưa có task nào.</p>';
     const catalogBody = modal.querySelector('.modal-body');
     catalogBody.innerHTML = `<div class="user-jobs-filters">
-        <label>Tìm job<input type="search" class="form-control" data-job-filter="search" placeholder="Nhập tên job…"></label>
-        <label>Loại<select class="form-select" data-job-filter="type"><option value="">Tất cả</option>${['daily','weekly','biweekly','monthly','once'].map(type => `<option value="${type}">${escapeHtml(getTypeLabel(type))}</option>`).join('')}</select></label>
-        <label>Trạng thái<select class="form-select" data-job-filter="status"><option value="">Tất cả</option><option value="active">Đang bật</option><option value="paused">Đã tắt</option></select></label>
-        <label>Thứ<select class="form-select" data-job-filter="weekday"><option value="">Tất cả</option>${['Thứ Hai','Thứ Ba','Thứ Tư','Thứ Năm','Thứ Sáu','Thứ Bảy','Chủ nhật'].map(day => `<option>${day}</option>`).join('')}</select></label>
-        <p class="text-muted user-jobs-filter-count" aria-live="polite">Hiển thị ${ownJobs.length} job</p>
+        <label class="field-stack"><span class="field-caption">Tìm task</span><input type="search" class="form-control" data-job-filter="search" placeholder="Nhập tên task…"></label>
+        <label class="field-stack"><span class="field-caption">Loại</span><select class="form-select" data-job-filter="type"><option value="">Tất cả</option>${['daily','weekly','biweekly','monthly','once'].map(type => `<option value="${type}">${escapeHtml(getTypeLabel(type))}</option>`).join('')}</select></label>
+        <label class="field-stack"><span class="field-caption">Trạng thái</span><select class="form-select" data-job-filter="status"><option value="">Tất cả</option><option value="active">Đang bật</option><option value="paused">Đã tắt</option></select></label>
+        <label class="field-stack"><span class="field-caption">Thứ</span><select class="form-select" data-job-filter="weekday"><option value="">Tất cả</option>${['Thứ Hai','Thứ Ba','Thứ Tư','Thứ Năm','Thứ Sáu','Thứ Bảy','Chủ nhật'].map(day => `<option>${day}</option>`).join('')}</select></label>
+        <p class="text-muted user-jobs-filter-count" aria-live="polite">Hiển thị ${ownJobs.length} task</p>
     </div>${catalogBody.innerHTML}`;
     bootstrap.Modal.getOrCreateInstance(modal).show();
 }
@@ -5815,7 +5874,7 @@ function filterUserJobs(modal) {
         row.hidden = !visible;
         if (visible) shown++;
     });
-    modal.querySelector('.user-jobs-filter-count').textContent = `Hiển thị ${shown} job`;
+    modal.querySelector('.user-jobs-filter-count').textContent = `Hiển thị ${shown} task`;
 }
 
 // Load Jobs from Firestore
@@ -5943,7 +6002,7 @@ function renderJobList() {
     jobListContainer.innerHTML = '';
 
     if (filteredJobs.length === 0) {
-        jobListContainer.innerHTML = '<div class="empty-state"><i class="bi bi-inbox"></i><br>Không tìm thấy job nào</div>';
+        jobListContainer.innerHTML = '<div class="empty-state"><i class="bi bi-inbox"></i><br>Không tìm thấy task nào</div>';
         reconcileChildren(liveList, jobListContainer);
         return;
     }
@@ -5951,9 +6010,10 @@ function renderJobList() {
     filteredJobs.forEach(job => {
         if (job.type === 'once') return;
         const jobItem = document.createElement('div');
-        jobItem.dataset.renderKey = `job:${job.id}`;
+        jobItem.dataset.renderKey = `task:${job.id}`;
         jobItem.dataset.renderSignature = JSON.stringify(job);
         jobItem.className = `job-item ${job.type}${job.isPaused ? ' paused' : ''}`;
+        jobItem.style.cssText = jobColorStyle(job);
         jobItem.innerHTML = `
             <h6>
                 <i class="bi bi-check2-circle"></i> ${job.title}
@@ -5991,7 +6051,7 @@ function renderOutOfScheduleJobs() {
     const outOfScheduleJobs = jobs.filter(job => job.isOutOfSchedule === true);
 
     if (outOfScheduleJobs.length === 0) {
-        container.innerHTML = '<div class="empty-state empty-state-sm"><i class="bi bi-lightning-charge"></i><br>Chưa có job ngoài lịch nào</div>';
+        container.innerHTML = '<div class="empty-state empty-state-sm"><i class="bi bi-lightning-charge"></i><br>Chưa có task ngoài lịch nào</div>';
         reconcileChildren(liveContainer, container);
         return;
     }
@@ -6000,9 +6060,10 @@ function renderOutOfScheduleJobs() {
 
     outOfScheduleJobs.forEach(job => {
         const card = document.createElement('div');
-        card.dataset.renderKey = `job:${job.id}`;
+        card.dataset.renderKey = `task:${job.id}`;
         card.dataset.renderSignature = JSON.stringify(job);
         card.className = `out-of-schedule-card ${job.isPaused ? 'paused' : ''}`;
+        card.style.cssText = jobColorStyle(job);
         card.innerHTML = `
             <div class="out-of-schedule-card-title" title="${job.title}">${job.title}</div>
         `;
@@ -6143,7 +6204,7 @@ function renderSchedule() {
                     if (!data.jobId || !data.originDate) return;
                     await moveJobToDate(data.jobId, data.originDate, dateStr);
                 } catch (err) {
-                    console.error('Lỗi drop job:', err);
+                    console.error('Lỗi drop task:', err);
                 }
             });
             // ===== HẾT KÉO-THẢ =====
@@ -6237,7 +6298,7 @@ function renderSchedule() {
                     else if (tickMode && timeClass === 'past') extraClasses.push('pending-done');
 
                     const scheduleItem = document.createElement('div');
-                    scheduleItem.dataset.renderKey = `job:${job.id}:${entry.originDate}`;
+                    scheduleItem.dataset.renderKey = `task:${job.id}:${entry.originDate}`;
                     scheduleItem.dataset.renderSignature = JSON.stringify(job);
                     scheduleItem.dataset.clockStart = jobRealDate.getTime();
                     scheduleItem.dataset.clockEnd = jobRealDate.getTime() + getJobDuration(job) * 60000;
@@ -6253,9 +6314,9 @@ function renderSchedule() {
 
                     let originTagHtml = '';
                     if (isShifted) {
-                        originTagHtml = `<small class="shifted-tag" title="Job của ngày ${formatDateShortDMY(entry.shiftedFrom)} (bạn off) được dời lên trước"><i class="bi bi-arrow-return-left"></i> dời từ ${formatDateShortDMY(entry.shiftedFrom)}</small>`;
+                        originTagHtml = `<small class="shifted-tag" title="Task của ngày ${formatDateShortDMY(entry.shiftedFrom)} (bạn off) được dời lên trước"><i class="bi bi-arrow-return-left"></i> dời từ ${formatDateShortDMY(entry.shiftedFrom)}</small>`;
                     } else if (isMoved) {
-                        originTagHtml = `<small class="shifted-tag" title="Job được dời từ ngày ${formatDateShortDMY(entry.movedFrom)}"><i class="bi bi-arrow-right"></i> dời từ ${formatDateShortDMY(entry.movedFrom)}</small>`;
+                        originTagHtml = `<small class="shifted-tag" title="Task được dời từ ngày ${formatDateShortDMY(entry.movedFrom)}"><i class="bi bi-arrow-right"></i> dời từ ${formatDateShortDMY(entry.movedFrom)}</small>`;
                     }
 
                     let doneBtnHtml = '';
@@ -6403,14 +6464,14 @@ async function moveJobToDate(jobId, originDate, targetDate) {
                     updatedAt: new Date().toISOString()
                 });
             }
-            await recordChange('job', 'Trả job về ngày gốc', job.title, `${existing.overrideDate || originDate} → ${originDate}`);
+            await recordChange('job', 'Trả task về ngày gốc', job.title, `${existing.overrideDate || originDate} → ${originDate}`);
             showNotification(
                 'Đã trả về',
                 `"${job.title}" trở về ngày ${formatDateShortDMY(originDate)}`,
                 false, 'success'
             );
         } catch (error) {
-            showNotification('Lỗi', 'Không thể trả job về ngày gốc.', false, 'danger');
+            showNotification('Lỗi', 'Không thể trả task về ngày gốc.', false, 'danger');
         }
         return;
     }
@@ -6428,14 +6489,14 @@ async function moveJobToDate(jobId, originDate, targetDate) {
             ...overrideExtras(existing),
             updatedAt: new Date().toISOString()
         });
-        await recordChange('job', 'Dời job', job.title, `Lần ${originDate}: ${existing?.overrideDate || originDate} → ${targetDate}`);
+        await recordChange('job', 'Dời task', job.title, `Lần ${originDate}: ${existing?.overrideDate || originDate} → ${targetDate}`);
         showNotification(
-            'Đã dời job',
+            'Đã dời task',
             `"${job.title}" → ${formatDateShortDMY(targetDate)} (chỉ lần này)`,
             false, 'success'
         );
     } catch (error) {
-        showNotification('Lỗi', 'Không thể dời job. Vui lòng thử lại.', false, 'danger');
+        showNotification('Lỗi', 'Không thể dời task. Vui lòng thử lại.', false, 'danger');
     }
 }
 
@@ -6527,9 +6588,7 @@ async function saveDayOverrideFromPopover() {
     const note = document.getElementById('dopNote').value.trim() || null;
 
     const btn = document.getElementById('dopSave');
-    const originalHTML = btn.innerHTML;
-    btn.innerHTML = '<span class="loading"></span>';
-    btn.disabled = true;
+    const finishButton = startActionButton(btn);
 
     try {
         const docId = `${currentUser.uid}_${job.id}_${occurrenceDate}`;
@@ -6551,14 +6610,12 @@ async function saveDayOverrideFromPopover() {
         }
 
         await recordChange('job', 'Sửa lịch riêng một ngày', job.title, `${occurrenceDate} → ${overrideDate || occurrenceDate} · giờ ${overrideTime || job.time} · ${note || ''}`);
-        closeDayOverridePopover();
         showNotification('Đã lưu', 'Tùy chỉnh chỉ áp dụng cho ngày này.', false, 'success');
+        await finishButton(true);
+        if (currentOverrideJob?.job === job && currentOverrideJob.occurrenceDate === occurrenceDate) closeDayOverridePopover();
     } catch (error) {
         showNotification('Lỗi', 'Không thể lưu tùy chỉnh. Vui lòng thử lại.', false, 'danger');
-    } finally {
-        btn.innerHTML = originalHTML;
-        btn.disabled = false;
-    }
+    } finally { await finishButton(false); }
 }
 
 async function deleteDayOverrideFromPopover() {
@@ -6585,7 +6642,7 @@ async function deleteDayOverrideFromPopover() {
         }
         await recordChange('job', 'Xóa tùy chỉnh lịch', job.title, occurrenceDate);
         closeDayOverridePopover();
-        showNotification('Đã xóa tùy chỉnh', 'Job đã trở về lịch cố định của ngày đó.', false, 'success');
+        showNotification('Đã xóa tùy chỉnh', 'Task đã trở về lịch cố định của ngày đó.', false, 'success');
     } catch (error) {
         showNotification('Lỗi', 'Không thể xóa tùy chỉnh.', false, 'danger');
     }
@@ -6623,7 +6680,7 @@ window.toggleTransferSection = function () {
 
         if (isVisible) {
             section.classList.remove('show');
-            btn.innerHTML = '<i class="bi bi-arrow-left-right"></i> Chuyển/Copy Job';
+            btn.innerHTML = '<i class="bi bi-arrow-left-right"></i> Chuyển/Copy Task';
         } else {
             section.classList.add('show');
             requestAnimationFrame(() => section.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' }));
@@ -6655,7 +6712,7 @@ function openViewJobModal(job, occurrenceDate = null) {
         <div class="mb-3">
             <div class="alert alert-warning">
                 <i class="bi bi-exclamation-triangle-fill"></i> 
-                <strong>Job này đang bị tạm dừng</strong> và sẽ không xuất hiện trong thông báo hoặc báo cáo.
+                <strong>Task này đang bị tạm dừng</strong> và sẽ không xuất hiện trong thông báo hoặc báo cáo.
             </div>
         </div>
         ` : ''}
@@ -6669,7 +6726,7 @@ function openViewJobModal(job, occurrenceDate = null) {
         <!-- Transfer Section - Hidden by default -->
         <div class="transfer-section" id="transferSection">
             <div class="transfer-section-header">
-                <h6><i class="bi bi-arrow-left-right"></i> Chuyển/Copy Job</h6>
+                <h6><i class="bi bi-arrow-left-right"></i> Chuyển/Copy Task</h6>
                 <button type="button" class="transfer-section-close" aria-label="Đóng phần chuyển/copy" onclick="toggleTransferSection()">
                     <i class="bi bi-x-lg"></i>
                 </button>
@@ -6677,10 +6734,10 @@ function openViewJobModal(job, occurrenceDate = null) {
             
             <div class="mb-3">
                 <label class="form-label fw-bold" for="transferUserSelect">
-                    <i class="bi bi-person-check-fill"></i> Chọn user nhận job
+                    <i class="bi bi-person-check-fill"></i> Chọn user nhận task
                 </label>
                 <select class="form-select" id="transferUserSelect">
-                    <option value="">Chọn user nhận job...</option>
+                    <option value="">Chọn user nhận task...</option>
                 </select>
             </div>
             
@@ -6690,20 +6747,20 @@ function openViewJobModal(job, occurrenceDate = null) {
                     <div class="form-check form-check-inline">
                         <input class="form-check-input" type="radio" name="transferMode" id="transferModeTransfer" value="transfer" checked>
                         <label class="form-check-label" for="transferModeTransfer">
-                            <span><strong>Chuyển job</strong><small>Chuyển quyền quản lý cho người nhận</small></span>
+                            <span><strong>Chuyển task</strong><small>Chuyển quyền quản lý cho người nhận</small></span>
                         </label>
                     </div>
                     <div class="form-check form-check-inline">
                         <input class="form-check-input" type="radio" name="transferMode" id="transferModeCopy" value="copy">
                         <label class="form-check-label" for="transferModeCopy">
-                            <span><strong>Copy job</strong><small>Tạo bản sao và giữ job của bạn</small></span>
+                            <span><strong>Copy task</strong><small>Tạo bản sao và giữ task của bạn</small></span>
                         </label>
                     </div>
                 </div>
                 <small class="form-text text-muted d-block mt-2">
                     <i class="bi bi-info-circle"></i> 
-                    <strong>Chuyển:</strong> Job sẽ không còn ở bạn. 
-                    <strong>Copy:</strong> Job vẫn ở bạn và user kia.
+                    <strong>Chuyển:</strong> Task sẽ không còn ở bạn. 
+                    <strong>Copy:</strong> Task vẫn ở bạn và user kia.
                 </small>
             </div>
             
@@ -6744,7 +6801,7 @@ document.getElementById('viewJobModal').addEventListener('hidden.bs.modal', func
 
     if (section) section.classList.remove('show');
     if (btn) {
-        btn.innerHTML = '<i class="bi bi-arrow-left-right"></i> Chuyển/Copy Job';
+        btn.innerHTML = '<i class="bi bi-arrow-left-right"></i> Chuyển/Copy Task';
         btn.style.display = 'none';
     }
 
@@ -6758,7 +6815,7 @@ async function loadTransferUsers() {
     try {
         const users = await fetchUsersExceptMe(true);   // đã lọc cùng bộ phận
         select.innerHTML = users.length
-            ? '<option value="">Chọn user nhận job...</option>'
+            ? '<option value="">Chọn user nhận task...</option>'
             : `<option value="">${noSameDeptLabel()}</option>`;
         users.forEach(user => {
             const option = document.createElement('option');
@@ -6841,12 +6898,12 @@ function renderTodayJobs() {
         const state = active ? 'active' : (now >= end ? 'past' : '');
         const label = entry.completed ? 'Đã hoàn thành' : active ? 'Đang chạy' : now >= end ? 'Đã qua giờ' : 'Sắp tới';
         const endTime = end.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' });
-        return `<button type="button" class="timeline-job today-job-card ${escapeHtml(entry.job.type || 'once')} ${state} ${entry.completed ? 'completed' : ''} ${entry.shiftedFrom || entry.movedFrom ? 'shifted' : ''} ${entry.job.isPresenterJob ? 'presenter' : ''}" data-render-key="job:${escapeHtml(entry.job.id)}:${entry.originDate}" data-clock-start="${start.getTime()}" data-clock-end="${end.getTime()}" data-today-job-id="${escapeHtml(entry.job.id)}" data-today-origin-date="${escapeHtml(entry.originDate)}">
+        return `<button type="button" class="timeline-job today-job-card ${escapeHtml(entry.job.type || 'once')} ${state} ${entry.completed ? 'completed' : ''} ${entry.shiftedFrom || entry.movedFrom ? 'shifted' : ''} ${entry.job.isPresenterJob ? 'presenter' : ''}" data-render-key="task:${escapeHtml(entry.job.id)}:${entry.originDate}" data-clock-start="${start.getTime()}" data-clock-end="${end.getTime()}" data-today-job-id="${escapeHtml(entry.job.id)}" data-today-origin-date="${escapeHtml(entry.originDate)}">
             <span class="today-job-time">${escapeHtml(time)}–${endTime}${localDateKey(end) !== dateKey ? ' (+1 ngày)' : ''}</span>
             <span class="today-job-title">${escapeHtml(entry.job.title || '(không tên)')}</span>
             <span class="today-job-status">${label}</span>
         </button>`;
-    }).join('') || '<p class="text-muted text-center py-4">Hôm nay chưa có job nào trong lịch.</p>';
+    }).join('') || '<p class="text-muted text-center py-4">Hôm nay chưa có task nào trong lịch.</p>';
     // Preserve keyboard focus when only the clock has changed.
     if (list.innerHTML !== markup) {
         reconcileMarkup(list, markup);
@@ -6859,7 +6916,7 @@ function renderTodayJobs() {
             });
         });
     }
-    document.getElementById('todayJobsSummary').textContent = `${date.toLocaleDateString('vi-VN')} · ${isNight ? 'Ca đêm 20:00–07:00' : 'Ca ngày 07:00–20:00'} · ${entries.length} job · ${activeCount} đang chạy`;
+    document.getElementById('todayJobsSummary').textContent = `${date.toLocaleDateString('vi-VN')} · ${isNight ? 'Ca đêm 20:00–07:00' : 'Ca ngày 07:00–20:00'} · ${entries.length} task · ${activeCount} đang chạy`;
 }
 
 function escapeHtml(value) {
@@ -7458,7 +7515,7 @@ async function transferJob() {
     const job = jobs.find(item => item.id === jobId);
 
     if (!jobId || !targetUid || !job) {
-        showNotification('Thiếu thông tin', 'Hãy chọn user nhận job trước.', false, 'warning');
+        showNotification('Thiếu thông tin', 'Hãy chọn user nhận task trước.', false, 'warning');
         return;
     }
     if (!assertSameDeptTarget(targetUid)) return;
@@ -7498,7 +7555,7 @@ async function transferJob() {
 
         showNotification(
             'Đã gửi yêu cầu',
-            `Đã gửi yêu cầu ${actionText} job "${job.title}" đến user. Vui lòng chờ xác nhận.`,
+            `Đã gửi yêu cầu ${actionText} task "${job.title}" đến user. Vui lòng chờ xác nhận.`,
             false,
             'success'
         );
@@ -7507,7 +7564,7 @@ async function transferJob() {
         currentViewingJobId = null;
 
     } catch (error) {
-        showNotification('Lỗi', `Không thể gửi yêu cầu ${actionText} job.`, false, 'danger');
+        showNotification('Lỗi', `Không thể gửi yêu cầu ${actionText} task.`, false, 'danger');
     }
 }
 
@@ -7561,10 +7618,10 @@ function showTransferConfirmModal(requestId, request) {
 
     document.getElementById('transferConfirmMessage').innerHTML = `
         ${modeIcon}
-        <strong>${request.fromName || request.fromEmail}</strong> muốn <strong>${actionText}</strong> job 
+        <strong>${request.fromName || request.fromEmail}</strong> muốn <strong>${actionText}</strong> task 
         <strong>"${request.jobTitle}"</strong> cho bạn.<br>
         <small class="text-muted">Gửi lúc: ${new Date(request.timestamp).toLocaleString('vi-VN')}</small>
-        ${mode === 'copy' ? '<br><small class="text-info"><i class="bi bi-info-circle"></i> Lưu ý: Đây là bản copy, job gốc vẫn ở người gửi.</small>' : ''}
+        ${mode === 'copy' ? '<br><small class="text-info"><i class="bi bi-info-circle"></i> Lưu ý: Đây là bản copy, task gốc vẫn ở người gửi.</small>' : ''}
     `;
 
     pendingTransferRequestId = requestId;
@@ -7599,7 +7656,7 @@ async function acceptTransfer() {
             await pushNotification(
                 pendingTransferRequestData.fromUid,
                 'transfer_accepted',
-                `${currentUser.displayName || currentUser.email} đã chấp nhận nhận job "${pendingTransferRequestData.jobTitle}"`,
+                `${currentUser.displayName || currentUser.email} đã chấp nhận nhận task "${pendingTransferRequestData.jobTitle}"`,
                 pendingTransferRequestData.jobId
             );
         } else {
@@ -7619,7 +7676,7 @@ async function acceptTransfer() {
             await addDoc(collection(db, 'notifications'), {
                 userId: pendingTransferRequestData.fromUid,
                 type: 'copy_success',
-                message: `${currentUser.displayName || currentUser.email} đã chấp nhận copy job "${pendingTransferRequestData.jobTitle}"`,
+                message: `${currentUser.displayName || currentUser.email} đã chấp nhận copy task "${pendingTransferRequestData.jobTitle}"`,
                 jobId: pendingTransferRequestData.jobId,
                 timestamp: new Date().toISOString(),
                 read: false
@@ -7627,8 +7684,8 @@ async function acceptTransfer() {
         }
 
         showNotification(
-            'Đã nhận job',
-            `Bạn đã nhận ${mode === 'transfer' ? '' : 'bản copy của '}job "${pendingTransferRequestData.jobTitle}"!`,
+            'Đã nhận task',
+            `Bạn đã nhận ${mode === 'transfer' ? '' : 'bản copy của '}task "${pendingTransferRequestData.jobTitle}"!`,
             false,
             'success'
         );
@@ -7638,7 +7695,7 @@ async function acceptTransfer() {
         pendingTransferRequestData = null;
 
     } catch (error) {
-        showNotification('Lỗi', 'Không thể nhận job.', false, 'danger');
+        showNotification('Lỗi', 'Không thể nhận task.', false, 'danger');
     }
 }
 
@@ -7660,7 +7717,7 @@ async function rejectTransfer() {
         await addDoc(collection(db, 'notifications'), {
             userId: pendingTransferRequestData.fromUid,
             type: mode === 'transfer' ? 'transfer_rejected' : 'copy_rejected',
-            message: `${currentUser.displayName || currentUser.email} đã từ chối ${actionText} job "${pendingTransferRequestData.jobTitle}"`,
+            message: `${currentUser.displayName || currentUser.email} đã từ chối ${actionText} task "${pendingTransferRequestData.jobTitle}"`,
             jobId: pendingTransferRequestData.jobId,
             timestamp: new Date().toISOString(),
             read: false
@@ -7668,7 +7725,7 @@ async function rejectTransfer() {
 
         showNotification(
             'Đã từ chối',
-            `Bạn đã từ chối ${actionText} job "${pendingTransferRequestData.jobTitle}".`,
+            `Bạn đã từ chối ${actionText} task "${pendingTransferRequestData.jobTitle}".`,
             false,
             'warning'
         );
@@ -7678,7 +7735,7 @@ async function rejectTransfer() {
         pendingTransferRequestData = null;
 
     } catch (error) {
-        showNotification('Lỗi', 'Không thể từ chối job.', false, 'danger');
+        showNotification('Lỗi', 'Không thể từ chối task.', false, 'danger');
     }
 }
 
@@ -7717,7 +7774,7 @@ function listenQuickJobTransferRequests() {
 
         renderNotifDropdown();
     }, (error) => {
-        console.error('Lỗi lắng nghe yêu cầu chuyển job trong ngày:', error);
+        console.error('Lỗi lắng nghe yêu cầu chuyển task trong ngày:', error);
     });
 }
 
@@ -7730,10 +7787,10 @@ function showQuickJobTransferConfirmModal(requestId, request) {
 
     document.getElementById('quickJobTransferConfirmMessage').innerHTML = `
         ${modeIcon}
-        <strong>${escapeHtml(request.fromName || request.fromEmail || '')}</strong> muốn <strong>${actionText}</strong> job trong ngày
+        <strong>${escapeHtml(request.fromName || request.fromEmail || '')}</strong> muốn <strong>${actionText}</strong> task trong ngày
         <strong>"${escapeHtml(request.jobContent || '')}"</strong> cho bạn.<br>
         <small class="text-muted">Gửi lúc: ${new Date(request.timestamp).toLocaleString('vi-VN')}</small>
-        ${mode === 'copy' ? '<br><small class="text-info"><i class="bi bi-info-circle"></i> Lưu ý: Đây là bản copy, job gốc vẫn ở người gửi.</small>' : ''}
+        ${mode === 'copy' ? '<br><small class="text-info"><i class="bi bi-info-circle"></i> Lưu ý: Đây là bản copy, task gốc vẫn ở người gửi.</small>' : ''}
     `;
 
     pendingQuickJobTransferId = requestId;
@@ -7766,7 +7823,7 @@ async function acceptQuickJobTransfer() {
             await pushNotification(
                 request.fromUid,
                 'quickjob_transfer_accepted',
-                `${currentUser.displayName || currentUser.email} đã chấp nhận nhận job trong ngày "${request.jobContent}"`
+                `${currentUser.displayName || currentUser.email} đã chấp nhận nhận task trong ngày "${request.jobContent}"`
             );
         } else {
             const snap = request.jobSnapshot || {};
@@ -7788,13 +7845,13 @@ async function acceptQuickJobTransfer() {
             await pushNotification(
                 request.fromUid,
                 'quickjob_copy_accepted',
-                `${currentUser.displayName || currentUser.email} đã chấp nhận copy job trong ngày "${request.jobContent}"`
+                `${currentUser.displayName || currentUser.email} đã chấp nhận copy task trong ngày "${request.jobContent}"`
             );
         }
 
         showNotification(
-            'Đã nhận job',
-            `Bạn đã nhận ${mode === 'transfer' ? '' : 'bản copy của '}job trong ngày "${request.jobContent}"!`,
+            'Đã nhận task',
+            `Bạn đã nhận ${mode === 'transfer' ? '' : 'bản copy của '}task trong ngày "${request.jobContent}"!`,
             false,
             'success'
         );
@@ -7803,7 +7860,7 @@ async function acceptQuickJobTransfer() {
         pendingQuickJobTransferId = null;
         pendingQuickJobTransferData = null;
     } catch (error) {
-        showNotification('Lỗi', 'Không thể nhận job.', false, 'danger');
+        showNotification('Lỗi', 'Không thể nhận task.', false, 'danger');
     }
 }
 
@@ -7823,16 +7880,16 @@ async function rejectQuickJobTransfer() {
         await pushNotification(
             request.fromUid,
             mode === 'transfer' ? 'quickjob_transfer_rejected' : 'quickjob_copy_rejected',
-            `${currentUser.displayName || currentUser.email} đã từ chối ${actionText} job trong ngày "${request.jobContent}"`
+            `${currentUser.displayName || currentUser.email} đã từ chối ${actionText} task trong ngày "${request.jobContent}"`
         );
 
-        showNotification('Đã từ chối', `Bạn đã từ chối ${actionText} job trong ngày "${request.jobContent}".`, false, 'warning');
+        showNotification('Đã từ chối', `Bạn đã từ chối ${actionText} task trong ngày "${request.jobContent}".`, false, 'warning');
 
         quickJobTransferConfirmModal.hide();
         pendingQuickJobTransferId = null;
         pendingQuickJobTransferData = null;
     } catch (error) {
-        showNotification('Lỗi', 'Không thể từ chối job.', false, 'danger');
+        showNotification('Lỗi', 'Không thể từ chối task.', false, 'danger');
     }
 }
 
@@ -7877,7 +7934,7 @@ async function quickChatConfirmTransfer(jobId) {
     const select = document.getElementById(`transferSelect-${jobId}`);
     const modeInput = document.querySelector(`input[name="transferMode-${jobId}"]:checked`);
     if (!select || !select.value) {
-        showNotification('Thiếu thông tin', 'Hãy chọn người nhận job.', false, 'warning');
+        showNotification('Thiếu thông tin', 'Hãy chọn người nhận task.', false, 'warning');
         return;
     }
     const job = quickJobsList.find(j => j.id === jobId);
@@ -7908,10 +7965,10 @@ async function quickChatConfirmTransfer(jobId) {
             timestamp: new Date().toISOString()
         });
 
-        showNotification('Đã gửi yêu cầu', `Đã gửi yêu cầu ${actionText} job "${job.content}" đến ${targetName}. Vui lòng chờ xác nhận.`, false, 'success');
+        showNotification('Đã gửi yêu cầu', `Đã gửi yêu cầu ${actionText} task "${job.content}" đến ${targetName}. Vui lòng chờ xác nhận.`, false, 'success');
         renderQuickChat();
     } catch (error) {
-        showNotification('Lỗi', `Không thể gửi yêu cầu ${actionText} job.`, false, 'danger');
+        showNotification('Lỗi', `Không thể gửi yêu cầu ${actionText} task.`, false, 'danger');
     }
 }
 
@@ -7943,10 +8000,9 @@ function openAddJobModal(isOutOfSchedule = false) {
     currentEditingJobId = null;
     currentJobIsPaused = false;
     document.getElementById('modalTitle').innerHTML = isOutOfSchedule
-        ? '<i class="bi bi-lightning-charge-fill"></i> Thêm Job Ngoài Lịch'
-        : '<i class="bi bi-plus-circle-fill"></i> Thêm Job Mới';
+        ? '<i class="bi bi-lightning-charge-fill"></i> Thêm Task Ngoài Lịch'
+        : '<i class="bi bi-plus-circle-fill"></i> Thêm Task Mới';
     document.getElementById('jobForm').reset();
-    document.getElementById('jobColor').disabled = true;
     document.getElementById('jobDescription').innerHTML = '';
     document.getElementById('jobChecklistText').value = '';
 
@@ -7964,6 +8020,7 @@ function openAddJobModal(isOutOfSchedule = false) {
     setExcludedWeekdaysInForm([]);
     toggleOutOfScheduleFields();
     toggleDailyExcludeWrap();
+    updateJobColorInput();
 
     jobModal.show();
 }
@@ -7974,11 +8031,10 @@ function openEditJobModal(job) {
     currentEditingJobId = job.id;
     currentJobIsPaused = job.isPaused === true;
 
-    document.getElementById('modalTitle').innerHTML = '<i class="bi bi-pencil-fill"></i> Chỉnh Sửa Job';
+    document.getElementById('modalTitle').innerHTML = '<i class="bi bi-pencil-fill"></i> Chỉnh Sửa Task';
     document.getElementById('jobTitle').value = job.title;
-    document.getElementById('useJobColor').checked = !!jobColorStyle(job);
-    document.getElementById('jobColor').value = jobColorStyle(job) ? job.displayColor : '#14b8a6';
-    document.getElementById('jobColor').disabled = !jobColorStyle(job);
+    const hasCustomColor = !!jobColorStyle(job);
+    document.getElementById('useJobColor').checked = hasCustomColor;
     document.getElementById('jobType').value = job.type;
     document.getElementById('jobDate').value = job.date;
     document.getElementById('jobTime').value = job.time;
@@ -7987,11 +8043,6 @@ function openEditJobModal(job) {
 
     const durInput = document.getElementById('jobDuration');
     if (durInput) durInput.value = job.duration || '';
-
-    const notificationToggle = document.getElementById('enableNotification');
-    if (notificationToggle) {
-        notificationToggle.checked = job.enableNotification !== false;
-    }
 
     document.getElementById('workOnSunday').checked = job.workOnSunday !== false;
     document.getElementById('isOutOfSchedule').checked = job.isOutOfSchedule === true;
@@ -8015,6 +8066,7 @@ function openEditJobModal(job) {
 
     toggleOutOfScheduleFields();
     toggleDailyExcludeWrap();
+    updateJobColorInput(hasCustomColor ? job.displayColor : undefined);
     jobModal.show();
 }
 
@@ -8045,8 +8097,6 @@ async function saveJob() {
     const date = document.getElementById('jobDate').value;
     const time = document.getElementById('jobTime').value;
     const description = document.getElementById('jobDescription').innerHTML;
-    const notificationToggle = document.getElementById('enableNotification');
-    const enableNotification = notificationToggle ? notificationToggle.checked : true;
     const workOnSunday = document.getElementById('workOnSunday').checked;
     const isPaused = currentJobIsPaused; // Lấy từ state thay vì checkbox
     const isOutOfSchedule = document.getElementById('isOutOfSchedule').checked;
@@ -8056,7 +8106,7 @@ async function saveJob() {
     const duration = Number.isFinite(durationRaw) && durationRaw > 0 ? durationRaw : DEFAULT_JOB_DURATION;
 
     if (!title) {
-        showNotification('Thiếu thông tin', 'Vui lòng nhập tiêu đề job.', false, 'warning');
+        showNotification('Thiếu thông tin', 'Vui lòng nhập tiêu đề task.', false, 'warning');
         return;
     }
 
@@ -8083,7 +8133,7 @@ async function saveJob() {
         time: effectiveTime,
         description,
         checklist: checklistFromText(document.getElementById('jobChecklistText').value, jobs.find(j => j.id === currentEditingJobId)?.checklist || []),
-        enableNotification,
+        enableNotification: true,
         workOnSunday,
         isPaused,
         isOutOfSchedule,
@@ -8093,36 +8143,30 @@ async function saveJob() {
         ownerId: currentUser.uid
     };
 
+    const finishButton = startActionButton(document.getElementById('saveJobBtn'));
     try {
-        const saveBtn = document.getElementById('saveJobBtn');
-        const originalHTML = saveBtn.innerHTML;
-        saveBtn.innerHTML = '<span class="loading"></span> Đang lưu...';
-        saveBtn.disabled = true;
 
         if (currentEditingJobId) {
             const jobRef = doc(db, 'jobs', currentEditingJobId);
             delete jobData.ownerId;
             await updateDoc(jobRef, jobData);
-            await recordChange('job', 'Sửa job', title, describeJobChanges(beforeJob, jobData));
-            console.log('✅ Job đã được cập nhật:', currentEditingJobId);
-            showNotification('Thành công', `Job "${title}" đã được ${isPaused ? 'tạm dừng' : 'cập nhật'}!`);
+            await recordChange('job', 'Sửa task', title, describeJobChanges(beforeJob, jobData));
+            console.log('✅ Task đã được cập nhật:', currentEditingJobId);
+            showNotification('Thành công', `Task "${title}" đã được ${isPaused ? 'tạm dừng' : 'cập nhật'}!`);
         } else {
             jobData.createdAt = new Date().toISOString();
             const docRef = await addDoc(collection(db, 'jobs'), jobData);
-            await recordChange('job', 'Thêm job', title, `${effectiveDate} ${effectiveTime} · ${jobData.checklist.length} bước checklist`);
-            console.log('✅ Job mới đã được thêm:', docRef.id);
-            showNotification('Thành công', `Job "${title}" đã được thêm!`);
+            await recordChange('job', 'Thêm task', title, `${effectiveDate} ${effectiveTime} · ${jobData.checklist.length} bước checklist`);
+            console.log('✅ Task mới đã được thêm:', docRef.id);
+            showNotification('Thành công', `Task "${title}" đã được thêm!`);
         }
 
-        saveBtn.innerHTML = originalHTML;
-        saveBtn.disabled = false;
+        await finishButton(true);
         jobModal.hide();
     } catch (error) {
-        showNotification('Lỗi', 'Có lỗi xảy ra khi lưu job. Vui lòng thử lại.', false, 'danger');
-
-        const saveBtn = document.getElementById('saveJobBtn');
-        saveBtn.innerHTML = '<i class="bi bi-check-circle-fill"></i> Lưu Job';
-        saveBtn.disabled = false;
+        showNotification('Lỗi', 'Có lỗi xảy ra khi lưu task. Vui lòng thử lại.', false, 'danger');
+    } finally {
+        await finishButton(false);
     }
 }
 
@@ -8165,21 +8209,26 @@ async function pushNotification(toUid, type, message, jobId = null) {
 }
 
 const NOTIF_TYPE_CONFIG = {
-    transfer_sent: { icon: 'bi-send-fill', color: '#3b82f6', label: 'Chuyển job' },
-    transfer_accepted: { icon: 'bi-check-circle-fill', color: '#16a34a', label: 'Chấp nhận job' },
-    transfer_rejected: { icon: 'bi-x-circle-fill', color: '#dc2626', label: 'Từ chối job' },
-    copy_success: { icon: 'bi-copy', color: '#16a34a', label: 'Copy job' },
-    copy_accepted: { icon: 'bi-copy', color: '#16a34a', label: 'Copy job' },
+    transfer_sent: { icon: 'bi-send-fill', color: '#3b82f6', label: 'Chuyển task' },
+    transfer_accepted: { icon: 'bi-check-circle-fill', color: '#16a34a', label: 'Chấp nhận task' },
+    transfer_rejected: { icon: 'bi-x-circle-fill', color: '#dc2626', label: 'Từ chối task' },
+    copy_success: { icon: 'bi-copy', color: '#16a34a', label: 'Copy task' },
+    copy_accepted: { icon: 'bi-copy', color: '#16a34a', label: 'Copy task' },
     copy_rejected: { icon: 'bi-x-circle-fill', color: '#dc2626', label: 'Từ chối copy' },
-    quickjob_claimed: { icon: 'bi-hand-thumbs-up-fill', color: '#f59e0b', label: 'Nhận job' },
-    quickjob_invited: { icon: 'bi-person-plus-fill', color: '#3b82f6', label: 'Chỉ định job' },
-    quickjob_completed: { icon: 'bi-check2-circle', color: '#16a34a', label: 'Hoàn thành job' },
-    quickjob_rejected: { icon: 'bi-x-circle-fill', color: '#dc2626', label: 'Từ chối job' },
-    quickjob_transfer_accepted: { icon: 'bi-check-circle-fill', color: '#16a34a', label: 'Chấp nhận job' },
-    quickjob_transfer_rejected: { icon: 'bi-x-circle-fill', color: '#dc2626', label: 'Từ chối job' },
-    quickjob_copy_accepted: { icon: 'bi-copy', color: '#16a34a', label: 'Copy job' },
+    quickjob_claimed: { icon: 'bi-hand-thumbs-up-fill', color: '#f59e0b', label: 'Nhận task' },
+    quickjob_invited: { icon: 'bi-person-plus-fill', color: '#3b82f6', label: 'Chỉ định task' },
+    quickjob_completed: { icon: 'bi-check2-circle', color: '#16a34a', label: 'Hoàn thành task' },
+    quickjob_rejected: { icon: 'bi-x-circle-fill', color: '#dc2626', label: 'Từ chối task' },
+    quickjob_transfer_accepted: { icon: 'bi-check-circle-fill', color: '#16a34a', label: 'Chấp nhận task' },
+    quickjob_transfer_rejected: { icon: 'bi-x-circle-fill', color: '#dc2626', label: 'Từ chối task' },
+    quickjob_copy_accepted: { icon: 'bi-copy', color: '#16a34a', label: 'Copy task' },
     quickjob_copy_rejected: { icon: 'bi-x-circle-fill', color: '#dc2626', label: 'Từ chối copy' }
 };
+
+function taskNotificationMessage(type, message) {
+    if (!Object.hasOwn(NOTIF_TYPE_CONFIG, type) || typeof message !== 'string') return message;
+    return message.replace(/^(.*?đã [^"]+?) job(?=(?: trong ngày)? ")/, '$1 task');
+}
 
 // Gom các yêu cầu/lời mời đang CHỜ MÌNH xác nhận (chuyển job, copy job, chỉ định job
 // trong ngày) - kể cả khi popup ban đầu đã bị lỡ/đóng - để hiện lại trong chuông thông báo.
@@ -8194,7 +8243,7 @@ function getPendingActionItems() {
             id: r.id,
             timestamp: r.timestamp,
             icon: mode === 'transfer' ? 'bi-arrow-right-circle-fill' : 'bi-copy',
-            message: `${r.fromName || r.fromEmail} muốn ${mode === 'transfer' ? 'chuyển' : 'copy'} job "${r.jobTitle}" cho bạn`
+            message: `${r.fromName || r.fromEmail} muốn ${mode === 'transfer' ? 'chuyển' : 'copy'} task "${r.jobTitle}" cho bạn`
         });
     });
 
@@ -8206,7 +8255,7 @@ function getPendingActionItems() {
                 id: j.id,
                 timestamp: j.invitedAt || j.createdAt,
                 icon: 'bi-person-plus-fill',
-                message: `${j.invitedByName || 'Một người dùng'} đã chỉ định bạn nhận job trong ngày "${j.content}"`
+                message: `${j.invitedByName || 'Một người dùng'} đã chỉ định bạn nhận task trong ngày "${j.content}"`
             });
         });
 
@@ -8217,7 +8266,7 @@ function getPendingActionItems() {
             id: r.id,
             timestamp: r.timestamp,
             icon: mode === 'transfer' ? 'bi-arrow-right-circle-fill' : 'bi-copy',
-            message: `${r.fromName || r.fromEmail} muốn ${mode === 'transfer' ? 'chuyển' : 'copy'} job trong ngày "${r.jobContent}" cho bạn`
+            message: `${r.fromName || r.fromEmail} muốn ${mode === 'transfer' ? 'chuyển' : 'copy'} task trong ngày "${r.jobContent}" cho bạn`
         });
     });
 
@@ -8343,7 +8392,11 @@ function listenUserNotifications() {
         if (currentUser?.uid !== uid) return;
         const readIds = localNotificationReads(uid);
         notificationsList = snapshot.docs
-            .map(d => ({ id: d.id, ...d.data(), read: d.data().read === true || readIds.has(d.id) }))
+            .map(d => {
+                const data = d.data();
+                return { id: d.id, ...data, message: taskNotificationMessage(data.type, data.message),
+                    read: data.read === true || readIds.has(d.id) };
+            })
             .sort((a, b) => new Date(b.timestamp || 0) - new Date(a.timestamp || 0))
             .slice(0, 50);
 
@@ -8355,16 +8408,17 @@ function listenUserNotifications() {
                     // keep them in history without producing a second toast here.
                     if (n.type?.startsWith('blessing_')) return;
                     const config = NOTIF_TYPE_CONFIG[n.type] || { label: 'Thông báo' };
+                    const message = taskNotificationMessage(n.type, n.message);
                     showNotification(
                         config.label || 'Thông báo',
-                        n.message,
+                        message,
                         false,
                         n.type && n.type.includes('rejected') ? 'warning' : 'info'
                     );
                     // Job trong ngày đã được làm xong → nhắc cả trên desktop như nhắc job
                     if (n.type === 'quickjob_completed' || n.type === 'quickjob_invited') {
                         notifyOnce(`desktop_quick_${currentUser.uid}_${n.id}`, () => {
-                            showQuickJobDesktopNotification(n.type === 'quickjob_completed' ? '✅ Job trong ngày đã hoàn thành' : '📩 Bạn được chỉ định job', n.message, n.jobId || change.doc.id);
+                            showQuickJobDesktopNotification(n.type === 'quickjob_completed' ? '✅ Task trong ngày đã hoàn thành' : '📩 Bạn được chỉ định task', message, n.jobId || change.doc.id);
                         });
                     }
                 }
@@ -8450,7 +8504,7 @@ function listenQuickJobs() {
                 const isMine = data.createdBy === currentUser.uid || data.assigneeUid === currentUser.uid;
                 if (change.type === 'added' && data.status === 'open' && data.createdBy !== currentUser.uid && isQuickJobVisibleToMe(data)) {
                     notifyOnce(`desktop_quick_open_${currentUser.uid}_${data.id}`, () => {
-                        showQuickJobDesktopNotification('📩 Job trong ngày mới', `${data.createdByName || 'Đồng nghiệp'} gửi: ${data.content}${data.deadline ? ' · Hạn: ' + data.deadline : ''}`, data.id);
+                        showQuickJobDesktopNotification('📩 Task trong ngày mới', `${data.createdByName || 'Đồng nghiệp'} gửi: ${data.content}${data.deadline ? ' · Hạn: ' + data.deadline : ''}`, data.id);
                     });
                 }
 
@@ -8475,7 +8529,7 @@ function listenQuickJobs() {
         renderNotifDropdown();
     };
     const reportError=error=>{
-        console.error('Lỗi lắng nghe job trong ngày:', error);
+        console.error('Lỗi lắng nghe task trong ngày:', error);
     };
     const receiveSource=(source,snapshot)=>{
         const docs=sourceDocs[source];
@@ -8520,7 +8574,7 @@ function showQuickInviteModal(job) {
     pendingQuickInviteData = job;
     document.getElementById('quickJobInviteMessage').innerHTML = `
         <i class="bi bi-person-plus-fill text-primary"></i>
-        <strong>${escapeHtml(job.invitedByName || 'Một người dùng')}</strong> đã chỉ định bạn nhận job:<br>
+        <strong>${escapeHtml(job.invitedByName || 'Một người dùng')}</strong> đã chỉ định bạn nhận task:<br>
         <strong>"${escapeHtml(job.content || '')}"</strong><br>
         <small class="text-muted">Gửi lúc: ${new Date(job.invitedAt).toLocaleString('vi-VN')}</small>
     `;
@@ -8567,7 +8621,7 @@ function renderQuickJobBubble(job) {
         actionsHtml = `
             <div class="quick-chat-actions" data-open-actions>
                 <button type="button" class="btn btn-sm btn-primary" data-action="self-claim" data-id="${job.id}">
-                    <i class="bi bi-hand-index-thumb-fill"></i> Nhận job
+                    <i class="bi bi-hand-index-thumb-fill"></i> Nhận task
                 </button>
                 <button type="button" class="btn btn-sm btn-outline-primary" data-action="show-assign" data-id="${job.id}">
                     <i class="bi bi-person-plus-fill"></i> Chỉ định người nhận
@@ -8773,8 +8827,8 @@ function renderQuickChat() {
 
         if (inProgress.length === 0 && done.length === 0) {
             container.innerHTML = hasActiveFilter
-                ? '<p class="quick-chat-empty">Không tìm thấy job phù hợp bộ lọc.</p>'
-                : '<p class="quick-chat-empty">Bạn chưa nhận job nào. Sang tab "Chung" để nhận job!</p>';
+                ? '<p class="quick-chat-empty">Không tìm thấy task phù hợp bộ lọc.</p>'
+                : '<p class="quick-chat-empty">Bạn chưa nhận task nào. Sang tab "Chung" để nhận task!</p>';
             return;
         }
 
@@ -8792,8 +8846,8 @@ function renderQuickChat() {
         const filtered = applyQuickChatFilters(quickJobsList);
         if (filtered.length === 0) {
             container.innerHTML = hasActiveFilter
-                ? '<p class="quick-chat-empty">Không tìm thấy job phù hợp bộ lọc.</p>'
-                : '<p class="quick-chat-empty">Chưa có job phát sinh nào. Hãy nhập bên dưới để báo cho đồng nghiệp cùng bộ phận!</p>';
+                ? '<p class="quick-chat-empty">Không tìm thấy task phù hợp bộ lọc.</p>'
+                : '<p class="quick-chat-empty">Chưa có task phát sinh nào. Hãy nhập bên dưới để báo cho đồng nghiệp cùng bộ phận!</p>';
             return;
         }
         container.innerHTML = filtered.map(renderQuickJobBubble).join('');
@@ -9012,7 +9066,8 @@ async function sendQuickJob() {
     const deadline = deadlineInput && deadlineInput.value ? deadlineInput.value : null;
 
     const sendBtn = document.getElementById('quickChatSendBtn');
-    if (sendBtn) sendBtn.disabled = true;
+    if (sendBtn?.disabled) return;
+    const finishButton = startActionButton(sendBtn);
 
     try {
         await addDoc(collection(db, 'quickJobs'), {
@@ -9037,10 +9092,11 @@ async function sendQuickJob() {
         input.value = '';
         input.style.height = 'auto';
         if (deadlineInput) deadlineInput.value = '';
+        await finishButton(true);
     } catch (error) {
-        showNotification('Lỗi', 'Không thể gửi job. Vui lòng thử lại.', false, 'danger');
+        showNotification('Lỗi', 'Không thể gửi task. Vui lòng thử lại.', false, 'danger');
     } finally {
-        if (sendBtn) sendBtn.disabled = false;
+        await finishButton(false);
     }
 }
 
@@ -9066,11 +9122,11 @@ async function quickChatSelfClaim(jobId) {
             await pushNotification(
                 job.createdBy,
                 'quickjob_claimed',
-                `${currentUser.displayName || currentUser.email} đã nhận job "${job.content}" lúc ${time}`
+                `${currentUser.displayName || currentUser.email} đã nhận task "${job.content}" lúc ${time}`
             );
         }
     } catch (error) {
-        showNotification('Lỗi', 'Không thể nhận job.', false, 'danger');
+        showNotification('Lỗi', 'Không thể nhận task.', false, 'danger');
     }
 }
 
@@ -9090,7 +9146,7 @@ function isSameDeptUid(uid) {
 // Các bộ phận không làm chung job với nhau → chỉ cho gửi / chuyển / copy / chỉ định job cho người CÙNG bộ phận
 function assertSameDeptTarget(targetUid) {
     if (isSameDeptUid(targetUid)) return true;
-    showNotification('Khác bộ phận', 'Chỉ gửi job được cho người cùng bộ phận với bạn.', false, 'warning');
+    showNotification('Khác bộ phận', 'Chỉ gửi task được cho người cùng bộ phận với bạn.', false, 'warning');
     return false;
 }
 
@@ -9147,7 +9203,7 @@ async function quickChatConfirmAssign(jobId) {
     if (!accessControl.requireAccess('quickJobs', 'edit')) return;
     const select = document.getElementById(`assignSelect-${jobId}`);
     if (!select || !select.value) {
-        showNotification('Thiếu thông tin', 'Hãy chọn người nhận job.', false, 'warning');
+        showNotification('Thiếu thông tin', 'Hãy chọn người nhận task.', false, 'warning');
         return;
     }
     const job = quickJobsList.find(j => j.id === jobId);
@@ -9171,11 +9227,11 @@ async function quickChatConfirmAssign(jobId) {
         await pushNotification(
             invitedUid,
             'quickjob_invited',
-            `${currentUser.displayName || currentUser.email} đã chỉ định bạn nhận job "${job.content}"${job.deadline ? ' · Hạn: ' + job.deadline : ''}`,
+            `${currentUser.displayName || currentUser.email} đã chỉ định bạn nhận task "${job.content}"${job.deadline ? ' · Hạn: ' + job.deadline : ''}`,
             jobId
         );
 
-        showNotification('Đã gửi chỉ định', `Đã chỉ định ${invitedName} nhận job "${job.content}".`, false, 'success');
+        showNotification('Đã gửi chỉ định', `Đã chỉ định ${invitedName} nhận task "${job.content}".`, false, 'success');
     } catch (error) {
         showNotification('Lỗi', 'Không thể chỉ định người nhận.', false, 'danger');
     }
@@ -9251,11 +9307,11 @@ async function quickChatAcceptInvite(jobId) {
             await pushNotification(
                 job.invitedBy,
                 'quickjob_claimed',
-                `${currentUser.displayName || currentUser.email} đã chấp nhận job "${job.content}" lúc ${time}`
+                `${currentUser.displayName || currentUser.email} đã chấp nhận task "${job.content}" lúc ${time}`
             );
         }
     } catch (error) {
-        showNotification('Lỗi', 'Không thể nhận job.', false, 'danger');
+        showNotification('Lỗi', 'Không thể nhận task.', false, 'danger');
     } finally {
         if (pendingQuickInviteId === jobId) {
             quickJobInviteModal.hide();
@@ -9288,12 +9344,12 @@ async function quickChatRejectInvite(jobId) {
             await pushNotification(
                 job.invitedBy,
                 'quickjob_rejected',
-                `${currentUser.displayName || currentUser.email} đã từ chối chỉ định job "${job.content}"`
+                `${currentUser.displayName || currentUser.email} đã từ chối chỉ định task "${job.content}"`
             );
         }
-        showNotification('Đã từ chối', `Bạn đã từ chối job "${job.content}". Job đã trở lại danh sách chờ.`, false, 'warning');
+        showNotification('Đã từ chối', `Bạn đã từ chối task "${job.content}". Task đã trở lại danh sách chờ.`, false, 'warning');
     } catch (error) {
-        showNotification('Lỗi', 'Không thể từ chối job.', false, 'danger');
+        showNotification('Lỗi', 'Không thể từ chối task.', false, 'danger');
     } finally {
         if (pendingQuickInviteId === jobId) {
             quickJobInviteModal.hide();
@@ -9360,7 +9416,7 @@ async function quickChatComplete(jobId) {
             for (const uid of recipients) {
                 transaction.set(doc(collection(db, 'notifications')), {
                     userId: uid, type: 'quickjob_completed', jobId,
-                    message: `${currentUser.displayName || currentUser.email} đã hoàn thành job "${latest.content}"${details ? ' · ' + details : ''}`,
+                    message: `${currentUser.displayName || currentUser.email} đã hoàn thành task "${latest.content}"${details ? ' · ' + details : ''}`,
                     timestamp: completedAt, read: false
                 });
             }
@@ -9386,12 +9442,12 @@ async function quickChatReject(jobId) {
             await pushNotification(
                 job.createdBy,
                 'quickjob_rejected',
-                `${currentUser.displayName || currentUser.email} đã từ chối job "${job.content}"`
+                `${currentUser.displayName || currentUser.email} đã từ chối task "${job.content}"`
             );
         }
-        showNotification('Đã từ chối', `Bạn đã từ chối job "${job.content}". Job đã trở lại danh sách chờ.`, false, 'warning');
+        showNotification('Đã từ chối', `Bạn đã từ chối task "${job.content}". Task đã trở lại danh sách chờ.`, false, 'warning');
     } catch (error) {
-        showNotification('Lỗi', 'Không thể từ chối job.', false, 'danger');
+        showNotification('Lỗi', 'Không thể từ chối task.', false, 'danger');
     }
 }
 
@@ -9416,7 +9472,7 @@ async function quickChatSaveEdit(jobId) {
     if (!contentInput) return;
     const newContent = contentInput.value.trim();
     if (!newContent) {
-        showNotification('Thiếu nội dung', 'Nội dung job không được để trống.', false, 'warning');
+        showNotification('Thiếu nội dung', 'Nội dung task không được để trống.', false, 'warning');
         return;
     }
 
@@ -9439,13 +9495,13 @@ async function quickChatDeleteJob(jobId) {
     if (!job || !currentUser) return;
     if (job.createdBy !== currentUser.uid) return;
 
-    if (!confirm(`Xóa job "${job.content}"? Hành động này không thể hoàn tác.`)) return;
+    if (!confirm(`Xóa task "${job.content}"? Hành động này không thể hoàn tác.`)) return;
 
     try {
         await deleteDoc(doc(db, 'quickJobs', jobId));
-        showNotification('Đã xóa', 'Job đã được xóa khỏi khung chat.', false, 'success');
+        showNotification('Đã xóa', 'Task đã được xóa khỏi khung chat.', false, 'success');
     } catch (error) {
-        showNotification('Lỗi', 'Không thể xóa job.', false, 'danger');
+        showNotification('Lỗi', 'Không thể xóa task.', false, 'danger');
     }
 }
 
@@ -9825,6 +9881,244 @@ function createAttendancePet3D(buttonId='attendancePetSwimmer',artId='attendance
             if(weapon&&!group.userData.customWeapon)equipAscendedWeapon();
             if(s.duel?.result)setBattleResult(s,s.duel.result);
         };
+        function sculptAscendedThunderElephant(){
+            group.userData.displayYaw=-.99;
+            group.userData.draftFacing=[-.99,-2.15];
+            group.userData.bodyFoot=-1.42;
+            group.userData.customWeapon=true;
+            const skin=material('#4f6174'), shadow=material('#283b50'), steel=material('#283959');
+            const bronze=material('#9b744d'), trim=material('#d6b076'), cloth=material('#263e74');
+            const arc=new T.MeshStandardMaterial({color:'#73dfff',emissive:'#1678f7',emissiveIntensity:1.32});
+            bronze.metalness=.52;trim.metalness=.42;
+            const geometry=new T.OctahedronGeometry(1);
+            const facet=(parent,x,y,z,w,h,d,mat)=>{
+                const mesh=new T.Mesh(geometry,mat);mesh.position.set(x,y,z);mesh.scale.set(w,h,d);parent.add(mesh);
+                return mesh;
+            };
+            sphere(group,-.12,.38,0,.49,.66,.60,shadow);
+            sphere(group,.12,-.08,0,.43,.40,.52,steel);
+            facet(group,.36,.43,0,.24,.44,.54,bronze);
+            facet(group,.50,.39,0,.12,.33,.36,steel);
+            facet(group,.62,.42,0,.071,.17,.14,arc);
+            for(const side of [-1,1])for(let i=0;i<3;i++){
+                const y=.28-i*.075,z=side*(.35-i*.071);
+                tube(group,[[.42,y+.07,z],[.50,y,z*.91],[.52,y-.045,z*.62]],
+                    [.017,.024,.005],i===1?arc:trim);
+            }
+            facet(group,.43,-.18,0,.12,.30,.31,trim);
+            sphere(group,.27,.94,0,.285,.384,.325,skin);
+            facet(group,.43,1.21,0,.215,.305,.27,steel);
+            facet(group,.61,1.20,0,.075,.218,.145,bronze);
+            facet(group,.686,1.22,0,.041,.123,.075,arc);
+            const trunk=new T.Group();trunk.position.set(.43,.89,0);group.add(trunk);
+            tube(trunk,[[0,0,0],[.19,-.29,0],[.12,-.54,-.12],[.30,-.64,-.24],[.48,-.49,-.28]],
+                [.15,.143,.114,.092,.073],skin);
+            for(let i=0;i<4;i++){
+                const y=-.13-i*.094;
+                tube(trunk,[[.15,y,-.099],[.27,y-.024,-.006],[.16,y,.099]],[.018,.022,.015],i%2?bronze:shadow);
+            }
+            s.rig.push({mesh:trunk,axis:'y',amount:.125,phase:.8});
+            const mantle=new T.Group();mantle.position.set(-.36,.58,0);group.add(mantle);
+            fin(mantle,[[0,.10],[-.65,.04],[-1.02,-.11],[-1.32,-.21],[-.94,-.46],[-.61,-.47],[-.33,-.72],[0,-.57]],cloth,-.26);
+            fin(mantle,[[0,.08],[-.48,.06],[-.93,-.12],[-1.43,-.38],[-.91,-.44],[-.37,-.67],[0,-.51]],cloth,.26);
+            s.rig.push({mesh:mantle,axis:'z',amount:.12,phase:.4});
+            for(const side of [-1,1]){
+                sphere(group,.13,.96,side*.315,.213,.279,.11,shadow).rotation.x=side*.40;
+                facet(group,.26,1.08,side*.31,.196,.25,.063,bronze).rotation.x=side*.45;
+                facet(group,.491,1.002,side*.193,.094,.039,.073,arc);
+                tube(group,[[.42,.82,side*.21],[.64,.68,side*.35],[.87,.81,side*.48],[.93,1.10,side*.54]],
+                    [.104,.119,.074,.004],arc);
+                tube(group,[[.43,.79,side*.20],[.51,.72,side*.275],[.63,.68,side*.346]],[.118,.129,.117],trim);
+                const arm=new T.Group();arm.position.set(-.18,.58,side*.52);group.add(arm);
+                const palm=[.29,-.51,side*.26];
+                tube(arm,[[0,0,0],[-.01,-.36,side*.24],palm],[.215,.173,.14],skin);
+                sphere(arm,-.05,.035,side*.12,.312,.26,.29,bronze);
+                for(let i=0;i<3;i++)facet(arm,.055-i*.065,.153-i*.081,side*(.15+i*.04),.252,.151,.201,i%2?trim:steel);
+                facet(arm,.18,-.36,side*.29,.19,.204,.147,bronze);
+                facet(arm,.262,-.39,side*.36,.095,.125,.088,steel);
+                sphere(arm,...palm,.148,.126,.127,shadow);
+                if(side>0){
+                    const mace=new T.Group();mace.position.set(...palm);mace.rotation.z=-.46;arm.add(mace);
+                    tube(mace,[[0,-.66,0],[0,0,0],[0,.84,0]],[.061,.056,.083],steel);
+                    for(const y of [-.62,-.22,.16,.52])facet(mace,0,y,0,.093,.083,.092,trim);
+                    facet(mace,0,.85,0,.20,.282,.20,bronze);
+                    facet(mace,0,.90,.156,.102,.14,.10,arc);
+                    for(const sign of [-1,1])fin(mace,[[0,.65],[sign*.23,.73],[sign*.32,1.04],
+                        [sign*.21,1.24],[sign*.13,1.02],[0,1.0]],trim);
+                    facet(mace,0,1.14,0,.083,.217,.078,arc);
+                    arm.userData.weaponSide=1;
+                }
+                s.rig.push({mesh:arm,axis:'z',amount:.067,phase:side*.79});
+                const z=side*.31;
+                tube(group,[[0,-.30,z],[.075,-.72,z*1.24],[-.02,-1.24,z*1.39]],[.245,.218,.158],steel);
+                facet(group,.19,-.71,z*1.24,.17,.221,.188,bronze);
+                facet(group,.188,-1.07,z*1.37,.136,.237,.153,trim);
+                sphere(group,.13,-1.34,z*1.39,.237,.099,.171,shadow);
+            }
+        }
+        function sculptAscendedNineHeads(){
+            group.userData.displayYaw=-1.12;
+            group.userData.draftFacing=[-1.12,-2.02];
+            group.userData.bodyFoot=-1.05;
+            const scales=material('#285253'), deep=material('#182e36'), belly=material('#657b76');
+            const spine=material('#704343'), horn=material('#b7b495');
+            const fire=new T.MeshStandardMaterial({color:'#ffc069',emissive:'#e74413',emissiveIntensity:1.28});
+            const tide=new T.MeshStandardMaterial({color:'#a4faee',emissive:'#2caab8',emissiveIntensity:1.04});
+            tube(group,[[.35,-.28,0],[.07,-.36,0],[-.37,-.40,0],[-.72,-.37,0]],
+                [.19,.36,.39,.24],scales);
+            tube(group,[[.39,-.26,0],[.25,-.41,0],[-.09,-.62,0],[-.53,-.60,0]],
+                [.12,.182,.153,.046],belly);
+            for(let i=0;i<7;i++){
+                const x=.24-i*.142;
+                cone(group,x,-.028+Math.sin(i/6*Math.PI)*.067,0,.084,.22-i*.012,i%2?spine:deep,.67);
+                for(const side of [-1,1]){
+                    tube(group,[[x+.05,-.25,side*.29],[x,-.38,side*.36],[x-.077,-.47,side*.28]],
+                        [.015,.028,.005],i%2?deep:belly);
+                }
+            }
+            const tail=new T.Group();tail.position.set(-.57,-.31,0);group.add(tail);
+            tube(tail,[[0,0,0],[-.55,-.31,.29],[-1.08,-.32,.57],[-1.48,.13,.62],[-1.45,.61,.41],[-1.14,.92,.23]],
+                [.234,.204,.167,.132,.084,.008],scales);
+            for(let i=0;i<5;i++)cone(tail,-.29-i*.235,-.06-i*.053,.16+i*.087,.088,.27,spine,.73);
+            s.rig.push({mesh:tail,axis:'y',amount:.135,phase:.5});
+            for(const side of [-1,1])for(const x of [-.63,.21]){
+                const leg=new T.Group();leg.position.set(x,-.38,side*.24);group.add(leg);
+                tube(leg,[[0,0,0],[-.15,-.23,side*.27],[.14,-.54,side*.26]],[.163,.128,.080],scales);
+                tube(leg,[[-.09,-.12,side*.22],[-.13,-.23,side*.322],[.07,-.47,side*.29]],[.030,.047,.006],spine);
+                for(let i=0;i<3;i++)tube(leg,[[.12,-.54,side*.26+(i-1)*.064],[.28,-.60,side*.28+(i-1)*.084],
+                    [.36,-.66,side*.29+(i-1)*.094]],[.044,.032,.003],horn);
+                s.rig.push({mesh:leg,axis:'z',amount:.068,phase:x+side});
+            }
+            for(let row=0;row<3;row++)for(let column=-1;column<=1;column++){
+                const neck=new T.Group();
+                const main=row===1&&column===0;
+                const x=.48-row*.49,z=column*(.72+row*.12)+(row===2?.22:0),y=.37+row*.62+(main?.17:0);
+                const energy=(row+column+3)%2?fire:tide;
+                neck.position.set(.05-row*.18,-.02,column*.16);group.add(neck);
+                const neckLine=[[0,0,0],[-.17,y*.46,z*.39],[-.10,y*.83,z*.79],[x,y,z]];
+                tube(neck,neckLine,[main?.198:.145,.149,.120,.101],scales);
+                tube(neck,[[.10,.035,0],[-.048,y*.46,z*.39],[.013,y*.80,z*.79],[x+.044,y-.071,z]],
+                    [.103,.078,.067,.045],belly);
+                const ridgePath=new T.CatmullRomCurve3(neckLine.map(point=>new T.Vector3(...point)));
+                for(let i=0;i<5;i++){
+                    const p=ridgePath.getPointAt(.25+i*.135);
+                    cone(neck,p.x-.112,p.y+.033,p.z,.048,.151-i*.012,spine,1.19);
+                }
+                const head=new T.Group();head.position.set(x,y,z);head.rotation.y=-column*.24;neck.add(head);
+                head.scale.setScalar(main?1.19:.91);
+                sphere(head,.08,.022,0,.214,.144,.133,deep);
+                tube(head,[[.07,.064,0],[.258,.047,0],[.37,.015,0]],[.106,.082,.034],scales);
+                tube(head,[[.07,-.044,0],[.234,-.099,0],[.333,-.070,0]],[.081,.055,.035],spine);
+                sphere(head,.210,-.026,0,.108,.032,.063,energy);
+                for(const side of [-1,1]){
+                    sphere(head,.192,.061,side*.114,.037,.021,.024,energy);
+                    tube(head,[[.10,.091,side*.075],[-.08,.151,side*.112],[-.224,.25,side*.141]],[.051,.042,.003],row===2?horn:spine);
+                    tube(head,[[.12,-.023,side*.100],[.03,-.042,side*.157],[-.12,-.082,side*.19]],[.044,.065,.005],spine);
+                    for(let i=0;i<3;i++)cone(head,.329-i*.055,-.022,side*(.033+i*.015),.014,.070-i*.009,horn,Math.PI);
+                }
+                if(main)markProjectileOrigin(.31,-.028,0,head);
+                s.rig.push({mesh:neck,axis:'y',amount:.075+row*.022,phase:row*.93+column*.62});
+            }
+        }
+        function sculptAscendedMonkeyKing(){
+            group.userData.displayYaw=-.96;
+            group.userData.draftFacing=[-.96,-2.18];
+            group.userData.bodyFoot=-1.39;
+            group.userData.customWeapon=true;
+            const fur=material('#523129'), mane=material('#332530'), ochre=material('#986145');
+            const leather=material('#34283b'), jade=material('#375f72'), red=material('#8f3042');
+            const bronze=material('#9f7546'), gold=material('#e6b950'), silk=material('#d89829'), iron=material('#433b46');
+            const light=new T.MeshStandardMaterial({color:'#ffe3a0',emissive:'#f68d22',emissiveIntensity:.86});
+            gold.metalness=.52;bronze.metalness=.38;iron.metalness=.49;
+            const crystalGeometry=new T.OctahedronGeometry(1);
+            const crest=(parent,x,y,z,w,h,d,mat)=>{
+                const mesh=new T.Mesh(crystalGeometry,mat);
+                mesh.position.set(x,y,z);mesh.scale.set(w,h,d);parent.add(mesh);
+                return mesh;
+            };
+            sphere(group,-.06,.30,0,.38,.52,.47,fur);
+            sphere(group,.18,.41,0,.28,.35,.35,ochre);
+            sphere(group,-.10,-.28,0,.34,.27,.39,red);
+            sphere(group,.14,.94,0,.247,.295,.248,mane);
+            sphere(group,.295,.91,0,.183,.227,.195,ochre);
+            sphere(group,.405,.811,0,.124,.082,.122,fur);
+            sphere(group,.448,.831,0,.074,.036,.076,mane);
+            sphere(group,.438,.768,0,.068,.017,.079,leather);
+            for(let i=0;i<6;i++){
+                const z=(i-2.5)*.073;
+                tube(group,[[.244,1.07,z],[-.03,1.25,z*1.3],[-.25,1.35,z*1.32],[-.42,1.54,z]],
+                    [.061,.077,.051,.004],i%2?mane:fur);
+            }
+            tube(group,[[.08,.995,-.232],[.277,1.044,-.173],[.407,1.036,0],[.277,1.044,.173],[.08,.995,.232]],
+                [.023,.032,.034,.032,.023],gold);
+            crest(group,.423,1.052,0,.034,.081,.055,light);
+            const scarf=new T.Group();scarf.position.set(.02,.64,0);group.add(scarf);
+            tube(scarf,[[0,0,-.27],[.23,-.075,0],[0,0,.27]],[.064,.072,.064],silk);
+            for(const side of [-1,1]){
+                const ribbon=fin(scarf,[[0,.01],[-.40,.20],[-.78,.21],[-1.14,.36],[-1.53,.31],[-1.23,.12],
+                    [-1.32,-.01],[-.98,.03],[-.70,.055],[-.36,.005]],side>0?silk:gold,side*.22);
+                ribbon.rotation.x=side*.46;
+                sphere(group,.194,.902,side*.225,.102,.125,.061,fur);
+                sphere(group,.234,.902,side*.260,.059,.070,.025,ochre);
+                tube(group,[[.36,.962,side*.067],[.389,.981,side*.129],[.346,.991,side*.181]],[.029,.043,.013],mane);
+                crest(group,.403,.956,side*.123,.035,.020,.042,light);
+                for(let i=0;i<4;i++){
+                    const z=side*(.162+i*.024);
+                    tube(group,[[.27,.978,z],[.22,.813,z*1.29],[.111,.719,z*1.38]],[.047,.061,.003],i%2?fur:mane);
+                }
+                const shoulder=new T.Group();shoulder.position.set(-.037,.49,side*.40);group.add(shoulder);
+                sphere(shoulder,-.034,.037,side*.056,.247,.223,.233,bronze);
+                for(let i=0;i<3;i++){
+                    const y=.119-i*.076;
+                    tube(shoulder,[[.15-i*.018,y,side*.029],[.077,y+.017,side*.19],[-.125,y-.015,side*.214]],
+                        [.049,.050,.015],i%2?gold:iron);
+                }
+                crest(shoulder,.176,-.027,side*.158,.059,.098,.046,light);
+                const arm=new T.Group();arm.position.copy(shoulder.position);group.add(arm);
+                const palm=side>0?[.33,-.45,side*.28]:[.33,-.28,side*.18];
+                tube(arm,[[0,0,0],[.048,-.36,side*.22],palm],[.176,.135,.097],fur);
+                tube(arm,[[.13,-.34,side*.23],palm],[.138,.115],leather);
+                crest(arm,.197,-.340,side*.306,.091,.122,.073,bronze);
+                sphere(arm,...palm,.123,.112,.112,ochre);
+                if(side>0){
+                    const staff=new T.Group();staff.position.set(...palm);staff.rotation.z=-.29;arm.add(staff);
+                    tube(staff,[[0,-1.23,0],[0,0,0],[0,1.36,0]],[.055,.057,.055],iron);
+                    for(const end of [-1,1]){
+                        tube(staff,[[0,end*1.04,0],[0,end*1.26,0],[0,end*1.41,0]],[.084,.094,.066],bronze);
+                        for(let i=0;i<4;i++)tube(staff,[[0,end*(1.07+i*.087),0],[0,end*(1.098+i*.087),0]],[.101,.101],i===1?light:gold);
+                        crest(staff,0,end*1.43,0,.075,.109,.075,gold);
+                    }
+                    for(let i=0;i<4;i++){
+                        const z=(i-1.5)*.06;
+                        tube(arm,[[palm[0]-.02,palm[1]+.03,palm[2]+z],
+                            [palm[0]+.087,palm[1]+.025,palm[2]+z],[palm[0]+.09,palm[1]-.043,palm[2]+z]],
+                            [.036,.034,.023],ochre);
+                    }
+                    arm.userData.weaponSide=1;
+                }
+                s.rig.push({mesh:arm,axis:'z',amount:.065,phase:side*.82});
+                const z=side*.225;
+                tube(group,[[.01,-.22,z],[.19,-.64,z*1.36],[.02,-1.05,z*1.62],[.11,-1.25,z*1.68]],
+                    [.214,.185,.133,.115],leather);
+                sphere(group,.14,-.46,z*1.23,.175,.24,.167,red);
+                crest(group,.327,-.638,z*1.36,.096,.156,.128,bronze);
+                crest(group,.234,-.975,z*1.60,.123,.215,.114,jade);
+                crest(group,.346,-.954,z*1.59,.048,.121,.053,gold);
+                sphere(group,.23,-1.28,z*1.68,.219,.106,.120,iron);
+            }
+            s.rig.push({mesh:scarf,axis:'z',amount:.13,phase:.5});
+            tube(group,[[.15,-.22,-.34],[.34,-.21,0],[.15,-.22,.34]],[.057,.082,.057],bronze);
+            crest(group,.425,-.208,0,.063,.148,.125,gold);
+            crest(group,.477,-.208,0,.028,.078,.068,jade);
+            for(let i=0;i<5;i++){
+                const angle=(i-2)*.23;
+                sphere(group,.40-Math.abs(i-2)*.013,.59+angle*angle*.4,angle*.48,.038,.043,.039,i%2?gold:red);
+            }
+            const tail=new T.Group();tail.position.set(-.31,-.25,0);group.add(tail);
+            tube(tail,[[0,0,0],[-.37,-.23,.09],[-.75,-.16,.26],[-1.04,.13,.42],[-.92,.38,.47],[-.66,.45,.45]],
+                [.096,.086,.07,.053,.043,.008],fur);
+            s.rig.push({mesh:tail,axis:'y',amount:.15,phase:1.1});
+        }
         function sculptAscendedVolcanicGuardian(){
             group.userData.displayYaw=-1.06;
             group.userData.draftFacing=[-1.06,-2.08];
@@ -9858,7 +10152,11 @@ function createAttendancePet3D(buttonId='attendancePetSwimmer',artId='attendance
                 plate(arm,0,.03,side*.08,.35,.28,.32,basalt).rotation.x=side*.44;
                 plate(arm,.09,-.39,side*.245,.24,.22,.19,slate).rotation.z=.47;
                 sphere(arm,.25,-.59,side*.18,.15,.153,.13,obsidian);
-                for(let i=0;i<3;i++)plate(arm,.35,-.61,side*.18+(i-1)*.064,.077,.092,.037,i===1?flame:edge);
+                for(let i=0;i<3;i++){
+                    plate(arm,.35,-.61,side*.18+(i-1)*.064,.077,.092,.037,i===1?flame:edge);
+                    tube(arm,[[.18,-.32-i*.051,side*.343],[.28,-.37-i*.051,side*.346],[.32,-.43-i*.051,side*.295]],
+                        [.009,.014,.004],i===1?flame:edge);
+                }
                 s.rig.push({mesh:arm,axis:'z',amount:.10,phase:side*.75});
                 const legZ=side*.28;
                 tube(group,[[0,-.23,legZ],[.09,-.62,legZ*1.26],[-.08,-1.04,legZ*1.36],[.06,-1.30,legZ*1.45]],
@@ -9911,6 +10209,10 @@ function createAttendancePet3D(buttonId='attendancePetSwimmer',artId='attendance
             }
             gem(group,.22,.34,0,.26,.16,.25,brass);
             gem(group,.25,.435,0,.16,.11,.16,crystal);
+            for(const side of [-1,1])for(let i=0;i<4;i++){
+                const x=.52-i*.250;
+                gem(group,x,.207,side*.447,.064,.04,.036,i%2?crystal:trim);
+            }
             sphere(group,.65,-.13,0,.31,.22,.34,obsidian);
             gem(group,.79,-.045,0,.18,.154,.20,brass);
             gem(group,.9,-.081,0,.144,.09,.079,trim);
@@ -10054,6 +10356,11 @@ function createAttendancePet3D(buttonId='attendancePetSwimmer',artId='attendance
             shard(group,.52,.44,0,.081,.186,.198,steel);
             shard(group,.601,.44,0,.041,.137,.13,aurora);
             for(const side of [-1,1])for(let i=0;i<3;i++){
+                const z=side*(.18+i*.074),y=.35+i*.060;
+                tube(group,[[.41,y,z],[.46,y+.030,z+side*.039],[.43,y+.066,z+side*.071]],
+                    [.011,.016,.005],i===1?aurora:bronze);
+            }
+            for(const side of [-1,1])for(let i=0;i<3;i++){
                 const x=-.41-i*.13;
                 const spire=shard(group,x,.80+i*.078,side*(.46-i*.10),.10,.27-i*.038,.097,i%2?ice:steel);
                 spire.rotation.z=.54+i*.15;
@@ -10097,6 +10404,7 @@ function createAttendancePet3D(buttonId='attendancePetSwimmer',artId='attendance
                         [.023,.075,.016],i%2?oldBark:ridge);
                     wood([[.27,y+.041,side*.44],[.37,y+.027,side*.39],[.45,y-.027,side*.30]],
                         [.009,.018,.006],i%2?slate:light);
+                    shard(group,.34,y+.049,side*.458,.020,.035,.024,i%2?lichen:sap);
                 }
                 wood([[.17,-.48,side*.24],[-.02,-.88,side*.41],[.19,-1.09,side*.47],[-.04,-1.44,side*.53]],
                     [.27,.25,.19,.16]);
@@ -10311,6 +10619,10 @@ function createAttendancePet3D(buttonId='attendancePetSwimmer',artId='attendance
             jewel(figure,0,1.05,.188,.066,.145,.041,gold);
             jewel(figure,0,1.058,.224,.028,.072,.019,ruby);
             jewel(figure,0,.375,.224,.069,.094,.046,jade);
+            for(const side of [-1,1])for(let i=0;i<3;i++){
+                tube(figure,[[side*.078,.331-i*.084,.211],[side*.142,.283-i*.084,.207],[side*.205,.311-i*.084,.181]],
+                    [.009,.016,.005],i===1?sun:gold);
+            }
             jewel(figure,0,-.122,.206,.092,.106,.043,gold);
             for(let i=0;i<5;i++){
                 const sash=new T.Group();sash.position.set(-.11,-.17,.155-i*.065);figure.add(sash);
@@ -10380,6 +10692,8 @@ function createAttendancePet3D(buttonId='attendancePetSwimmer',artId='attendance
                 trace([[.04,.59,z*.57],[.05,.34,z*.73],[.22,.16,z*.84],[.52,-.10,z*.88]],[.20,.22,.19,.11],cobalt);
                 sphere(group,.58,-.17,z*.89,.15,.13,.13,cobaltLight);
                 trace([[.43,-.09,z*.72],[.54,-.10,z*.87],[.46,-.11,z*1.02]],[.04,.08,.04],gold);
+                for(let i=0;i<3;i++)trace([[.14+i*.074,.41-i*.071,z*.83],[.20+i*.074,.34-i*.071,z*.91],
+                    [.255+i*.074,.31-i*.071,z*.87]],[.012,.023,.005],i===1?glow:silver);
                 for(let i=0;i<3;i++){
                     const digitZ=z*.89+(i-1)*.074;
                     trace([[.63,-.17,digitZ],[.72,-.22,digitZ],[.66,-.30,digitZ]],[.047,.039,.024],cobalt);
@@ -10607,6 +10921,21 @@ function createAttendancePet3D(buttonId='attendancePetSwimmer',artId='attendance
             finishModel();
             return;
         }
+        if(weapon==='mace'&&view.branch==='savanna'){
+            sculptAscendedThunderElephant();
+            finishModel();
+            return;
+        }
+        if(view.level>=ATTENDANCE_PET_ASCENDED_LEVEL&&view.branch==='swamp'&&!view.dead){
+            sculptAscendedNineHeads();
+            finishModel();
+            return;
+        }
+        if(weapon==='staff'&&view.branch==='titanape'){
+            sculptAscendedMonkeyKing();
+            finishModel();
+            return;
+        }
         if(weapon==='pincers'&&view.branch==='arthropod'){
             sculptAscendedScorpion();
             finishModel();
@@ -10648,6 +10977,10 @@ function createAttendancePet3D(buttonId='attendancePetSwimmer',artId='attendance
             sphere(group,-.25,.10,0,1.24,.69,.81,shell);
             sphere(group,-.25,-.20,0,1.20,.25,.78,jade);
             sphere(group,-.25,-.29,0,1.08,.19,.68,bodyMat);
+            if(weapon==='hammer')for(const side of [-1,1])for(let i=0;i<5;i++){
+                const x=.66-i*.345,z=side*(.58+Math.sin(i/4*Math.PI)*.215);
+                tube(group,[[x+.08,.16,z],[x,.11,z+side*.029],[x-.08,.15,z]],[.018,.036,.018],i%2?bronze:light);
+            }
             for(const [x,z] of [[-.74,0],[-.27,0],[.20,0],[-.80,.42],[-.32,.50],[.18,.43],[-.80,-.42],[-.32,-.50],[.18,-.43]]){
                 const y=.10+.69*Math.sqrt(1-((x+.25)/1.24)**2-(z/.81)**2);
                 const plate=new T.Mesh(new T.CylinderGeometry(.15,.25,.19,6),jade);
@@ -11283,6 +11616,10 @@ function createAttendancePet3D(buttonId='attendancePetSwimmer',artId='attendance
             if(!divine)eyes(group,1.02,.48,head*.78);
             const tigerGold=divine?material('#dbad60'):null;
             for(const side of [-1,1]){
+                if(weapon==='blades')for(let i=0;i<4;i++){
+                    const x=.61-i*.235,z=side*(.40+(i%2)*.032);
+                    tube(group,[[x,.52,z*.76],[x+.11,.36,z],[x+.04,.14,z]],[.017,.049,.006],i%2?tigerGold:cream);
+                }
                 const ear=sphere(group,.83,.64,side*head*.65,.10,shape==='lynx'?.20:shape==='tiger'?.095:.145,.077,bodyMat);
                 ear.rotation.x=side*.25;sphere(ear,0,.1,side*.35,.55,.65,.5,finMat);
                 if(adultPredator){
@@ -12237,7 +12574,8 @@ function attendancePetFoodCursor(view){
 }
 
 const canControlPets = () => auth.currentUser?.email?.toLowerCase() === 'chauchikil01@gmail.com';
-const canUseAdminControl = () => auth.currentUser?.email?.toLowerCase() === 'chauchikil01@gmail.com';
+const canUseAdminControl = () => auth.currentUser?.uid === 'M5ZnmEC8JdYbSFHN6K5rjK5YMQw1'
+    && auth.currentUser?.email?.toLowerCase() === 'chauchikil01@gmail.com';
 let workpicAdminControl;
 async function adminControlRequest(action, data = {}) {
     if (!canUseAdminControl()) throw new Error('Bạn không có quyền sử dụng trung tâm điều khiển.');
@@ -12250,7 +12588,7 @@ async function adminControlRequest(action, data = {}) {
         return response.data;
     } catch (error) {
         if (['functions/internal','functions/unavailable'].includes(error.code)) {
-            throw new Error('Không kết nối được dịch vụ quản trị. Kiểm tra Cloud Function workpicAdminControl ở vùng us-central1 và cấu hình CORS.', { cause: error });
+            throw new Error('Không kết nối được Cloud Function dùng cho đổi email hoặc xóa tài khoản. Các thao tác hồ sơ và task dùng Firestore trực tiếp.', { cause: error });
         }
         throw error;
     }
@@ -12271,15 +12609,30 @@ async function loadAdminControlUsers() {
     const token = ++adminControlLoad, status = document.getElementById('adminControlUserStatus');
     status.textContent = 'Đang tải tài khoản…';
     try {
-        const result = await adminControlRequest('list-users');
+        const snapshot = await getDocs(collection(db, 'users'));
         if (token !== adminControlLoad || !canUseAdminControl()) return;
         const previous = document.getElementById('adminControlUser').value;
-        adminControlUsers = result.users;
+        const profilesByUid = new Map();
+        snapshot.docs
+            .sort((a, b) => String(a.data().updatedAt || a.data().createdAt || '').localeCompare(String(b.data().updatedAt || b.data().createdAt || '')))
+            .forEach(document => {
+                const profile = document.data();
+                if (typeof profile.uid !== 'string' || !profile.uid) return;
+                profilesByUid.set(profile.uid, {
+                    uid: profile.uid,
+                    email: profile.email || '',
+                    displayName: profile.displayName || profile.email?.split('@')[0] || '',
+                    department: profile.department || '',
+                    workShift: profile.workShift === 'night' ? 'night' : 'day'
+                });
+            });
+        adminControlUsers = [...profilesByUid.values()]
+            .sort((a, b) => (a.displayName || a.email).localeCompare(b.displayName || b.email, 'vi'));
         const select = document.getElementById('adminControlUser');
         select.replaceChildren(...adminControlUsers.map(user => new Option(`${user.displayName || user.email}${user.disabled ? ' · Đã khóa' : ''}`, user.uid)));
         select.value = adminControlUsers.some(user => user.uid === previous) ? previous : adminControlUsers[0]?.uid || '';
         fillAdminControlUser();
-        status.textContent = `${adminControlUsers.length} tài khoản được tải.`;
+        status.textContent = `${adminControlUsers.length} hồ sơ tài khoản được tải.`;
     } catch (error) {
         if (token === adminControlLoad) status.textContent = error.message || 'Không tải được danh sách tài khoản.';
     }
@@ -12297,11 +12650,39 @@ async function saveAdminControlUser() {
         department: document.getElementById('adminControlDepartment').value.trim(),
         workShift: document.getElementById('adminControlShift').value
     };
-    if (!values.displayName || !values.email) { status.textContent = 'Tên hiển thị và email không được để trống.'; return; }
+    if (!values.displayName || values.displayName.length > 120 || !values.email
+        || values.email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(values.email)
+        || values.department.length > 80 || !['day', 'night'].includes(values.workShift)) {
+        status.textContent = 'Tên, email, bộ phận hoặc ca làm việc không hợp lệ.';
+        return;
+    }
     adminControlBusy = true; button.disabled = true; status.textContent = 'Đang lưu thay đổi…';
     try {
-        await adminControlRequest('update-user', values);
-        status.textContent = 'Đã cập nhật tài khoản và hồ sơ.';
+        const existing = adminControlUsers.find(user => user.uid === uid);
+        if (!existing) throw new Error('Không tìm thấy hồ sơ tài khoản cần cập nhật.');
+        if (values.email.trim().toLowerCase() !== existing.email.trim().toLowerCase()) {
+            await adminControlRequest('update-user', values);
+            status.textContent = 'Đã cập nhật email đăng nhập và hồ sơ.';
+        } else {
+            const profiles = await getDocs(query(collection(db, 'users'), where('uid', '==', uid)));
+            if (profiles.empty) throw new Error('Không tìm thấy hồ sơ Firestore cho tài khoản này.');
+            const actorUid = auth.currentUser?.uid;
+            if (!actorUid || !canUseAdminControl()) throw new Error('Phiên đăng nhập đã thay đổi.');
+            for (let offset = 0; offset < profiles.docs.length; offset += 400) {
+                if (auth.currentUser?.uid !== actorUid || !canUseAdminControl()) {
+                    throw new Error('Phiên đăng nhập đã thay đổi.');
+                }
+                const batch = writeBatch(db);
+                profiles.docs.slice(offset, offset + 400).forEach(profile => batch.update(profile.ref, {
+                    displayName: values.displayName,
+                    department: values.department,
+                    workShift: values.workShift,
+                    updatedAt: new Date().toISOString()
+                }));
+                await batch.commit();
+            }
+            status.textContent = 'Đã cập nhật hồ sơ.';
+        }
         adminControlBusy = false;
         await loadAdminControlUsers();
         document.getElementById('adminControlUser').value = uid;
@@ -12318,7 +12699,7 @@ function confirmAdminControlDeleteUser() {
     if (!user || user.uid === auth.currentUser?.uid) return;
     showConfirmDialog({
         title: 'Xóa tài khoản',
-        message: 'Tài khoản, hồ sơ, job thuộc tài khoản và dữ liệu liên quan sẽ bị xóa vĩnh viễn. Không thể hoàn tác.',
+        message: 'Tài khoản, hồ sơ, task thuộc tài khoản và dữ liệu liên quan sẽ bị xóa vĩnh viễn. Không thể hoàn tác.',
         confirmText: 'Xóa tài khoản', confirmClass: 'btn-delete',
         onConfirm: async () => {
             const button = document.getElementById('adminControlDeleteUser');
@@ -12340,19 +12721,32 @@ function confirmAdminControlDeleteUser() {
 }
 async function loadAdminControlJobs() {
     if (!canUseAdminControl() || adminControlBusy) return;
-    const collection = document.getElementById('adminControlJobType').value;
+    const collectionName = document.getElementById('adminControlJobType').value;
     const status = document.getElementById('adminControlJobStatus');
-    status.textContent = 'Đang tải job…';
+    status.textContent = 'Đang tải task…';
     try {
-        const result = await adminControlRequest('list-jobs', { collection });
-        if (!canUseAdminControl() || document.getElementById('adminControlJobType').value !== collection) return;
-        adminControlJobs = result.jobs;
+        if (!['jobs', 'quickJobs'].includes(collectionName)) throw new Error('Loại task không hợp lệ.');
+        const snapshot = await getDocs(collection(db, collectionName));
+        if (!canUseAdminControl() || document.getElementById('adminControlJobType').value !== collectionName) return;
+        adminControlJobs = snapshot.docs.map(document => {
+            const data = document.data();
+            const createdAt = typeof data.createdAt === 'number' ? data.createdAt
+                : typeof data.createdAt?.toMillis === 'function' ? data.createdAt.toMillis()
+                    : Date.parse(data.createdAt || '') || 0;
+            return {
+                id: document.id,
+                collection: collectionName,
+                title: String(data.title || data.content || data.name || 'Job không có tiêu đề').slice(0, 180),
+                owner: String(data.ownerId || data.createdBy || data.assigneeUid || ''),
+                createdAt
+            };
+        }).sort((a, b) => b.createdAt - a.createdAt);
         const select = document.getElementById('adminControlJob'), previous = select.value;
         select.replaceChildren(...adminControlJobs.map(job => new Option(`${job.title} · ${job.id}${job.owner ? ` · ${job.owner}` : ''}`, job.id)));
         select.value = adminControlJobs.some(job => job.id === previous) ? previous : adminControlJobs[0]?.id || '';
-        status.textContent = `${adminControlJobs.length} job được tải.`;
+        status.textContent = `${adminControlJobs.length} task được tải.`;
     } catch (error) {
-        status.textContent = error.message || 'Không tải được danh sách job.';
+        status.textContent = error.message || 'Không tải được danh sách task.';
     }
 }
 function confirmAdminControlDeleteJob() {
@@ -12361,21 +12755,22 @@ function confirmAdminControlDeleteJob() {
     const job = adminControlJobs.find(item => item.id === id);
     if (!job) return;
     showConfirmDialog({
-        title: 'Xóa job',
-        message: 'Job đã chọn sẽ bị xóa vĩnh viễn. Không thể hoàn tác.',
-        confirmText: 'Xóa job', confirmClass: 'btn-delete',
+        title: 'Xóa task',
+        message: 'Task đã chọn sẽ bị xóa vĩnh viễn. Không thể hoàn tác.',
+        confirmText: 'Xóa task', confirmClass: 'btn-delete',
         onConfirm: async () => {
             const button = document.getElementById('adminControlDeleteJob');
             const status = document.getElementById('adminControlJobStatus');
-            adminControlBusy = true; button.disabled = true; status.textContent = 'Đang xóa job…';
+            adminControlBusy = true; button.disabled = true; status.textContent = 'Đang xóa task…';
             try {
-                await adminControlRequest('delete-job', { collection: job.collection, id: job.id });
+                if (!['jobs', 'quickJobs'].includes(job.collection)) throw new Error('Loại task không hợp lệ.');
+                await deleteDoc(doc(db, job.collection, job.id));
                 adminControlJobs = adminControlJobs.filter(item => item.id !== job.id);
                 const select = document.getElementById('adminControlJob');
                 [...select.options].find(option => option.value === job.id)?.remove();
-                status.textContent = 'Đã xóa job.';
+                status.textContent = 'Đã xóa task.';
             } catch (error) {
-                status.textContent = error.message || 'Không xóa được job.';
+                status.textContent = error.message || 'Không xóa được task.';
             } finally {
                 adminControlBusy = false; button.disabled = false;
             }
@@ -13142,7 +13537,7 @@ const PET_ASCENDED_IMPACTS={
     arthropod:['#d19aff','M8 18Q45 19 52 47Q30 40 19 56M18 12Q50 16 57 37'],
     arctic:['#bff5ff','M32 7V57M10 19L54 45M10 45L54 19M25 15L32 23L39 15M25 49L32 41L39 49'],
     savanna:['#ffda67','M13 52L23 39L30 45L39 30L49 35L56 20M4 56L21 55M44 52L60 53'],
-    swamp:['#b6ed65','M12 48Q10 39 18 29Q26 40 24 48Q19 56 12 48M31 36Q29 22 37 12Q46 23 43 36Q37 43 31 36M48 51Q45 42 53 34Q62 44 59 51Q53 58 48 51'],
+    swamp:['#8ae4ee','M5 47Q20 29 34 44T59 37M25 31Q17 26 24 17L33 7Q31 20 39 15Q46 29 35 34'],
     plant:['#aeff81','M12 47Q9 22 45 16Q43 45 12 47L35 26M39 51Q38 40 56 36Q54 48 39 51'],
     gorilla:['#ffc58d','M5 27Q29 33 41 21Q48 13 39 10M7 37Q38 44 54 30Q62 23 55 19M15 48Q35 55 46 47'],
     titanape:['#ffba76','M32 9L28 27L37 34L29 55M28 27L15 22L7 31M37 34L51 26L58 31M29 55L16 48']
@@ -16608,35 +17003,28 @@ async function deleteJob() {
     if (!currentEditingJobId) return;
 
     const jobToDelete = jobs.find(j => j.id === currentEditingJobId);
-    const jobTitle = jobToDelete ? jobToDelete.title : 'job này';
+    const jobTitle = jobToDelete ? jobToDelete.title : 'task này';
 
     showConfirmDialog({
         title: 'Xác nhận xóa',
-        message: `Bạn có chắc chắn muốn xóa job "${jobTitle}"?`,
+        message: `Bạn có chắc chắn muốn xóa task "${jobTitle}"?`,
         confirmText: 'Xóa ngay',
         confirmClass: 'btn-delete',
         onConfirm: async () => {
+            const finishButton = startActionButton(document.getElementById('deleteJobBtn'));
             try {
-                const deleteBtn = document.getElementById('deleteJobBtn');
-                const originalHTML = deleteBtn.innerHTML;
-                deleteBtn.innerHTML = '<span class="loading"></span> Đang xóa...';
-                deleteBtn.disabled = true;
-
                 const jobRef = doc(db, 'jobs', currentEditingJobId);
                 await deleteDoc(jobRef);
-                await recordChange('job', 'Xóa job', jobTitle, `${jobToDelete?.date || ''} ${jobToDelete?.time || ''}`);
-                console.log('✅ Job đã được xóa:', currentEditingJobId);
-                showNotification('Đã xóa', `Job "${jobTitle}" đã được xóa!`, false, 'success');
+                await recordChange('job', 'Xóa task', jobTitle, `${jobToDelete?.date || ''} ${jobToDelete?.time || ''}`);
+                console.log('✅ Task đã được xóa:', currentEditingJobId);
+                showNotification('Đã xóa', `Task "${jobTitle}" đã được xóa!`, false, 'success');
 
-                deleteBtn.innerHTML = originalHTML;
-                deleteBtn.disabled = false;
+                await finishButton(true);
                 jobModal.hide();
             } catch (error) {
-                showNotification('Lỗi', 'Có lỗi xảy ra khi xóa job. Vui lòng thử lại.', false, 'danger');
-
-                const deleteBtn = document.getElementById('deleteJobBtn');
-                deleteBtn.innerHTML = '<i class="bi bi-trash-fill"></i> Xóa Job';
-                deleteBtn.disabled = false;
+                showNotification('Lỗi', 'Có lỗi xảy ra khi xóa task. Vui lòng thử lại.', false, 'danger');
+            } finally {
+                await finishButton(false);
             }
         }
     });
@@ -16749,6 +17137,63 @@ function hideConfirmModal() {
 }
 
 // Show Notification
+// Lucian UX/UI Prompt #438 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#438
+function startActionButton(button) {
+    if (!button) return async () => {};
+    const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
+    const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const wasDisabled = button.disabled;
+    const hadFocus = document.activeElement === button;
+    const originalBusy = button.getAttribute('aria-busy');
+    const fullWidth = Math.ceil(button.offsetWidth);
+    const label = document.createElement('span');
+    label.className = 'u438-label';
+    label.append(...button.childNodes);
+    const feedback = document.createElement('span');
+    feedback.className = 'u438-feedback';
+    feedback.setAttribute('aria-hidden', 'true');
+    feedback.innerHTML = '<i class="u438-spinner"></i><svg class="u438-check" viewBox="0 0 24 24"><path d="m5.5 12.5 4.5 4.5 8.5-9.5"/></svg><i class="u438-ring"></i>';
+    button.append(label, feedback);
+    button.classList.add('u438-action');
+    button.style.setProperty('--u438-width', `${fullWidth}px`);
+    button.disabled = true;
+    button.setAttribute('aria-busy', 'true');
+    button.dataset.u438State = 'idle';
+    button.getBoundingClientRect();
+    button.dataset.u438State = 'busy';
+    const startedAt = performance.now();
+    let finished = false;
+    return async success => {
+        if (finished) return;
+        finished = true;
+        if (success) {
+            await wait(Math.max(0, (reduced ? 0 : 460) - (performance.now() - startedAt)));
+            if (button.isConnected) {
+                button.dataset.u438State = 'ok';
+                if (originalBusy === null) button.removeAttribute('aria-busy');
+                else button.setAttribute('aria-busy', originalBusy);
+                await wait(reduced ? 600 : 1000);
+            }
+        }
+        if (originalBusy === null) button.removeAttribute('aria-busy');
+        else button.setAttribute('aria-busy', originalBusy);
+        button.dataset.u438State = 'idle';
+        if (!reduced && button.isConnected) {
+            button.classList.add('u438-grow');
+            await wait(620);
+        }
+        label.replaceWith(...label.childNodes);
+        feedback.remove();
+        button.classList.remove('u438-action', 'u438-grow');
+        button.style.removeProperty('--u438-width');
+        delete button.dataset.u438State;
+        button.disabled = wasDisabled;
+        if (hadFocus && button.isConnected && document.activeElement === document.body) {
+            button.focus({ preventScroll: true });
+        }
+    };
+}
+
 function showNotification(title, message, isSystemNotification = false, type = 'info') {
     const container = document.getElementById('notificationContainer');
 
@@ -16915,7 +17360,7 @@ async function snoozeJobOccurrence(jobId, originDate, minutes = SNOOZE_MINUTES) 
         showNotification('Đợi tí', `${job ? `"${job.title}" ` : ''}sẽ nhắc lại lúc ${hh}:${mm}.`, false, 'info');
         return true;
     } catch (error) {
-        showNotification('Lỗi', 'Không thể hoãn job.', false, 'danger');
+        showNotification('Lỗi', 'Không thể hoãn task.', false, 'danger');
         return false;
     }
 }
@@ -16941,7 +17386,7 @@ async function showQuickJobDesktopNotification(title, body, refId) {
         const reg = await getSwRegistration();
         if (reg) { await showTimedDesktopNotification(reg, title, options); return; }
     } catch (err) {
-        console.warn('showNotification (job trong ngày) lỗi, dùng thông báo thường:', err);
+        console.warn('showNotification (task trong ngày) lỗi, dùng thông báo thường:', err);
     }
     const n = new Notification(title, options);
     setTimeout(() => n.close(), 15000);
@@ -17059,7 +17504,7 @@ function renderDesktopReminderDiagnostics() {
     if (!host) return;
     const active = jobs.filter(job => !job.isPaused && !job.isOutOfSchedule);
     const enabled = active.filter(job => job.enableNotification !== false);
-    host.innerHTML = `<p>Kiểm tra lịch gần nhất: ${lastDesktopReminderCheckAt ? lastDesktopReminderCheckAt.toLocaleTimeString('vi-VN') : 'đang chờ'} · ${enabled.length}/${active.length} job đang bật nhắc desktop.</p>`
+    host.innerHTML = `<p>Kiểm tra lịch gần nhất: ${lastDesktopReminderCheckAt ? lastDesktopReminderCheckAt.toLocaleTimeString('vi-VN') : 'đang chờ'} · ${enabled.length}/${active.length} task đang bật nhắc desktop.</p>`
         + desktopReminderEvents.map(event => `<p><strong>${escapeHtml(event.title)}</strong> · ${event.at}<br>${escapeHtml(event.result)}</p>`).join('');
 }
 
@@ -17075,7 +17520,7 @@ function dispatchJobReminder(job, ctx, message) {
         const delivery = showDesktopNotification(job, ctx);
         if (!notificationToastClaims.has(ctx.notificationKey)) {
             notificationToastClaims.add(ctx.notificationKey);
-            try { showNotification('🔔 Nhắc nhở Job', message, false); } catch (error) { console.warn('Không hiện được thông báo trong trang:', error); }
+            try { showNotification('🔔 Nhắc nhở Task', message, false); } catch (error) { console.warn('Không hiện được thông báo trong trang:', error); }
         }
         return delivery;
     });
@@ -17227,7 +17672,7 @@ async function createNotification(job, ctx = {}) {
     if (jobCompletionEnabled) actions.push({ action: 'complete', title: '✅ Hoàn thành' });
     actions.push({ action: 'snooze', title: `⏳ Đợi tí (${SNOOZE_MINUTES}')` });
 
-    const title = '🔔 Nhắc Nhở Job - Job Schedule Manager';
+    const title = '🔔 Nhắc Nhở Task - Task Schedule Manager';
     const options = {
         body: `${heading}\n⏰ ${timeText} - ${typeLabel}`,
         tag: `${jobNotificationTag(job.id, originDate)}-${ctx.kind || 'due'}-${String(timeText || '').replace(':','')}`,
@@ -17844,15 +18289,9 @@ function updateMascotSettingsLabel() {
 
     const titleEl = document.getElementById('mascotCountTitle');
     const subEl = document.getElementById('mascotCountSub');
-    const hintEl = document.getElementById('mascotCountHint');
 
     if (titleEl) titleEl.textContent = `${label.emoji} Số lượng ${label.plural}`;
     if (subEl) subEl.textContent = `${label.emoji} đứng trên các nút của trang · tối đa 10 · chỉ hiện ở chế độ tối`;
-    if (hintEl) {
-        hintEl.textContent =
-            `Con đầu tiên đậu trên chữ "Lịch Làm Việc", các con thêm vào sẽ đậu trên nút Thêm Job, ` +
-            `Layout, Xem, Job của tôi... Bấm vào ${label.singular} để "bắn".`;
-    }
 }
 
 // ============================================================
@@ -18818,7 +19257,7 @@ const OwlFx = (() => {
     const BUTTON_TARGETS = [
         '#addJobBtn', '#layoutMenuBtn', '#viewDataBtn', '#userJobsBtn',
         '#toggleSidebarBtn', '#addOutOfScheduleBtn', '#quickChatToggleBtn',
-        '#themeToggleBtn', '#userProfileBtn', '#settingsBtn', '#notifBellBtn', '#guideBtn'
+        '#themeToggleBtn', '#accountMenuTrigger', '#notifBellBtn', '#attendancePetToggle'
     ];
     const slots = [];
     let count = 1;
@@ -20063,7 +20502,7 @@ async function saveUserWorkShift(shift) {
                         }
                     });
                     await batch.commit();
-                    showNotification('Đã chuyển giờ', `Đã cập nhật giờ cho ${myJobs.length} job sang ca ${newShift === 'night' ? 'đêm' : 'ngày'}.`, false, 'success');
+                    showNotification('Đã chuyển giờ', `Đã cập nhật giờ cho ${myJobs.length} task sang ca ${newShift === 'night' ? 'đêm' : 'ngày'}.`, false, 'success');
                 }
             }
 
@@ -20082,7 +20521,7 @@ async function saveUserWorkShift(shift) {
 
     showConfirmDialog({
         title: 'Chuyển đổi ca làm việc',
-        message: `Bạn muốn chuyển tất cả job hiện tại sang khung giờ ca ${newShift === 'night' ? 'đêm' : 'ngày'} không?<br><br><em class="text-muted">(VD: ${exampleTime})</em>`,
+        message: `Bạn muốn chuyển tất cả task hiện tại sang khung giờ ca ${newShift === 'night' ? 'đêm' : 'ngày'} không?<br><br><em class="text-muted">(VD: ${exampleTime})</em>`,
         confirmText: 'Có, chuyển toàn bộ',
         confirmClass: 'btn-save',
         onConfirm: () => doChangeShift(true),
@@ -20343,7 +20782,7 @@ function renderTimeline({ todayOnly = false, containerId = 'timelineView' } = {}
                     <div class="timeline-job ${e.job.type || 'once'} ${extraClasses.join(' ')}"
                          style="${style}"
                          title="${escapeHtml(tooltip)}"
-                         data-render-key="job:${escapeHtml(e.job.id)}:${e.originDate}"
+                         data-render-key="task:${escapeHtml(e.job.id)}:${e.originDate}"
                          data-render-signature="${escapeHtml(JSON.stringify(e.job))}"
                          data-clock-start="${getJobDateRange(e, dateStr, p.crossDay).startDate.getTime()}"
                          data-clock-end="${getJobDateRange(e, dateStr, p.crossDay).endDate.getTime()}"
@@ -20353,7 +20792,7 @@ function renderTimeline({ todayOnly = false, containerId = 'timelineView' } = {}
                         <span class="timeline-job-time">${displayTime}</span>
                         <span class="timeline-job-title">${escapeHtml(title)}</span>
                         <span class="timeline-job-details">Thời lượng: ${dur} phút</span>
-                        ${isOverlap ? '<span class="timeline-overlap-tag" title="Job bị trùng giờ">!</span>' : ''}
+                        ${isOverlap ? '<span class="timeline-overlap-tag" title="Task bị trùng giờ">!</span>' : ''}
                     </div>`;
             };
 
@@ -20386,7 +20825,7 @@ function renderTimeline({ todayOnly = false, containerId = 'timelineView' } = {}
                     <div class="timeline-day-label">
                         <span class="timeline-day-dow">${dow}</span>
                         <span class="timeline-day-date">${currentDate.getDate()}/${currentDate.getMonth() + 1}</span>
-                        ${overlapPairCount ? `<span class="timeline-overlap-badge" title="${overlapPairCount} cặp job chồng giờ">⚠ ${overlapPairCount}</span>` : ''}
+                        ${overlapPairCount ? `<span class="timeline-overlap-badge" title="${overlapPairCount} cặp task chồng giờ">⚠ ${overlapPairCount}</span>` : ''}
                         ${isOff ? '<span class="timeline-overlap-badge" style="background:rgba(239,68,68,.18);color:#b91c1c">OFF</span>' : ''}
                     </div>
                     <div class="timeline-track" style="height:${trackHeight}px; --cols:${HOURS};" data-render-key="${dateStr}" data-date="${dateStr}">
@@ -20406,7 +20845,7 @@ function renderTimeline({ todayOnly = false, containerId = 'timelineView' } = {}
                     ${hoursHtml}
                 </div>
             </div>
-            ${rowsHtml || '<div class="timeline-empty"><i class="bi bi-calendar-x"></i>Chưa có job nào trong 2 tuần tới</div>'}
+            ${rowsHtml || '<div class="timeline-empty"><i class="bi bi-calendar-x"></i>Chưa có task nào trong 2 tuần tới</div>'}
         </div>
     `);
     container.querySelectorAll('.timeline-now-line').forEach(line => line.remove());
@@ -20563,8 +21002,8 @@ async function handleTimelineDrop(ev, track, START_HOUR, END_HOUR, HOURS, TOTAL_
     if (newTimeStr === oldTime) return;
 
     showConfirmDialog({
-        title: 'Dời giờ job?',
-        message: `Job: <strong>"${escapeHtml(data.title)}"</strong><br>Đổi giờ bắt đầu từ <strong>${oldTime}</strong> → <strong>${newTimeStr}</strong>`,
+        title: 'Dời giờ task?',
+        message: `Task: <strong>"${escapeHtml(data.title)}"</strong><br>Đổi giờ bắt đầu từ <strong>${oldTime}</strong> → <strong>${newTimeStr}</strong>`,
         confirmText: 'Chuyển cố định',
         confirmClass: 'btn-save',
         onConfirm: async () => {
@@ -20574,9 +21013,9 @@ async function handleTimelineDrop(ev, track, START_HOUR, END_HOUR, HOURS, TOTAL_
                     updatedAt: new Date().toISOString()
                 });
                 await recordChange('job', 'Đổi giờ cố định', data.title, `${oldTime} → ${newTimeStr}`);
-                showNotification('Đã chuyển cố định', `Job "${data.title}" đã được chuyển sang ${newTimeStr}.`, false, 'success');
+                showNotification('Đã chuyển cố định', `Task "${data.title}" đã được chuyển sang ${newTimeStr}.`, false, 'success');
             } catch (err) {
-                showNotification('Lỗi', 'Không thể cập nhật giờ job.', false, 'danger');
+                showNotification('Lỗi', 'Không thể cập nhật giờ task.', false, 'danger');
             }
         },
         extraText: 'Chuyển tạm',
@@ -20596,9 +21035,9 @@ async function handleTimelineDrop(ev, track, START_HOUR, END_HOUR, HOURS, TOTAL_
                     updatedAt: new Date().toISOString()
                 }, { merge: true });
                 await recordChange('job', 'Đổi giờ riêng một ngày', data.title, `${data.originDate} · ${oldTime} → ${newTimeStr}`);
-                showNotification('Đã chuyển tạm', `Job "${data.title}" đổi sang ${newTimeStr} (chỉ ngày này).`, false, 'success');
+                showNotification('Đã chuyển tạm', `Task "${data.title}" đổi sang ${newTimeStr} (chỉ ngày này).`, false, 'success');
             } catch (err) {
-                showNotification('Lỗi', 'Không thể cập nhật giờ job.', false, 'danger');
+                showNotification('Lỗi', 'Không thể cập nhật giờ task.', false, 'danger');
             }
         }
     });
@@ -20700,12 +21139,12 @@ function initAIParserUi() {
         }
         const parsed = parseJobsWithRules(text, todayKey());
         if (!parsed.length) {
-            showNotification('Không tìm thấy job', 'Parser cơ bản không tìm thấy job. Thử văn bản rõ hơn hoặc dùng AI.', false, 'warning');
+            showNotification('Không tìm thấy task', 'Parser cơ bản không tìm thấy task. Thử văn bản rõ hơn hoặc dùng AI.', false, 'warning');
             return;
         }
         aiParsedJobs = parsed;
         aiSelectedJobs = new Set(parsed.map((_, i) => i));
-        document.getElementById('aiResultCount').textContent = `${parsed.length} job`;
+        document.getElementById('aiResultCount').textContent = `${parsed.length} task`;
         showAIStep('result');
         renderAIParsedJobs();
     });
@@ -20780,7 +21219,7 @@ function resetAIParserState() {
     const listEl = document.getElementById('aiResultList');
     if (listEl) listEl.innerHTML = '';
     const cntEl = document.getElementById('aiResultCount');
-    if (cntEl) cntEl.textContent = '0 job';
+    if (cntEl) cntEl.textContent = '0 task';
     const createBtn = document.getElementById('aiCreateJobsBtn');
     if (createBtn) createBtn.classList.add('d-none');
     const keyEl = document.getElementById('aiKeyInput');
@@ -20812,12 +21251,12 @@ async function handleAIAnalyze() {
         const parsedJobs = await analyzeTextWithGemini(text);
         if (!parsedJobs.length) {
             showAIStep('paste');
-            showNotification('Không tìm thấy job', 'AI không tìm thấy job nào. Thử văn bản rõ hơn, hoặc dùng parser cơ bản.', false, 'warning');
+            showNotification('Không tìm thấy task', 'AI không tìm thấy task nào. Thử văn bản rõ hơn, hoặc dùng parser cơ bản.', false, 'warning');
             return;
         }
         aiParsedJobs = parsedJobs;
         aiSelectedJobs = new Set(parsedJobs.map((_, i) => i));
-        document.getElementById('aiResultCount').textContent = `${parsedJobs.length} job`;
+        document.getElementById('aiResultCount').textContent = `${parsedJobs.length} task`;
         showAIStep('result');
         renderAIParsedJobs();
     } catch (err) {
@@ -20885,10 +21324,10 @@ async function analyzeTextWithGemini(text) {
     const todayISO = localDateKey(now);
     const weekdayVN = ['Chủ Nhật','Thứ Hai','Thứ Ba','Thứ Tư','Thứ Năm','Thứ Sáu','Thứ Bảy'][now.getDay()];
 
-    const prompt = `Bạn là trợ lý tách văn bản thành danh sách công việc (job). Hôm nay là ${todayISO} (${weekdayVN}).
+    const prompt = `Bạn là trợ lý tách văn bản thành danh sách công việc (task). Hôm nay là ${todayISO} (${weekdayVN}).
 
-NHIỆM VỤ: Đọc văn bản dưới đây và tách thành danh sách job có cấu trúc.
-Mỗi job có schema:
+NHIỆM VỤ: Đọc văn bản dưới đây và tách thành danh sách task có cấu trúc.
+Mỗi task có schema:
 - title: string (ngắn gọn tiếng Việt, ≤80 ký tự)
 - type: "once" | "daily" | "weekly" | "biweekly" | "monthly"
 - date: "YYYY-MM-DD" (ngày bắt đầu / lần xuất hiện gần nhất)
@@ -20963,8 +21402,8 @@ ${text}
                 parsed = JSON.parse(match[0]);
             }
 
-            console.log(`✅ [Gemini] Model chạy được: ${model} · ${parsed.length} job`);
-            if (!Array.isArray(parsed)) throw new Error('AI phải trả về danh sách job.');
+            console.log(`✅ [Gemini] Model chạy được: ${model} · ${parsed.length} task`);
+            if (!Array.isArray(parsed)) throw new Error('AI phải trả về danh sách task.');
             const jobs = validateAIJobs(parsed);
             saveGeminiConnection({ model });
             return jobs;
@@ -21094,7 +21533,7 @@ function renderAIParsedJobs() {
     if (!listEl) return;
 
     if (!aiParsedJobs.length) {
-        listEl.innerHTML = `<div class="timeline-empty"><i class="bi bi-emoji-neutral"></i>Không có job nào.</div>`;
+        listEl.innerHTML = `<div class="timeline-empty"><i class="bi bi-emoji-neutral"></i>Không có task nào.</div>`;
         return;
     }
 
@@ -21122,7 +21561,7 @@ function renderAIParsedJobs() {
                 </div>
                 <div class="ai-job-card-body">
                     <input type="text" class="form-control form-control-sm" value="${escapeHtml(j.title)}"
-                           data-idx="${idx}" data-field="title" placeholder="Tiêu đề job">
+                           data-idx="${idx}" data-field="title" placeholder="Tiêu đề task">
                     <div class="ai-job-card-meta">
                         <select class="form-select form-select-sm" data-idx="${idx}" data-field="type">${typeOpts}</select>
                         <input type="date" class="form-control form-control-sm" value="${j.date}" data-idx="${idx}" data-field="date">
@@ -21165,7 +21604,7 @@ function renderAIParsedJobs() {
             const idx = parseInt(el.dataset.delIdx, 10);
             aiParsedJobs.splice(idx, 1);
             aiSelectedJobs = new Set(aiParsedJobs.map((_, i) => i));
-            document.getElementById('aiResultCount').textContent = `${aiParsedJobs.length} job`;
+            document.getElementById('aiResultCount').textContent = `${aiParsedJobs.length} task`;
             renderAIParsedJobs();
             updateAICreateCount();
         });
@@ -21198,9 +21637,7 @@ async function createSelectedJobs() {
     if (!toCreate.length) return;
 
     const btn = document.getElementById('aiCreateJobsBtn');
-    const orig = btn.innerHTML;
-    btn.disabled = true;
-    btn.innerHTML = `<span class="loading"></span> Đang tạo...`;
+    const finishButton = startActionButton(btn);
 
     try {
         let ok = 0, fail = 0;
@@ -21225,21 +21662,21 @@ async function createSelectedJobs() {
                 });
                 ok++;
             } catch (e) {
-                console.error('Lỗi tạo job AI:', e);
+                console.error('Lỗi tạo task AI:', e);
                 fail++;
             }
         }
 
         if (ok > 0) {
-            showNotification('Thành công', `Đã tạo ${ok} job${fail ? ` · ${fail} lỗi` : ''}.`, false, 'success');
+            showNotification('Thành công', `Đã tạo ${ok} task${fail ? ` · ${fail} lỗi` : ''}.`, false, 'success');
+            await finishButton(fail === 0);
             aiJobParserModal.hide();
             resetAIParserState();
         } else {
-            showNotification('Lỗi', 'Không tạo được job nào.', false, 'danger');
+            showNotification('Lỗi', 'Không tạo được task nào.', false, 'danger');
         }
     } finally {
-        btn.disabled = false;
-        btn.innerHTML = orig;
+        await finishButton(false);
     }
 }
 
@@ -21624,7 +22061,7 @@ function handleDayOffDetailClick(event) {
     const date = btn.dataset.offDate;
     showConfirmDialog({
         title: 'Xóa ngày off',
-        message: `Hủy lịch off ngày ${formatDateShortDMY(date)}? Job của ngày này sẽ trở lại lịch bình thường.`,
+        message: `Hủy lịch off ngày ${formatDateShortDMY(date)}? Task của ngày này sẽ trở lại lịch bình thường.`,
         confirmText: 'Xóa',
         confirmClass: 'btn-delete',
         onConfirm: async () => {
@@ -21673,9 +22110,7 @@ async function saveDayOffs(previewAccepted = false) {
     }
 
     const btn = document.getElementById('saveDayOffBtn');
-    const originalHTML = btn.innerHTML;
-    btn.innerHTML = '<span class="loading"></span> Đang lưu...';
-    btn.disabled = true;
+    const finishButton = startActionButton(btn);
 
     try {
         const batch = writeBatch(db);
@@ -21694,7 +22129,7 @@ async function saveDayOffs(previewAccepted = false) {
         });
         await batch.commit();
         await recordChange('off', 'Cập nhật lịch off', 'Lịch off của tôi',
-            `Thêm: ${added.join(', ') || 'không'}; hủy: ${removed.join(', ') || 'không'}; lý do: ${reason || '—'}; ${preview.length} lần job đổi ngày`);
+            `Thêm: ${added.join(', ') || 'không'}; hủy: ${removed.join(', ') || 'không'}; lý do: ${reason || '—'}; ${preview.length} lần task đổi ngày`);
 
         // Cập nhật ngay danh sách local + vẽ lại lịch cố định (không chờ snapshot)
         // Snapshot realtime có thể đã thêm các doc mới trước khi commit() trả về => gộp theo (người, ngày), không concat mù
@@ -21710,14 +22145,15 @@ async function saveDayOffs(previewAccepted = false) {
         const parts = [];
         if (added.length) parts.push(`đăng ký ${added.length} ngày off`);
         if (removed.length) parts.push(`hủy ${removed.length} ngày off`);
-        showNotification('Đã lưu lịch off', `Bạn đã ${parts.join(' và ')}. Job trong ngày off đã được dời lên ngày làm việc liền trước.`, false, 'success');
+        showNotification('Đã lưu lịch off', `Bạn đã ${parts.join(' và ')}. Task trong ngày off đã được dời lên ngày làm việc liền trước.`, false, 'success');
+        await finishButton(true);
     } catch (error) {
         console.error('Lỗi lưu lịch off:',error);
         showNotification('Lỗi', error.code==='permission-denied'
             ? 'Firestore từ chối quyền ghi lịch off. Kiểm tra Rules của dayOffs.'
             : 'Không thể lưu lịch off. Vui lòng thử lại.', false, 'danger');
     } finally {
-        btn.innerHTML = originalHTML;
+        await finishButton(false);
         renderDayOffSummary();
     }
 }
@@ -22013,7 +22449,7 @@ function renderStatistics() {
             <div class="stats-summary-icon people"><i class="bi bi-people-fill"></i></div>
             <div>
                 <div class="stats-summary-value">${stats.peopleCount}</div>
-                <div class="stats-summary-label">User có job (${stats.label.toLowerCase()})</div>
+                <div class="stats-summary-label">User có task (${stats.label.toLowerCase()})</div>
             </div>
         </div>
         <div class="stats-summary-card">
@@ -22042,7 +22478,7 @@ function renderStatistics() {
     // ----- Chart (bar ngang) -----
     const chartEl = document.getElementById('statsChart');
     if (stats.users.length === 0) {
-        chartEl.innerHTML = '<div class="empty-state"><i class="bi bi-inbox"></i><br>Không có job nào trong khoảng thời gian này</div>';
+        chartEl.innerHTML = '<div class="empty-state"><i class="bi bi-inbox"></i><br>Không có task nào trong khoảng thời gian này</div>';
     } else {
         const maxMinutes = Math.max(...stats.users.map(u => u.totalMinutes), 1);
         chartEl.innerHTML = stats.users.map(u => {
@@ -22067,7 +22503,7 @@ function renderStatistics() {
                         <div class="stats-bar-fill ${Number(busyPct) > 100 ? 'over' : ''}" style="width:${percent}%"></div>
                     </div>
                     <div class="stats-user-stats">
-                        <strong>${hours}h</strong> · ${jobCount} job · ${busyPct}%
+                        <strong>${hours}h</strong> · ${jobCount} task · ${busyPct}%
                     </div>
                 </div>
             `;
@@ -22158,13 +22594,13 @@ function renderStatisticsLineChart() {
     const y = value => 280 - value / max * 240;
     const labels = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'];
     host.innerHTML = series.length ? `<div class="stats-line-legend">${series.map(user => `<button type="button" data-line-user="${escapeHtml(user.uid)}" aria-pressed="${!statsHiddenUsers.has(user.uid)}" style="--line-color:${user.color}"><span></span>${escapeHtml(user.name)}</button>`).join('')}</div>
-        <div class="stats-line-scroll"><svg viewBox="0 0 960 330" class="stats-line-svg" role="img" aria-label="Số giờ làm từng ngày trong tuần"><title>Số giờ làm theo lịch job, tuần bắt đầu ${dates[0]}</title>
+        <div class="stats-line-scroll"><svg viewBox="0 0 960 330" class="stats-line-svg" role="img" aria-label="Số giờ làm từng ngày trong tuần"><title>Số giờ làm theo lịch task, tuần bắt đầu ${dates[0]}</title>
         ${Array.from({length: 5}, (_, i) => { const value = max * i / 4; return `<line x1="60" x2="900" y1="${y(value)}" y2="${y(value)}" class="stats-line-grid"/><text x="50" y="${y(value) + 4}" text-anchor="end">${value.toLocaleString('vi-VN', { maximumFractionDigits: 2 })} h</text>`; }).join('')}
         ${dates.map((date, index) => `<text x="${x(index)}" y="305" text-anchor="middle">${labels[index]} · ${date.slice(8)}/${date.slice(5,7)}</text>`).join('')}
         ${visible.map(user => `<polyline fill="none" stroke="${user.color}" stroke-width="2.5" points="${user.values.map((value, index) => `${x(index)},${y(value)}`).join(' ')}"/>${user.values.map((value, index) => {
             const description = `${user.name} · ${dates[index]}: ${value.toLocaleString('vi-VN', {maximumFractionDigits: 2})} giờ${user.notes[index].length ? '\n' + user.notes[index].join('\n') : ''}`;
             return `<circle class="${dates[index] === todayKey ? 'stats-point-today' : ''}" cx="${x(index)}" cy="${y(value)}" r="${user.notes[index].length ? 6 : 5}" fill="${user.color}" stroke="${user.notes[index].length ? 'var(--text)' : 'none'}" tabindex="0" role="button" data-point-info="${escapeHtml(description)}" aria-label="${escapeHtml(description)}${dates[index] === todayKey ? ' · Hôm nay' : ''}"><title>${escapeHtml(description)}${dates[index] === todayKey ? ' · Hôm nay' : ''}</title></circle>`;
-        }).join('')}`).join('')}</svg></div><p class="stats-point-detail text-muted" aria-live="polite">Bấm hoặc rê vào điểm để xem số giờ, lịch off và lý do dời job.</p>
+        }).join('')}`).join('')}</svg></div><p class="stats-point-detail text-muted" aria-live="polite">Bấm hoặc rê vào điểm để xem số giờ, lịch off và lý do dời task.</p>
         ${visible.length ? '' : '<p class="text-muted">Chọn user để hiện đường biểu đồ.</p>'}` : '<p class="text-muted">Chưa có dữ liệu trong tuần này.</p>';
     host.querySelectorAll('[data-line-user]').forEach(button => button.addEventListener('click', () => {
         const uid = button.dataset.lineUser;
@@ -22185,7 +22621,7 @@ function renderStatisticsDetails(stats) {
     const tableEl = document.getElementById('statsTable');
     const visibleUsers = stats.users.filter(user => !statsHiddenUsers.has(user.uid)).sort((a, b) => a.name.localeCompare(b.name, 'vi', { numeric: true }));
     if (visibleUsers.length === 0) {
-        tableEl.innerHTML = `<div class="empty-state"><i class="bi bi-inbox"></i><br>${stats.users.length ? 'Tích chọn user để xem chi tiết job.' : 'Chưa có dữ liệu'}</div>`;
+        tableEl.innerHTML = `<div class="empty-state"><i class="bi bi-inbox"></i><br>${stats.users.length ? 'Tích chọn user để xem chi tiết task.' : 'Chưa có dữ liệu'}</div>`;
         return;
     }
 
@@ -22193,7 +22629,7 @@ function renderStatisticsDetails(stats) {
         <thead>
             <tr>
                 <th>User</th>
-                <th>Job</th>
+                <th>Task</th>
                 <th>Loại</th>
                 <th>Số lần</th>
                 <th>Thứ thực hiện</th>
@@ -23124,7 +23560,7 @@ function describeJobChanges(before = {}, after = {}) {
     if (before.description !== after.description) changes.push('Đã sửa nội dung');
     if (JSON.stringify(before.checklist || []) !== JSON.stringify(after.checklist || [])) changes.push(`Checklist: ${(before.checklist || []).length} → ${(after.checklist || []).length} bước (đã sửa nội dung)`);
     if (JSON.stringify(before.excludedWeekdays || []) !== JSON.stringify(after.excludedWeekdays || [])) changes.push('Đã sửa ngày loại trừ');
-    return changes.join('\n') || 'Lưu thông tin job';
+    return changes.join('\n') || 'Lưu thông tin task';
 }
 
 // Kept temporarily as a no-op for existing save paths; change history is disabled.
@@ -23152,7 +23588,7 @@ function getDayOffJobPreview() {
 }
 
 function previewMarkup(entries) {
-    return `<div class="off-preview-scroll"><table class="table table-sm"><thead><tr><th>Job</th><th>Lịch hiện tại</th><th>Sau khi lưu</th></tr></thead><tbody>${entries.slice(0, 80).map(e =>
+    return `<div class="off-preview-scroll"><table class="table table-sm"><thead><tr><th>Task</th><th>Lịch hiện tại</th><th>Sau khi lưu</th></tr></thead><tbody>${entries.slice(0, 80).map(e =>
         `<tr><td>${escapeHtml(e.title)}<small class="d-block text-muted">${escapeHtml(e.time)}</small></td><td>${escapeHtml(formatDateShortDMY(e.beforeDate))}</td><td>${escapeHtml(formatDateShortDMY(e.date))}</td></tr>`
     ).join('')}</tbody></table>${entries.length > 80 ? `<p class="small">Hiển thị 80/${entries.length} lần thay đổi.</p>` : ''}</div>`;
 }
@@ -23164,8 +23600,8 @@ function renderDayOffJobPreview() {
     if (!added.length && !removed.length) { host.innerHTML = ''; return; }
     const entries = getDayOffJobPreview();
     host.innerHTML = entries.length
-        ? `<details open><summary>${entries.length} lần xuất hiện của job sẽ đổi ngày</summary>${previewMarkup(entries)}<small class="text-muted">Đã tính ngày lễ, Chủ Nhật, các ngày off liên tiếp và tùy chỉnh dời ngày hiện có.</small></details>`
-        : '<p class="small text-muted mb-0">Không có job nào đổi ngày theo lựa chọn hiện tại.</p>';
+        ? `<details open><summary>${entries.length} lần xuất hiện của task sẽ đổi ngày</summary>${previewMarkup(entries)}<small class="text-muted">Đã tính ngày lễ, Chủ Nhật, các ngày off liên tiếp và tùy chỉnh dời ngày hiện có.</small></details>`
+        : '<p class="small text-muted mb-0">Không có task nào đổi ngày theo lựa chọn hiện tại.</p>';
 }
 
 function renderJobChecklist(job, occurrenceDate, body) {

@@ -283,6 +283,7 @@ test('saving an account name updates duplicate profiles, keeps the dialog open a
         collection: () => ({}), query: () => ({}), where: () => ({}),
         getDocs: async () => { if (fail) throw new Error('Offline'); return { empty: false, docs: [{ ref: 'first' }, { ref: 'duplicate' }] }; },
         writeBatch: () => ({ update: (ref, value) => writes.push({ ref, value }), commit: async () => {} }),
+        startActionButton: () => async () => {},
         updateUserProfileUI() {}, showNotification() {}, userProfileModal: { hide: () => assert.fail('Name save must keep the profile form open') },
         console: { error() {} }
     });
@@ -1055,7 +1056,7 @@ test('eleven evolution branches unlock at ray level, finish at level 30', () => 
   assert.equal(attackFor(branch,level).effect,effect);
  }
  const ascendedAttacks={fish:'hammer',dino:'water-cleave',bird:'flame-feather',beast:'silver-claw',
-  arthropod:'pincer',arctic:'lightning',savanna:'lightning',swamp:'venom',plant:'leaf',gorilla:'wind',titanape:'double-slam'};
+  arthropod:'pincer',arctic:'lightning',savanna:'lightning',swamp:'flood-fire',plant:'leaf',gorilla:'wind',titanape:'double-slam'};
  const ascendedNames=new Set();
  for(const [branch,effect] of Object.entries(ascendedAttacks)){
   const skill=attackFor(branch,40);

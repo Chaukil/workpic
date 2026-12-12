@@ -13,7 +13,7 @@
             location.replace(localUrl.href);
         }
     </script>
-    <title>Job Schedule Manager</title>
+    <title>Task Schedule Manager</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link
@@ -21,12 +21,12 @@
         rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
-    <link rel="stylesheet" href="styles.css?v=20261212-godzilla-gust">
+    <link rel="stylesheet" href="styles.css?v=20261212-themed-form-headers-strong">
     <link rel="icon"
         href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><text y='14' font-size='14'>📅</text></svg>">
 </head>
 
-<body class="app-intro">
+<body class="app-intro u438-buttons">
     <div id="authScreen" class="auth-screen">
         <div class="auth-panel">
             <div class="topbar-sky auth-sky" aria-hidden="true">
@@ -50,7 +50,7 @@
                 </svg>
             </button>
             <p class="topbar-eyebrow">WorkPIC</p>
-            <h1>Job Schedule Manager</h1>
+            <h1>Task Schedule Manager</h1>
             <p class="auth-subtitle" id="authSubtitle">Đăng nhập để quản lý lịch công việc của bạn.</p>
             <div class="auth-tabs" role="tablist" id="authTabs">
                 <button type="button" class="auth-tab active" id="loginTab">Đăng nhập</button>
@@ -167,15 +167,12 @@
                 </div>
                 <div>
                     <p class="topbar-eyebrow">WorkPIC</p>
-                    <h1>Job Schedule Manager</h1>
+                    <h1>Task Schedule Manager</h1>
                     <p class="topbar-subtitle">Quản lý lịch công việc rõ ràng, gọn gàng và nhất quán</p>
                 </div>
             </div>
             <div class="topbar-badges">
                 <div class="user-menu">
-                    <button type="button" class="notif-bell-btn" id="guideBtn" title="Hướng dẫn sử dụng">
-                        <i class="bi bi-info-circle-fill"></i>
-                    </button>
                     <div class="notif-menu">
                         <button type="button" class="notif-bell-btn" id="notifBellBtn" title="Thông báo">
                             <i class="bi bi-bell-fill"></i>
@@ -195,19 +192,34 @@
                             </div>
                         </div>
                     </div>
-                    <button type="button" class="notif-bell-btn" id="settingsBtn" title="Cài đặt">
-                        <i class="bi bi-gear-fill"></i>
-                    </button>
                     <button type="button" class="notif-bell-btn" id="attendancePetToggle" title="Điểm danh và thú cưng" aria-label="Điểm danh và thú cưng" hidden><i class="bi bi-calendar-heart"></i><span class="attendance-pet-dot" id="attendancePetDot"></span></button>
-                    <button class="user-profile-btn" id="userProfileBtn" title="Thông tin tài khoản">
-                        <img id="userAvatar" class="user-avatar" src="" alt="Avatar">
-                        <span id="userDisplayName" class="user-name"></span>
-                        <i class="bi bi-chevron-down"></i>
-                    </button>
+                    <div class="u408" id="accountMenu">
+                        <button type="button" class="u408-av" id="accountMenuTrigger" aria-label="Menu tài khoản" aria-haspopup="menu" aria-controls="accountMenuPanel" aria-expanded="false">
+                            <img id="userAvatar" class="user-avatar" alt="">
+                            <span class="u408-dot" aria-hidden="true"></span>
+                        </button>
+                        <div class="u408-m" id="accountMenuPanel" role="menu" aria-label="Tài khoản" inert>
+                            <div class="u408-hd" style="--i:0" role="presentation">
+                                <strong id="userDisplayName"></strong><span id="accountMenuEmail"></span>
+                            </div>
+                            <button type="button" class="u408-it" id="userProfileBtn" role="menuitem" tabindex="-1" style="--i:1"><i class="bi bi-person" aria-hidden="true"></i> Thông tin cá nhân</button>
+                            <button type="button" class="u408-it" id="settingsBtn" role="menuitem" tabindex="-1" style="--i:2"><i class="bi bi-gear" aria-hidden="true"></i> Cài đặt</button>
+                            <button type="button" class="u408-it" id="guideBtn" role="menuitem" tabindex="-1" style="--i:3"><i class="bi bi-question-circle" aria-hidden="true"></i> Hướng dẫn</button>
+                            <div class="u408-hr" role="separator" style="--i:4"></div>
+                            <button type="button" class="u408-it is-out" id="logoutBtn" role="menuitem" tabindex="-1" style="--i:5"><i class="bi bi-box-arrow-right" aria-hidden="true"></i> Đăng xuất</button>
+                        </div>
+                    </div>
                 </div>
-                <button type="button" class="theme-toggle" id="themeToggleBtn" aria-pressed="false">
-                    <i class="bi bi-moon-fill"></i>
-                    <span>Chế độ tối</span>
+                <button type="button" class="u447-b" id="themeToggleBtn" role="switch" aria-checked="false" aria-label="Chế độ tối" title="Chuyển sang chế độ tối">
+                    <span class="u447-sky" aria-hidden="true"></span>
+                    <span class="u447-ngt" aria-hidden="true"></span>
+                    <svg class="u447-sr" viewBox="0 0 90 58" aria-hidden="true"><path d="M14 9Q14 14 19 14Q14 14 14 19Q14 14 9 14Q14 14 14 9Z M42 6Q42 10 46 10Q42 10 42 14Q42 10 38 10Q42 10 42 6Z M28 31Q28 35 32 35Q28 35 28 39Q28 35 24 35Q28 35 28 31Z M60 23Q60 26 63 26Q60 26 60 29Q60 26 57 26Q60 26 60 23Z"/><circle cx="7" cy="31" r="1.3"/><circle cx="50" cy="42" r="1.1"/><circle cx="68" cy="10" r="1.3"/><circle cx="36" cy="51" r="1"/><circle cx="76" cy="38" r="1"/></svg>
+                    <span class="u447-halo" aria-hidden="true"></span>
+                    <svg class="u447-cl" viewBox="0 0 136 68" aria-hidden="true">
+                        <g fill="#cfe7ff"><circle cx="34" cy="46" r="18"/><circle cx="58" cy="36" r="20"/><circle cx="86" cy="40" r="18"/><circle cx="110" cy="28" r="21"/><circle cx="132" cy="40" r="18"/></g>
+                        <g fill="#fff"><circle cx="22" cy="60" r="16"/><circle cx="46" cy="52" r="18"/><circle cx="74" cy="56" r="18"/><circle cx="98" cy="46" r="19"/><circle cx="124" cy="54" r="19"/></g>
+                    </svg>
+                    <span class="u447-th" aria-hidden="true"><svg viewBox="0 0 62 62"><circle cx="22" cy="24" r="6.5"/><circle cx="40" cy="38" r="8"/><circle cx="39" cy="18" r="3.6"/></svg></span>
                 </button>
             </div>
         </header>
@@ -222,8 +234,8 @@
                                     <i class="bi bi-list-task"></i>
                                 </div>
                                 <div class="modern-card-header-text">
-                                    <h6 class="mb-0">Danh Sách Jobs</h6>
-                                    <small>Quản lý tất cả job của bạn</small>
+                                    <h6 class="mb-0">Danh Sách Tasks</h6>
+                                    <small>Quản lý tất cả task của bạn</small>
                                 </div>
                             </div>
                         </div>
@@ -231,7 +243,7 @@
                             <div class="mb-2">
                                 <input type="search" class="form-control form-control-sm" id="searchJob"
                                     name="job-search-q" autocomplete="off" autocorrect="off" autocapitalize="off"
-                                    spellcheck="false" placeholder="🔍 Tìm kiếm job...">
+                                    spellcheck="false" placeholder="🔍 Tìm kiếm task...">
                             </div>
 
                             <div id="jobList" class="job-list"></div>
@@ -267,11 +279,11 @@
                             </div>
                         </div>
 <div id="desktopNotificationWarning" class="desktop-notification-warning" role="alert" hidden><span data-desktop-warning></span><button type="button" class="btn btn-sm btn-outline-primary" id="desktopNotificationSetup">Bật thông báo</button></div>
-<div class="schedule-actions" id="scheduleActions" aria-label="Thao tác job">
+<div class="schedule-actions" id="scheduleActions" aria-label="Thao tác task">
                                 <div class="col-6">
                                     <button class="btn btn-add-job w-100" id="addJobBtn">
                                         <i class="bi bi-plus-circle-fill"></i>
-                                        <span>Thêm Job</span>
+                                        <span>Thêm Task</span>
                                         <div class="btn-shine"></div>
                                     </button>
                                 </div>
@@ -335,7 +347,7 @@
                                                     <span class="layout-item-ic layout-item-ic-stats"><i
                                                             class="bi bi-bar-chart-fill"></i></span>
                                                     <span class="layout-item-text">
-                                                        <span class="layout-item-title">Thống kê job</span>
+                                                        <span class="layout-item-title">Thống kê task</span>
                                                         <span class="layout-item-sub">Xem user nào đang chiếm nhiều thời
                                                             gian</span>
                                                     </span>
@@ -372,23 +384,23 @@
                                     </div>
                                 </div>
                                 <div class="col-6">
-                                    <button class="btn btn-view-data w-100" id="viewDataBtn" type="button" title="Xem toàn bộ job hôm nay theo thời gian thực">
+                                    <button class="btn btn-view-data w-100" id="viewDataBtn" type="button" title="Xem toàn bộ task hôm nay theo thời gian thực">
                                         <i class="bi bi-eye-fill"></i>
-                                        <span>Job hiện tại</span>
+                                        <span>Task hiện tại</span>
                                     </button>
                                 </div>
                                 <div class="col-6">
                                     <button class="btn btn-user-jobs w-100" id="userJobsBtn">
                                         <i class="bi bi-list-check"></i>
-                                        <span>Job của tôi</span>
+                                        <span>Task của tôi</span>
                                         <div class="btn-shine"></div>
                                     </button>
                                 </div>
                                 <div class="col-12 mt-2">
                                     <button class="btn btn-ai-parse w-100" id="aiParseBtn" type="button"
-                                        title="Dán tin nhắn / email / ghi chú — AI tự tách thành job">
+                                        title="Dán tin nhắn / email / ghi chú — AI tự tách thành task">
                                         <i class="bi bi-stars"></i>
-                                        <span>✨ Dán → Tạo Job (AI)</span>
+                                        <span>✨ Dán → Tạo Task (AI)</span>
                                         <div class="btn-shine"></div>
                                     </button>
                                 </div>
@@ -414,11 +426,11 @@
                                     <i class="bi bi-lightning-charge-fill"></i>
                                 </div>
                                 <div class="modern-card-header-text">
-                                    <h6 class="mb-0">Job Ngoài Lịch</h6>
+                                    <h6 class="mb-0">Task Ngoài Lịch</h6>
                                     <small>Công việc phát sinh không cố định</small>
                                 </div>
                             </div>
-                            <button class="btn btn-sm btn-outline-light" id="addOutOfScheduleBtn" type="button">
+                            <button class="btn btn-sm btn-outline-light u438-control" id="addOutOfScheduleBtn" type="button">
                                 <i class="bi bi-plus-circle"></i> Thêm
                             </button>
                         </div>
@@ -441,8 +453,8 @@
                             <i class="bi bi-plus-circle-fill"></i>
                         </div>
                         <div class="modern-header-text">
-                            <h5 class="modal-title mb-0" id="modalTitle">Thêm Job Mới</h5>
-                            <p class="modern-header-subtitle mb-0">Tạo job mới cho lịch công việc của bạn</p>
+                            <h5 class="modal-title mb-0" id="modalTitle">Thêm Task Mới</h5>
+                            <p class="modern-header-subtitle mb-0">Tạo task mới cho lịch công việc của bạn</p>
                         </div>
                     </div>
                     <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Đóng"></button>
@@ -453,23 +465,29 @@
 
                         <div class="job-form-section job-color-section">
                             <div class="job-form-section-title">Màu hiển thị</div>
-                            <div class="job-color-controls"><label><input type="checkbox" id="useJobColor"> Dùng màu riêng cho job</label><input type="color" id="jobColor" value="#14b8a6" aria-label="Màu job" disabled><span class="text-muted">Không chọn: dùng màu mặc định theo loại job.</span></div>
+                            <div class="job-color-controls"><label><input type="checkbox" id="useJobColor"> Dùng màu riêng cho task</label><input type="color" id="jobColor" value="#ef4444" aria-label="Màu task" disabled><span class="text-muted">Không chọn: dùng màu mặc định theo loại task.</span></div>
                         </div>
                         <div class="job-form-section">
                             <div class="row align-items-end g-3">
-                                <div class="col-md-7">
-                                    <label class="form-label fw-bold">Tiêu Đề Job *</label>
+                                <div class="col-12">
+                                    <label class="form-label fw-bold" for="jobTitle">Tiêu Đề Task *</label>
                                     <input type="text" class="form-control" id="jobTitle" required>
                                 </div>
 
-                                <div class="col-md-5">
-                                    <div class="form-check form-switch job-switch-card">
+                                <div class="col-6">
+                                    <div class="form-check form-switch job-switch-card h-100">
                                         <input class="form-check-input" type="checkbox" id="isOutOfSchedule">
                                         <label class="form-check-label fw-bold" for="isOutOfSchedule">
-                                            <i class="bi bi-lightning-charge-fill"></i> Job ngoài lịch
+                                            <i class="bi bi-lightning-charge-fill"></i> Task ngoài lịch
                                         </label>
                                     </div>
-                                    <div class="form-text">Dùng cho công việc phát sinh, không cố định theo lịch lặp.
+                                </div>
+                                <div class="col-6">
+                                    <div class="form-check form-switch job-switch-card h-100">
+                                        <input class="form-check-input" type="checkbox" id="workOnSunday">
+                                        <label class="form-check-label fw-bold" for="workOnSunday">
+                                            <i class="bi bi-sun-fill"></i> Có làm Chủ nhật
+                                        </label>
                                     </div>
                                 </div>
                             </div>
@@ -479,10 +497,10 @@
                             <div class="job-form-section-title"><i class="bi bi-calendar-week"></i> Lịch lặp</div>
                             <div id="scheduleFields" class="row g-3">
                                 <div class="col-md-3 mb-3">
-                                    <label class="form-label fw-bold">Loại Job *</label>
+                                    <label class="form-label fw-bold" for="jobType">Loại Task *</label>
                                     <select class="form-select" id="jobType" required>
                                         <option value="once">Once (Một lần)</option>
-                                        <option value="daily">Daily (Hàng ngày)</option>
+                                        <option value="daily" selected>Daily (Hàng ngày)</option>
                                         <option value="weekly">Weekly (Hàng tuần)</option>
                                         <option value="biweekly">Biweekly (2 tuần/lần)</option>
                                         <option value="monthly">Monthly (Hàng tháng)</option>
@@ -509,27 +527,18 @@
                                     </div>
                                 </div>
                                 <div class="col-md-3 mb-3">
-                                    <label class="form-label fw-bold">Ngày Bắt Đầu *</label>
+                                    <label class="form-label fw-bold" for="jobDate">Ngày Bắt Đầu *</label>
                                     <input type="date" class="form-control" id="jobDate" required>
                                 </div>
                                 <div class="col-md-3 mb-3">
-                                    <label class="form-label fw-bold">Giờ Thực Hiện *</label>
+                                    <label class="form-label fw-bold" for="jobTime">Giờ Thực Hiện *</label>
                                     <input type="time" class="form-control" id="jobTime" required>
                                 </div>
                                 <div class="col-md-3 mb-3">
-                                    <label class="form-label fw-bold">Thời Gian (phút)</label>
+                                    <label class="form-label fw-bold" for="jobDuration">Thời Gian (phút)</label>
                                     <input type="number" class="form-control" id="jobDuration" min="1" max="1440"
                                         placeholder="30">
                                     <div class="form-text">Trống = 30 phút</div>
-                                </div>
-                                <div class="col-md-12"><div class="form-check form-switch job-switch-card"><input class="form-check-input" type="checkbox" id="enableNotification" checked><label class="form-check-label fw-bold" for="enableNotification">Nhắc desktop khi đến giờ job</label></div></div>
-                                <div class="col-md-12">
-                                    <div class="form-check form-switch job-switch-card">
-                                        <input class="form-check-input" type="checkbox" id="workOnSunday">
-                                        <label class="form-check-label fw-bold" for="workOnSunday">
-                                            <i class="bi bi-sun-fill"></i> Có làm vào Chủ Nhật
-                                        </label>
-                                    </div>
                                 </div>
                             </div>
                         </div>
@@ -571,7 +580,7 @@
                         <div class="mb-3">
                             <label for="jobChecklistText" class="form-label fw-bold">Checklist</label>
                             <textarea id="jobChecklistText" class="form-control" rows="3" maxlength="8000" placeholder="Mỗi dòng một bước công việc (tối đa 50 bước)"></textarea>
-                            <small class="text-muted">Đánh dấu tiến độ trong chi tiết job. Mỗi lần xuất hiện có checklist riêng.</small>
+                            <small class="text-muted">Đánh dấu tiến độ trong chi tiết task. Mỗi lần xuất hiện có checklist riêng.</small>
                         </div>
                     </form>
                 </div>
@@ -584,11 +593,11 @@
                         <div class="btn-shine"></div>
                     </button>
                     <button type="button" class="btn btn-delete" id="deleteJobBtn" style="display:none;">
-                        <i class="bi bi-trash-fill"></i> Xóa Job
+                        <i class="bi bi-trash-fill"></i> Xóa Task
                         <div class="btn-shine"></div>
                     </button>
                     <button type="button" class="btn btn-save" id="saveJobBtn">
-                        <i class="bi bi-check-circle-fill"></i> Lưu Job
+                        <i class="bi bi-check-circle-fill"></i> Lưu Task
                         <div class="btn-shine"></div>
                     </button>
                 </div>
@@ -606,8 +615,8 @@
                             <i class="bi bi-eye-fill"></i>
                         </div>
                         <div class="modern-header-text">
-                            <h5 class="modal-title mb-0" id="viewModalTitle">Chi Tiết Job</h5>
-                            <p class="modern-header-subtitle mb-0">Xem và quản lý thông tin job</p>
+                            <h5 class="modal-title mb-0" id="viewModalTitle">Chi Tiết Task</h5>
+                            <p class="modern-header-subtitle mb-0">Xem và quản lý thông tin task</p>
                         </div>
                     </div>
                     <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Đóng"></button>
@@ -619,7 +628,7 @@
                         <i class="bi bi-x-circle"></i> Đóng
                     </button>
                     <button type="button" class="btn btn-primary" id="toggleTransferSectionBtn" style="display:none;">
-                        <i class="bi bi-arrow-left-right"></i> Chuyển/Copy Job
+                        <i class="bi bi-arrow-left-right"></i> Chuyển/Copy Task
                     </button>
                 </div>
             </div>
@@ -644,7 +653,7 @@
                 </div>
                 <div class="modal-body">
                     <div id="todayWorkHours" class="alert alert-info py-2 mb-3" aria-live="polite"></div>
-                    <p class="text-muted small">Vạch đỏ: thời gian hiện tại · Viền cầu vồng: đang chạy · Mờ: đã qua giờ · Màu theo loại job như Timeline.</p>
+                    <p class="text-muted small">Vạch đỏ: thời gian hiện tại · Viền cầu vồng: đang chạy · Mờ: đã qua giờ · Màu theo loại task như Timeline.</p>
                     <div id="todayTimelineView" class="timeline-view"></div>
                     <div id="todayJobsList" class="today-jobs-list mt-3"></div>
                 </div>
@@ -1107,7 +1116,7 @@ Hệ thống tự nhận diện cột theo tên header, không cần đúng th�
                         <div class="modern-header-icon"><i class="bi bi-calendar-x-fill"></i></div>
                         <div class="modern-header-text">
                             <h5 class="modal-title mb-0">Đăng ký lịch off</h5>
-                            <p class="modern-header-subtitle mb-0">Hai tháng liền nhau · job ngày off và ngày lễ sẽ dời lên
+                            <p class="modern-header-subtitle mb-0">Hai tháng liền nhau · task ngày off và ngày lễ sẽ dời lên
                                 ngày làm việc liền trước</p>
                         </div>
                     </div>
@@ -1133,8 +1142,8 @@ Hệ thống tự nhận diện cột theo tên header, không cần đúng th�
                             <div class="dayoff-toolbar dayoff-calendar-controls">
                                 <div class="dayoff-period-picker" role="group" aria-label="Khoảng tháng hiển thị">
                                     <i class="bi bi-calendar3 dayoff-period-icon" aria-hidden="true"></i>
-                                    <label for="dayOffYear"><span>Năm</span><select id="dayOffYear" class="form-select form-select-sm"></select></label>
-                                    <label for="dayOffMonth"><span>Tháng bắt đầu</span><select id="dayOffMonth" class="form-select form-select-sm"></select></label>
+                                    <label class="field-stack" for="dayOffYear"><span class="field-caption">Năm</span><select id="dayOffYear" class="form-select form-select-sm"></select></label>
+                                    <label class="field-stack" for="dayOffMonth"><span class="field-caption">Tháng bắt đầu</span><select id="dayOffMonth" class="form-select form-select-sm"></select></label>
                                 </div>
                                 <button type="button" class="btn btn-sm btn-outline-primary" id="dayOffToday"><i class="bi bi-arrow-counterclockwise" aria-hidden="true"></i> Tháng hiện tại</button>
                             <details class="dayoff-holiday-settings">
@@ -1142,9 +1151,9 @@ Hệ thống tự nhận diện cột theo tên header, không cần đúng th�
                                 <div class="dayoff-holiday-panel">
                                 <p class="small text-muted">Tết mặc định mùng 1–5 tháng Giêng (5 ngày). Có thể đổi ngày bắt đầu theo lịch của đơn vị. Không tự cộng ngày nghỉ bù hoặc hoán đổi.</p>
                                 <div class="dayoff-toolbar">
-                                    <label for="holidayTetStart">Ngày bắt đầu 5 ngày Tết <input type="date" id="holidayTetStart" class="form-control form-control-sm"></label>
-                                    <label for="holidayNationalDay">Ngày liền kề 02/09 <select id="holidayNationalDay" class="form-select form-select-sm"><option value="1">01/09</option><option value="3">03/09</option></select></label>
-                                    <button type="button" class="btn btn-sm btn-outline-primary" id="saveHolidayPolicy">Lưu lịch lễ của năm</button>
+                                    <label class="field-stack" for="holidayTetStart"><span class="field-caption">Ngày bắt đầu 5 ngày Tết</span><input type="date" id="holidayTetStart" class="form-control form-control-sm"></label>
+                                    <label class="field-stack" for="holidayNationalDay"><span class="field-caption">Ngày liền kề 02/09</span><select id="holidayNationalDay" class="form-select form-select-sm"><option value="1">01/09</option><option value="3">03/09</option></select></label>
+                                    <button type="button" class="btn btn-sm btn-outline-primary u438-control" id="saveHolidayPolicy">Lưu lịch lễ của năm</button>
                                 </div>
                                 <div id="holidayPolicyStatus" class="small" role="status"></div>
                                 </div>
@@ -1157,8 +1166,8 @@ Hệ thống tự nhận diện cột theo tên header, không cần đúng th�
                                 <div class="dayoff-form-head">Lịch trình / sự kiện cá nhân</div>
                                 <input type="hidden" id="personalEventId">
                                 <div class="dayoff-toolbar">
-                                    <label for="personalEventDate">Ngày <input type="date" id="personalEventDate" class="form-control" required></label>
-                                    <label for="personalEventTime">Giờ (không bắt buộc) <input type="time" id="personalEventTime" class="form-control"></label>
+                                    <label class="field-stack" for="personalEventDate"><span class="field-caption">Ngày</span><input type="date" id="personalEventDate" class="form-control" required></label>
+                                    <label class="field-stack" for="personalEventTime"><span class="field-caption">Giờ (không bắt buộc)</span><input type="time" id="personalEventTime" class="form-control"></label>
                                 </div>
                                 <label class="form-label mt-2" for="personalEventTitle">Tên sự kiện</label>
                                 <input id="personalEventTitle" class="form-control" maxlength="120" required placeholder="VD: Sinh nhật, khám sức khỏe…">
@@ -1171,13 +1180,13 @@ Hệ thống tự nhận diện cột theo tên header, không cần đúng th�
                                 </select>
                                 <small class="text-muted">Sự kiện chung hiển thị cho người cùng bộ phận; chỉ người tạo được sửa/xóa.</small>
                                 <div class="dayoff-toolbar mt-2">
-                                    <label for="personalEventRepeat">Lặp lại <select id="personalEventRepeat" class="form-select form-select-sm"><option value="none">Không lặp</option><option value="weekly">Hằng tuần</option><option value="monthly">Hằng tháng</option><option value="yearly">Hằng năm (dương lịch)</option><option value="lunar-yearly">Hằng năm (âm lịch)</option></select></label>
-                                    <label for="personalEventUntil">Đến hết ngày <input type="date" id="personalEventUntil" class="form-control form-control-sm"></label>
+                                    <label class="field-stack" for="personalEventRepeat"><span class="field-caption">Lặp lại</span><select id="personalEventRepeat" class="form-select form-select-sm"><option value="none">Không lặp</option><option value="weekly">Hằng tuần</option><option value="monthly">Hằng tháng</option><option value="yearly">Hằng năm (dương lịch)</option><option value="lunar-yearly">Hằng năm (âm lịch)</option></select></label>
+                                    <label class="field-stack" for="personalEventUntil"><span class="field-caption">Đến hết ngày</span><input type="date" id="personalEventUntil" class="form-control form-control-sm"></label>
                                 </div>
                                 <small class="text-muted">Sửa/xóa áp dụng cho cả chuỗi. Tháng thiếu ngày sẽ bỏ qua; lặp âm lịch dùng tháng thường.</small>
                                 <div class="d-flex gap-2 mt-3 flex-wrap">
-                                    <button type="submit" id="savePersonalEvent" class="btn btn-primary">Lưu sự kiện</button>
-                                    <button type="button" id="deletePersonalEvent" class="btn btn-outline-danger d-none">Xóa sự kiện</button>
+                                    <button type="submit" id="savePersonalEvent" class="btn btn-primary u438-control">Lưu sự kiện</button>
+                                    <button type="button" id="deletePersonalEvent" class="btn btn-outline-danger d-none u438-control">Xóa sự kiện</button>
                                     <button type="button" id="cancelPersonalEvent" class="btn btn-outline-secondary">Đóng</button>
                                 </div>
                                 <div id="personalEventStatus" class="small mt-2" role="status"></div>
@@ -1458,16 +1467,18 @@ Hệ thống tự nhận diện cột theo tên header, không cần đúng th�
                     </section>
                     <section class="account-section">
                         <div class="account-section-heading"><span class="account-section-icon"><i class="bi bi-person-badge"></i></span><div><h6>Hồ sơ cá nhân</h6><p>Một vài thông tin để mọi người nhận ra bạn.</p></div></div>
-                        <label class="form-label" for="profileDisplayName">Tên hiển thị</label>
-                        <div class="input-group account-name-field">
-                            <input type="text" class="form-control" id="profileDisplayName" maxlength="120" placeholder="Tên mọi người sẽ nhìn thấy" autocomplete="nickname">
-                            <button type="button" class="btn account-save-name" id="saveProfileBtn"><i class="bi bi-check2"></i> Lưu tên</button>
-                        </div>
-                        <div class="account-field-grid">
+                        <div class="account-profile-fields">
+                            <div class="account-name-column">
+                                <label class="form-label" for="profileDisplayName">Tên hiển thị</label>
+                                <div class="input-group account-name-field">
+                                    <input type="text" class="form-control" id="profileDisplayName" maxlength="120" placeholder="Tên mọi người sẽ nhìn thấy" autocomplete="nickname">
+                                    <button type="button" class="btn account-save-name u438-control" id="saveProfileBtn" title="Lưu tên" aria-label="Lưu tên"><i class="bi bi-check2"></i></button>
+                                </div>
+                            </div>
                             <div><label class="form-label" for="profileDepartment">Bộ phận làm việc</label><div class="input-group"><select class="form-select" id="profileDepartment"></select><button class="btn account-add-department" type="button" id="profileAddDeptBtn" title="Thêm bộ phận" aria-label="Thêm bộ phận"><i class="bi bi-plus-lg"></i></button></div></div>
                             <div><label class="form-label" for="profileWorkShift">Ca làm việc</label><select class="form-select" id="profileWorkShift"><option value="day">Ca ngày · 07:00–20:00</option><option value="night">Ca đêm · 20:00–07:00</option></select></div>
                         </div>
-                        <div class="input-group mt-3 d-none" id="profileNewDeptRow"><input type="text" class="form-control" id="profileNewDeptName" maxlength="40" placeholder="Tên bộ phận mới" aria-label="Tên bộ phận mới"><button class="btn account-save-name" type="button" id="profileNewDeptSaveBtn"><i class="bi bi-plus-lg"></i> Thêm</button></div>
+                        <div class="input-group mt-3 d-none" id="profileNewDeptRow"><input type="text" class="form-control" id="profileNewDeptName" maxlength="40" placeholder="Tên bộ phận mới" aria-label="Tên bộ phận mới"><button class="btn account-save-name u438-control" type="button" id="profileNewDeptSaveBtn"><i class="bi bi-plus-lg"></i> Thêm</button></div>
                         <p class="account-inline-note"><i class="bi bi-check-circle"></i> Bộ phận và ca làm việc được lưu khi bạn thay đổi.</p>
                         <button type="button" class="btn btn-outline-primary pet-admin-launch" id="petAdminOpen" hidden><i class="bi bi-magic" aria-hidden="true"></i> Trung tâm điều khiển thú cưng</button>
                         <button type="button" class="btn btn-outline-danger pet-admin-launch" id="adminControlOpen" hidden><i class="bi bi-sliders" aria-hidden="true"></i> Trung tâm điều khiển</button>
@@ -1479,7 +1490,7 @@ Hệ thống tự nhận diện cột theo tên header, không cần đúng th�
                         <div class="account-security-fields"><label class="form-label" for="profileNewPassword">Mật khẩu mới</label><div class="input-group account-password-field"><input type="password" class="form-control" id="profileNewPassword" placeholder="Ít nhất 6 ký tự" minlength="6" autocomplete="new-password"><button type="button" class="btn account-password-toggle" id="profileTogglePassword" aria-label="Hiện mật khẩu mới" aria-pressed="false"><i class="bi bi-eye"></i></button></div><div class="account-security-actions"><span><i class="bi bi-lock"></i> Cần mật khẩu hiện tại để xác nhận.</span><button class="btn account-secondary-button" id="changePasswordBtn" type="button"><i class="bi bi-key"></i> Đổi mật khẩu</button></div></div>
                     </details>
                 </div>
-                <div class="modal-footer account-modal-footer"><button type="button" class="account-logout" id="logoutBtn"><i class="bi bi-box-arrow-left"></i> Đăng xuất</button><button type="button" class="btn account-done-button" data-bs-dismiss="modal">Đóng <i class="bi bi-check2"></i></button></div>
+                <div class="modal-footer account-modal-footer"><button type="button" class="btn account-done-button" data-bs-dismiss="modal">Đóng <i class="bi bi-check2"></i></button></div>
             </div>
         </div>
     </div>
@@ -1510,7 +1521,7 @@ Hệ thống tự nhận diện cột theo tên header, không cần đúng th�
                     </section></dialog>
 <dialog id="adminControlDialog" class="pet-admin-dialog admin-control-dialog" aria-labelledby="adminControlTitle"><header><h5 id="adminControlTitle">Trung tâm điều khiển</h5><button type="button" id="adminControlClose" aria-label="Đóng">✕</button></header>
     <section class="account-section pet-admin-panel" id="adminControlPanel" hidden>
-        <div class="account-section-heading"><span class="account-section-icon"><i class="bi bi-shield-lock"></i></span><div><h6>Quản lý tài khoản</h6><p>Sửa thông tin hồ sơ hoặc xóa tài khoản và dữ liệu liên quan.</p></div></div>
+        <div class="account-section-heading"><span class="account-section-icon"><i class="bi bi-shield-lock"></i></span><div><h6>Quản lý tài khoản</h6><p>Hồ sơ và task dùng Firestore trực tiếp; đổi email hoặc xóa tài khoản cần dịch vụ Firebase Auth.</p></div></div>
         <div class="pet-admin-fields"><div><label class="form-label" for="adminControlUser">Tài khoản</label><select class="form-select" id="adminControlUser"></select></div><button type="button" class="btn btn-outline-secondary" id="adminControlRefresh">Tải lại</button></div>
         <div class="account-field-grid">
             <div><label class="form-label" for="adminControlName">Tên hiển thị</label><input class="form-control" id="adminControlName" maxlength="120" autocomplete="off"></div>
@@ -1518,13 +1529,13 @@ Hệ thống tự nhận diện cột theo tên header, không cần đúng th�
             <div><label class="form-label" for="adminControlDepartment">Bộ phận</label><input class="form-control" id="adminControlDepartment" maxlength="80"></div>
             <div><label class="form-label" for="adminControlShift">Ca làm việc</label><select class="form-select" id="adminControlShift"><option value="day">Ca ngày</option><option value="night">Ca đêm</option></select></div>
         </div>
-        <div class="pet-admin-actions admin-control-account-actions"><button type="button" class="btn btn-primary" id="adminControlSaveUser"><i class="bi bi-check2"></i> Lưu thay đổi</button><button type="button" class="btn btn-outline-danger" id="adminControlDeleteUser"><i class="bi bi-trash"></i> Xóa tài khoản</button></div>
+        <div class="pet-admin-actions admin-control-account-actions"><button type="button" class="btn btn-primary u438-control" id="adminControlSaveUser"><i class="bi bi-check2"></i> Lưu thay đổi</button><button type="button" class="btn btn-outline-danger u438-control" id="adminControlDeleteUser"><i class="bi bi-trash"></i> Xóa tài khoản</button></div>
         <p id="adminControlUserStatus" class="account-save-status" role="status" aria-live="polite"></p>
         <hr>
-        <div class="account-section-heading"><span class="account-section-icon"><i class="bi bi-briefcase"></i></span><div><h6>Xóa job</h6><p>Chọn loại và job cần xóa. Thao tác này không thể hoàn tác.</p></div></div>
-        <div class="pet-admin-fields"><div><label class="form-label" for="adminControlJobType">Loại job</label><select class="form-select" id="adminControlJobType"><option value="jobs">Job lịch</option><option value="quickJobs">Job trong ngày</option></select></div><button type="button" class="btn btn-outline-secondary" id="adminControlRefreshJobs">Tải lại</button></div>
-        <label class="form-label" for="adminControlJob">Job cần xóa</label><select class="form-select" id="adminControlJob"></select>
-        <button type="button" class="btn btn-outline-danger mt-3" id="adminControlDeleteJob"><i class="bi bi-trash"></i> Xóa job đã chọn</button>
+        <div class="account-section-heading"><span class="account-section-icon"><i class="bi bi-briefcase"></i></span><div><h6>Xóa task</h6><p>Chọn loại và task cần xóa. Thao tác này không thể hoàn tác.</p></div></div>
+        <div class="pet-admin-fields"><div><label class="form-label" for="adminControlJobType">Loại task</label><select class="form-select" id="adminControlJobType"><option value="jobs">Task lịch</option><option value="quickJobs">Task trong ngày</option></select></div><button type="button" class="btn btn-outline-secondary" id="adminControlRefreshJobs">Tải lại</button></div>
+        <label class="form-label" for="adminControlJob">Task cần xóa</label><select class="form-select" id="adminControlJob"></select>
+        <button type="button" class="btn btn-outline-danger mt-3 u438-control" id="adminControlDeleteJob"><i class="bi bi-trash"></i> Xóa task đã chọn</button>
         <p id="adminControlJobStatus" class="account-save-status" role="status" aria-live="polite"></p>
     </section>
 </dialog>
@@ -1579,8 +1590,8 @@ Hệ thống tự nhận diện cột theo tên header, không cần đúng th�
                         <div class="settings-section-head">
                             <i class="bi bi-bell-fill"></i>
                             <div>
-                                <h6>Nhắc job trước</h6>
-                                <small>Thông báo desktop sẽ xuất hiện sớm hơn giờ job</small>
+                                <h6>Nhắc task trước</h6>
+                                <small>Thông báo desktop sẽ xuất hiện sớm hơn giờ task</small>
                             </div>
                         </div>
                         <select class="form-select" id="settingsNotifyLead">
@@ -1603,8 +1614,8 @@ Hệ thống tự nhận diện cột theo tên header, không cần đúng th�
                         <div class="settings-section-head">
                             <i class="bi bi-check2-square"></i>
                             <div>
-                                <h6>Tích hoàn thành job</h6>
-                                <small>Tự bấm hoàn thành trên ô job trong lịch</small>
+                                <h6>Tích hoàn thành task</h6>
+                                <small>Tự bấm hoàn thành trên ô task trong lịch</small>
                             </div>
                         </div>
                         <div class="form-check form-switch job-switch-card">
@@ -1641,12 +1652,10 @@ Hệ thống tự nhận diện cột theo tên header, không cần đúng th�
                                 value="1">
                             <span class="owl-count-badge" id="settingsOwlCountValue">1</span>
                         </div>
-                        <div class="form-text" id="mascotCountHint">Con đầu tiên đậu trên chữ "Lịch Làm Việc", các con
-                            thêm vào sẽ đậu trên nút Thêm Job, Layout, Xem, Job của tôi... Bấm vào cú để "bắn".</div>
                     </section>
                     <section class="settings-section">
-                        <div class="settings-section-head"><i class="bi bi-eye-slash"></i><div><h6>Job ngoài lịch</h6><small>Ẩn khung công việc phát sinh khỏi màn hình làm việc</small></div></div>
-                        <div class="form-check form-switch job-switch-card"><input class="form-check-input" type="checkbox" id="settingsHideOutOfSchedule"><label class="form-check-label" for="settingsHideOutOfSchedule">Ẩn Job ngoài lịch</label></div>
+                        <div class="settings-section-head"><i class="bi bi-eye-slash"></i><div><h6>Task ngoài lịch</h6><small>Ẩn khung công việc phát sinh khỏi màn hình làm việc</small></div></div>
+                        <div class="form-check form-switch job-switch-card"><input class="form-check-input" type="checkbox" id="settingsHideOutOfSchedule"><label class="form-check-label" for="settingsHideOutOfSchedule">Ẩn Task ngoài lịch</label></div>
                     </section>
                 </div>
                 <div class="modal-footer">
@@ -1666,14 +1675,14 @@ Hệ thống tự nhận diện cột theo tên header, không cần đúng th�
                             <i class="bi bi-arrow-left-right"></i>
                         </div>
                         <div class="modern-header-text">
-                            <h5 class="modal-title mb-0">Xác nhận chuyển job</h5>
-                            <p class="modern-header-subtitle mb-0">Có người muốn chuyển/copy job cho bạn</p>
+                            <h5 class="modal-title mb-0">Xác nhận chuyển task</h5>
+                            <p class="modern-header-subtitle mb-0">Có người muốn chuyển/copy task cho bạn</p>
                         </div>
                     </div>
                     <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Đóng"></button>
                 </div>
                 <div class="modal-body">
-                    <p id="transferConfirmMessage" class="mb-3">Bạn có muốn nhận job này không?</p>
+                    <p id="transferConfirmMessage" class="mb-3">Bạn có muốn nhận task này không?</p>
                     <div class="d-flex gap-2">
                         <button class="btn btn-success flex-grow-1" id="transferAcceptBtn">
                             <i class="bi bi-check-circle-fill"></i> Nhận
@@ -1697,14 +1706,14 @@ Hệ thống tự nhận diện cột theo tên header, không cần đúng th�
                             <i class="bi bi-arrow-left-right"></i>
                         </div>
                         <div class="modern-header-text">
-                            <h5 class="modal-title mb-0">Chuyển/copy job trong ngày</h5>
-                            <p class="modern-header-subtitle mb-0">Xác nhận nhận job phát sinh</p>
+                            <h5 class="modal-title mb-0">Chuyển/copy task trong ngày</h5>
+                            <p class="modern-header-subtitle mb-0">Xác nhận nhận task phát sinh</p>
                         </div>
                     </div>
                     <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Đóng"></button>
                 </div>
                 <div class="modal-body">
-                    <p id="quickJobTransferConfirmMessage" class="mb-3">Bạn có muốn nhận job này không?</p>
+                    <p id="quickJobTransferConfirmMessage" class="mb-3">Bạn có muốn nhận task này không?</p>
                     <div class="d-flex gap-2">
                         <button class="btn btn-success flex-grow-1" id="quickJobTransferAcceptBtn">
                             <i class="bi bi-check-circle-fill"></i> Nhận
@@ -1726,8 +1735,8 @@ Hệ thống tự nhận diện cột theo tên header, không cần đúng th�
                     <div class="modern-header-inner">
                         <div class="modern-header-icon"><i class="bi bi-stars"></i></div>
                         <div class="modern-header-text">
-                            <h5 class="modal-title mb-0">✨ Dán → Tạo Job (AI)</h5>
-                            <p class="modern-header-subtitle mb-0">Dán tin nhắn, email, ghi chú — AI tự tách thành job
+                            <h5 class="modal-title mb-0">✨ Dán → Tạo Task (AI)</h5>
+                            <p class="modern-header-subtitle mb-0">Dán tin nhắn, email, ghi chú — AI tự tách thành task
                             </p>
                         </div>
                     </div>
@@ -1745,6 +1754,7 @@ Hệ thống tự nhận diện cột theo tên header, không cần đúng th�
                                     AI Studio</a>.
                                 Key chỉ lưu trên máy bạn (localStorage), không gửi đi đâu khác.
                             </p>
+                            <label class="form-label" for="aiKeyInput">Khóa API Gemini</label>
                             <div class="input-group">
                                 <input type="password" class="form-control" id="aiKeyInput" placeholder="AIzaSy...">
                                 <button class="btn btn-save" type="button" id="aiKeySaveBtn">
@@ -1805,8 +1815,8 @@ Thứ 6 hàng tuần gửi báo cáo cho sếp."></textarea>
                     <div id="aiResultStep" class="ai-step d-none">
                         <div class="ai-result-header">
                             <div>
-                                <h6 class="mb-1"><i class="bi bi-list-check"></i> Job tìm được</h6>
-                                <small class="text-muted" id="aiResultCount">0 job</small>
+                                <h6 class="mb-1"><i class="bi bi-list-check"></i> Task tìm được</h6>
+                                <small class="text-muted" id="aiResultCount">0 task</small>
                             </div>
                             <button type="button" class="btn btn-outline-secondary btn-sm" id="aiBackToPasteBtn">
                                 <i class="bi bi-arrow-left"></i> Dán lại
@@ -1819,7 +1829,7 @@ Thứ 6 hàng tuần gửi báo cáo cho sếp."></textarea>
                 <div class="modal-footer">
                     <button type="button" class="btn btn-cancel" data-bs-dismiss="modal">Hủy</button>
                     <button type="button" class="btn btn-save d-none" id="aiCreateJobsBtn">
-                        <i class="bi bi-check-circle-fill"></i> Tạo <span id="aiCreateCount">0</span> job
+                        <i class="bi bi-check-circle-fill"></i> Tạo <span id="aiCreateCount">0</span> task
                         <div class="btn-shine"></div>
                     </button>
                 </div>
@@ -1867,26 +1877,26 @@ Thứ 6 hàng tuần gửi báo cáo cho sếp."></textarea>
                                     <i class="bi bi-calendar2-week-fill"></i>
                                     <div>
                                         <div class="ia-h1">Lịch làm việc</div>
-                                        <div class="ia-h2">Quản lý job định kỳ</div>
+                                        <div class="ia-h2">Quản lý task định kỳ</div>
                                     </div>
                                 </div>
                                 <div class="ia-col-body">
-                                    <div class="ia-item">Thêm / Sửa / Xóa Job<span>Một lần · hằng ngày · hằng tuần · 2 tuần/lần · hằng tháng. Nhập giờ bắt đầu và thời lượng theo phút; mặc định 30 phút. Job hằng ngày có thể loại trừ các ngày trong tuần.</span></div>
-                                    <div class="ia-item">Lịch cố định / Timeline<span>Chọn tab trên lịch để đổi cách xem. Timeline hiển thị thời lượng, job đang chạy và cảnh báo trùng giờ; kéo job để đổi giờ sau khi xác nhận.</span></div>
-                                    <div class="ia-item">Job đang làm vẫn sáng<span>Job chỉ mờ khi đến giờ kết thúc = giờ bắt đầu + thời lượng, kể cả qua nửa đêm hoặc có giờ tùy chỉnh. Ví dụ: 09:00, thời lượng 120 phút → sáng đến 11:00.</span></div>
-                                    <div class="ia-item">Checklist theo từng lần làm<span>Nhập mỗi dòng một bước khi tạo/sửa job (tối đa 50 bước). Mở chi tiết từ lịch để tích tiến độ; mỗi lần xuất hiện có checklist riêng.</span></div>
-                                    <div class="ia-item">Tạm dừng job<span>Job tạm dừng không hiện trên lịch &amp; không
+                                    <div class="ia-item">Thêm / Sửa / Xóa Task<span>Một lần · hằng ngày · hằng tuần · 2 tuần/lần · hằng tháng. Nhập giờ bắt đầu và thời lượng theo phút; mặc định 30 phút. Task hằng ngày có thể loại trừ các ngày trong tuần.</span></div>
+                                    <div class="ia-item">Lịch cố định / Timeline<span>Chọn tab trên lịch để đổi cách xem. Timeline hiển thị thời lượng, task đang chạy và cảnh báo trùng giờ; kéo task để đổi giờ sau khi xác nhận.</span></div>
+                                    <div class="ia-item">Task đang làm vẫn sáng<span>Task chỉ mờ khi đến giờ kết thúc = giờ bắt đầu + thời lượng, kể cả qua nửa đêm hoặc có giờ tùy chỉnh. Ví dụ: 09:00, thời lượng 120 phút → sáng đến 11:00.</span></div>
+                                    <div class="ia-item">Checklist theo từng lần làm<span>Nhập mỗi dòng một bước khi tạo/sửa task (tối đa 50 bước). Mở chi tiết từ lịch để tích tiến độ; mỗi lần xuất hiện có checklist riêng.</span></div>
+                                    <div class="ia-item">Tạm dừng task<span>Task tạm dừng không hiện trên lịch &amp; không
                                             nhắc</span></div>
                                     <div class="ia-item">Kéo-thả đổi ngày<span>Chỉ ảnh hưởng ngày đó, giữ nguyên
                                             giờ</span></div>
                                     <div class="ia-item">Tùy chỉnh cạnh giờ<span>Đổi giờ / dời ngày / ghi chú nhanh cho riêng lần xuất hiện đó.</span></div>
-                                    <div class="ia-item">Tích hoàn thành ✓<span>Bật trong Cài đặt · bấm ✓ trên ô job ·
+                                    <div class="ia-item">Tích hoàn thành ✓<span>Bật trong Cài đặt · bấm ✓ trên ô task ·
                                             hết thời lượng mà chưa tích sẽ được đánh dấu chưa xong. Tắt chế độ này thì không cần tích thủ công.</span></div>
-                                    <div class="ia-item">Chuyển / Copy Job<span>Chỉ gửi được cho người cùng bộ phận ·
+                                    <div class="ia-item">Chuyển / Copy Task<span>Chỉ gửi được cho người cùng bộ phận ·
                                             người nhận cần xác nhận</span></div>
-                                    <div class="ia-item">Job ngoài lịch<span>Việc phát sinh, không lặp lại</span></div>
-                                    <div class="ia-item">Tìm kiếm job<span>Lọc theo tiêu đề / nội dung</span></div>
-                                    <div class="ia-item">Job của tôi<span>Danh sách job đang hoạt động</span></div>
+                                    <div class="ia-item">Task ngoài lịch<span>Việc phát sinh, không lặp lại</span></div>
+                                    <div class="ia-item">Tìm kiếm task<span>Lọc theo tiêu đề / nội dung</span></div>
+                                    <div class="ia-item">Task của tôi<span>Danh sách task đang hoạt động</span></div>
                                 </div>
                             </div>
 
@@ -1895,24 +1905,24 @@ Thứ 6 hàng tuần gửi báo cáo cho sếp."></textarea>
                                 <div class="ia-col-head">
                                     <i class="bi bi-chat-dots-fill"></i>
                                     <div>
-                                        <div class="ia-h1">Job trong ngày</div>
+                                        <div class="ia-h1">Task trong ngày</div>
                                         <div class="ia-h2">Khung chat real-time</div>
                                     </div>
                                 </div>
                                 <div class="ia-col-body">
-                                    <div class="ia-item">Báo job phát sinh<span>Kèm hạn chót tùy chọn · chỉ người cùng
+                                    <div class="ia-item">Báo task phát sinh<span>Kèm hạn chót tùy chọn · chỉ người cùng
                                             bộ phận thấy</span></div>
-                                    <div class="ia-item">Nhận job / Chỉ định người nhận<span>Người được chỉ định có thể
+                                    <div class="ia-item">Nhận task / Chỉ định người nhận<span>Người được chỉ định có thể
                                             nhận hoặc từ chối</span></div>
-                                    <div class="ia-item">Chuyển / Copy job trong ngày<span>Cần người nhận xác
+                                    <div class="ia-item">Chuyển / Copy task trong ngày<span>Cần người nhận xác
                                             nhận</span></div>
                                     <div class="ia-item">Cảnh báo quá hạn / trễ hạn<span>Tô đỏ khi trễ</span></div>
-                                    <div class="ia-item">Hoàn thành job trong ngày<span>Người đang nhận job bấm Hoàn thành. Kết quả hiển thị thời gian làm, sớm/trễ so với hạn chót và báo cho người tạo, người chỉ định.</span></div>
-                                    <div class="ia-item">Tab "Chung" / "Của tôi"<span>Xem job của mình đang làm &amp; đã
+                                    <div class="ia-item">Hoàn thành task trong ngày<span>Người đang nhận task bấm Hoàn thành. Kết quả hiển thị thời gian làm, sớm/trễ so với hạn chót và báo cho người tạo, người chỉ định.</span></div>
+                                    <div class="ia-item">Tab "Chung" / "Của tôi"<span>Xem task của mình đang làm &amp; đã
                                             xong</span></div>
                                     <div class="ia-item">Tìm kiếm &amp; lọc<span>Trạng thái · người phụ trách</span>
                                     </div>
-                                    <div class="ia-item">Sửa / Xóa job<span>Chỉ người tạo job</span></div>
+                                    <div class="ia-item">Sửa / Xóa task<span>Chỉ người tạo task</span></div>
                                 </div>
                             </div>
 
@@ -1931,8 +1941,8 @@ Thứ 6 hàng tuần gửi báo cáo cho sếp."></textarea>
                                             nhân…</span></div>
                                     <div class="ia-item">Xem lịch off mọi người<span>Bấm tên thành viên để lọc
                                             riêng</span></div>
-                                    <div class="ia-item">Job tự động dời<span>Job rơi vào ngày off hoặc ngày lễ → dời lên ngày làm việc liền trước (màu hồng). Xem trước các job bị ảnh hưởng trước khi lưu off.</span></div>
-                                    <div class="ia-item">Xóa lịch off<span>Job tự trở về ngày bình thường</span></div>
+                                    <div class="ia-item">Task tự động dời<span>Task rơi vào ngày off hoặc ngày lễ → dời lên ngày làm việc liền trước (màu hồng). Xem trước các task bị ảnh hưởng trước khi lưu off.</span></div>
+                                    <div class="ia-item">Xóa lịch off<span>Task tự trở về ngày bình thường</span></div>
                                     <div class="ia-item">Lịch lễ theo năm<span>Điều chỉnh ngày bắt đầu 5 ngày Tết và ngày nghỉ liền kề 02/09 trong lịch off. Không tự cộng ngày nghỉ bù hoặc hoán đổi.</span></div>
                                     <div class="ia-item">Sự kiện cá nhân / bộ phận<span>Chuột phải vào ngày để thêm sự kiện, giờ và ghi chú; chọn Chỉ mình tôi hoặc Cả bộ phận của tôi. Chỉ người tạo được sửa/xóa, thành viên cùng bộ phận được xem sự kiện chung. Hỗ trợ lặp theo tuần, tháng, năm dương lịch hoặc năm âm lịch và ngày kết thúc. Sự kiện hiển thị nhãn xanh dương, không đăng ký off.</span></div>
                                 </div>
@@ -1955,7 +1965,7 @@ Thứ 6 hàng tuần gửi báo cáo cho sếp."></textarea>
                                     <div class="ia-item">Quay số thuyết trình<span>Ngẫu nhiên công bằng · thêm/bớt ô
                                             trùng tên · tự xếp lịch Thứ 2</span></div>
                                     <div class="ia-item">Đăng ký lịch off<span>Xem &amp; quản lý ngày nghỉ</span></div>
-                                    <div class="ia-item">Thống kê job<span>Xem user nào đang có nhiều job và chiếm nhiều
+                                    <div class="ia-item">Thống kê task<span>Xem user nào đang có nhiều task và chiếm nhiều
                                             thời gian</span></div>
                                     <div class="ia-item">Update giờ làm việc<span>Trên Windows, mở start-server.pyw, nhập tài khoản IBM rồi bật server. Sau đó dùng Update giờ làm việc để lấy giờ Motion/Station; M/S hiện ở góc ngày, có xác nhận khi trùng ngày.</span></div>
                                     <div class="ia-item">Tính lương<span>Ước tính thu nhập &amp; thực lãnh trong tháng
@@ -1975,15 +1985,15 @@ Thứ 6 hàng tuần gửi báo cáo cho sếp."></textarea>
                                 <div class="ia-col-body">
                                     <div class="ia-item">Chuông thông báo<span>Tổng hợp 30 ngày gần nhất + số chưa
                                             đọc</span></div>
-                                    <div class="ia-item">Chờ bạn xác nhận<span>Lời mời / chuyển-copy job bị lỡ — bấm
+                                    <div class="ia-item">Chờ bạn xác nhận<span>Lời mời / chuyển-copy task bị lỡ — bấm
                                             "Xem lại"</span></div>
-                                    <div class="ia-item">Nhắc job trên desktop<span>Bật khi mở app lần đầu · nhắc trước
+                                    <div class="ia-item">Nhắc task trên desktop<span>Bật khi mở app lần đầu · nhắc trước
                                             N phút hoặc đúng giờ</span></div>
                                     <div class="ia-item">Nút trong thông báo<span>Hoàn thành · Đợi tí = nhắc lại sau 10
                                             phút</span></div>
-                                    <div class="ia-item">Tích hoàn thành job<span>Bật/tắt yêu cầu tích hoàn thành thủ công. Khi bật, chỉ các lần job từ ngày bật trở đi cần tích.</span></div>
+                                    <div class="ia-item">Tích hoàn thành task<span>Bật/tắt yêu cầu tích hoàn thành thủ công. Khi bật, chỉ các lần task từ ngày bật trở đi cần tích.</span></div>
                                     <div class="ia-item">Quyền sử dụng<span>Đấng tối cao có thể cấp quyền Xem / Thêm / Sửa / Xóa theo từng chức năng. Chức năng không có quyền xem sẽ bị ẩn; chỉ các nút đã được tích quyền mới hiển thị. User chưa được cấp quyền sẽ không thấy chức năng; thay đổi quyền sẽ có thông báo ban hoặc thu hồi phước lành, kèm các quyền cụ thể. Mở form thông báo riêng trong Thông tin tài khoản → Phước lành của tôi; Đấng tối cao có trạng thái Toàn quyền riêng.</span></div>
-                                    <div class="ia-item">Quản lý thành viên của Đấng tối cao<span>Vào Thông tin tài khoản → Đấng tối cao → chọn thành viên. Chuyển tab Hồ sơ / Công việc / Phước lành / Tùy chọn. Tìm hoặc lọc job, bấm Sửa để mở form riêng rồi Lưu hoặc Hủy. Xóa có hộp xác nhận rõ tên job; đổi thành viên khi chưa lưu sẽ được nhắc. Đấng tối cao có thể sửa hoặc xóa job của người khác.</span></div>
+                                    <div class="ia-item">Quản lý thành viên của Đấng tối cao<span>Vào Thông tin tài khoản → Đấng tối cao → chọn thành viên. Chuyển tab Hồ sơ / Công việc / Phước lành / Tùy chọn. Tìm hoặc lọc task, bấm Sửa để mở form riêng rồi Lưu hoặc Hủy. Xóa có hộp xác nhận rõ tên task; đổi thành viên khi chưa lưu sẽ được nhắc. Đấng tối cao có thể sửa hoặc xóa task của người khác.</span></div>
                                     <div class="ia-item">Chủ đề Header<span>Mặc định, Tết, Trung Thu, Noel, Halloween...
                                             kèm hiệu ứng rơi toàn màn hình</span></div>
                                     <div class="ia-item">Linh vật (Mascot)<span>Cú, Rồng, Thỏ, Tuần lộc, Ma... đậu trên
@@ -2005,10 +2015,10 @@ Thứ 6 hàng tuần gửi báo cáo cho sếp."></textarea>
                                     <div class="ia-item">Ẩn / hiện Sidebar<span>Nút ở tiêu đề Lịch làm việc</span></div>
                                     <div class="ia-item">Hiện / ẩn Chủ Nhật<span>Toggle ở tiêu đề Lịch làm việc</span>
                                     </div>
-                                    <div class="ia-item">Xem job hôm nay<span>Bấm Xem dữ liệu để xem Timeline và danh sách job theo ca ngày 07:00–20:00 hoặc ca đêm 20:00–07:00. Vạch đỏ chỉ giờ hiện tại, viền cầu vồng chỉ job đang chạy; bấm job để mở chi tiết.</span></div>
-                                    <div class="ia-item">Tạo job bằng AI<span>Mở công cụ AI, cấu hình khóa API theo hộp thoại rồi dán tin nhắn/email/ghi chú. Kiểm tra và sửa tên, lịch, giờ, thời lượng trước khi tạo các job đã chọn.</span></div>
-                                    <div class="ia-item">Hồ sơ cá nhân<span>Đổi avatar, tên hiển thị, bộ phận và ca làm việc. Khi đổi ca, có thể chuyển giờ các job hiện tại hoặc giữ nguyên.</span></div>
-                                    <div class="ia-item">Mở folder nhanh<span>Bấm vào đường dẫn trong nội dung Job để
+                                    <div class="ia-item">Xem task hôm nay<span>Bấm Xem dữ liệu để xem Timeline và danh sách task theo ca ngày 07:00–20:00 hoặc ca đêm 20:00–07:00. Vạch đỏ chỉ giờ hiện tại, viền cầu vồng chỉ task đang chạy; bấm task để mở chi tiết.</span></div>
+                                    <div class="ia-item">Tạo task bằng AI<span>Mở công cụ AI, cấu hình khóa API theo hộp thoại rồi dán tin nhắn/email/ghi chú. Kiểm tra và sửa tên, lịch, giờ, thời lượng trước khi tạo các task đã chọn.</span></div>
+                                    <div class="ia-item">Hồ sơ cá nhân<span>Đổi avatar, tên hiển thị, bộ phận và ca làm việc. Khi đổi ca, có thể chuyển giờ các task hiện tại hoặc giữ nguyên.</span></div>
+                                    <div class="ia-item">Mở folder nhanh<span>Bấm vào đường dẫn trong nội dung Task để
                                             copy path</span></div>
                                 </div>
                             </div>
@@ -2016,11 +2026,11 @@ Thứ 6 hàng tuần gửi báo cáo cho sếp."></textarea>
                         </div>
 
                         <!-- ===== LUỒNG XỬ LÝ JOB ===== -->
-                        <div class="ia-flow-title">Luồng xử lý Job</div>
+                        <div class="ia-flow-title">Luồng xử lý Task</div>
                         <div class="ia-flow-box">
                             <div class="ia-flow-row">
                                 <div class="ia-flow-step">
-                                    <div class="n">1. Tạo Job</div>
+                                    <div class="n">1. Tạo Task</div>
                                     <div class="d">Định kỳ hoặc phát sinh</div>
                                 </div>
                                 <div class="ia-flow-arrow"><i class="bi bi-arrow-right"></i></div>
@@ -2047,20 +2057,20 @@ Thứ 6 hàng tuần gửi báo cáo cho sếp."></textarea>
                                 <div class="ia-flow-arrow"><i class="bi bi-arrow-right"></i></div>
                                 <div class="ia-flow-step">
                                     <div class="n">6. Hoàn thành</div>
-                                    <div class="d">Job trong ngày: báo người tạo / chỉ định</div>
+                                    <div class="d">Task trong ngày: báo người tạo / chỉ định</div>
                                 </div>
                             </div>
                         </div>
 
                         <!-- ===== CHÚ THÍCH MÀU ===== -->
-                        <div class="ia-flow-title">Chú thích màu loại job</div>
+                        <div class="ia-flow-title">Chú thích màu loại task</div>
                         <div class="ia-flow-box">
                             <div class="ia-legend-grid">
                                 <div class="ia-legend-item">
                                     <span class="ia-legend-color once"></span>
                                     <div>
                                         <div class="ia-legend-name">Once</div>
-                                        <div class="ia-legend-desc">Job một lần</div>
+                                        <div class="ia-legend-desc">Task một lần</div>
                                     </div>
                                 </div>
                                 <div class="ia-legend-item">
@@ -2095,14 +2105,14 @@ Thứ 6 hàng tuần gửi báo cáo cho sếp."></textarea>
                                     <span class="ia-legend-color shifted"></span>
                                     <div>
                                         <div class="ia-legend-name">Dời / Off</div>
-                                        <div class="ia-legend-desc">Job dời do off hoặc kéo-thả</div>
+                                        <div class="ia-legend-desc">Task dời do off hoặc kéo-thả</div>
                                     </div>
                                 </div>
                                 <div class="ia-legend-item">
                                     <span class="ia-legend-color presenter"></span>
                                     <div>
                                         <div class="ia-legend-name">Thuyết trình</div>
-                                        <div class="ia-legend-desc">Job chỉ định qua quay số</div>
+                                        <div class="ia-legend-desc">Task chỉ định qua quay số</div>
                                     </div>
                                 </div>
                                 <div class="ia-legend-item">
@@ -2133,13 +2143,13 @@ Thứ 6 hàng tuần gửi báo cáo cho sếp."></textarea>
                             <i class="bi bi-person-plus-fill"></i>
                         </div>
                         <div class="modern-header-text">
-                            <h5 class="modal-title mb-0">Bạn được chỉ định nhận job</h5>
-                            <p class="modern-header-subtitle mb-0">Xác nhận nhận job trong ngày</p>
+                            <h5 class="modal-title mb-0">Bạn được chỉ định nhận task</h5>
+                            <p class="modern-header-subtitle mb-0">Xác nhận nhận task trong ngày</p>
                         </div>
                     </div>
                 </div>
                 <div class="modal-body">
-                    <p id="quickJobInviteMessage" class="mb-3">Bạn có muốn nhận job này không?</p>
+                    <p id="quickJobInviteMessage" class="mb-3">Bạn có muốn nhận task này không?</p>
                     <div class="d-flex gap-2">
                         <button class="btn btn-success flex-grow-1" id="quickJobInviteAcceptBtn">
                             <i class="bi bi-check-circle-fill"></i> Nhận
@@ -2162,7 +2172,7 @@ Thứ 6 hàng tuần gửi báo cáo cho sếp."></textarea>
                         <div class="modern-header-icon"><i class="bi bi-bar-chart-fill"></i></div>
                         <div class="modern-header-text">
                             <h5 class="modal-title mb-0">Thống kê thời gian làm việc</h5>
-                            <p class="modern-header-subtitle mb-0">Xem user nào đang có nhiều job và chiếm nhiều thời
+                            <p class="modern-header-subtitle mb-0">Xem user nào đang có nhiều task và chiếm nhiều thời
                                 gian</p>
                         </div>
                     </div>
@@ -2195,11 +2205,11 @@ Thứ 6 hàng tuần gửi báo cáo cho sếp."></textarea>
                     </div>
 
                     <div class="stats-chart-section">
-                        <div class="stats-chart-header"><h6>Giờ làm từng ngày trong tuần</h6><small class="text-muted">Thứ Hai–Chủ nhật · Theo lịch job · Bấm tên để ẩn/hiện user</small></div>
+                        <div class="stats-chart-header"><h6>Giờ làm từng ngày trong tuần</h6><small class="text-muted">Thứ Hai–Chủ nhật · Theo lịch task · Bấm tên để ẩn/hiện user</small></div>
                         <div id="statsLineChart"></div>
                     </div>
                     <div class="stats-table-section">
-                        <h6><i class="bi bi-list-ul"></i> Chi tiết job theo user</h6>
+                        <h6><i class="bi bi-list-ul"></i> Chi tiết task theo user</h6>
                         <div id="statsTable" class="table-responsive"></div>
                     </div>
                 </div>
@@ -2221,7 +2231,7 @@ Thứ 6 hàng tuần gửi báo cáo cho sếp."></textarea>
         <div id="attendancePetPreview" class="attendance-pet-preview" role="button" tabindex="0" aria-label="Thú cưng hiện tại. Nhấn để xem thử chiêu thức"></div>
         <div class="pet-preview-name">
             <div class="pet-preview-identity"><h4 id="attendancePetName">Đang tải…</h4><small id="attendancePetOwnSkill" hidden></small></div>
-            <button type="button" class="btn btn-outline-primary" id="attendancePetNicknameEdit" aria-controls="attendancePetNicknameForm" aria-expanded="false" aria-label="Edit tên thú cưng"><i class="bi bi-pencil" aria-hidden="true"></i> Sửa tên</button>
+            <button type="button" class="btn btn-outline-primary u438-control" id="attendancePetNicknameEdit" aria-controls="attendancePetNicknameForm" aria-expanded="false" aria-label="Edit tên thú cưng"><i class="bi bi-pencil" aria-hidden="true"></i> Sửa tên</button>
         </div>
         <section id="attendancePetSkillCard" class="pet-own-skill" aria-labelledby="attendancePetSkillTitle" hidden>
             <div id="attendancePetSkillArt" class="pet-own-skill-art" aria-hidden="true"></div>
@@ -2232,7 +2242,7 @@ Thứ 6 hàng tuần gửi báo cáo cho sếp."></textarea>
             <label class="visually-hidden" for="attendancePetNickname">Tên riêng của thú cưng</label>
             <div>
                 <input id="attendancePetNickname" type="text" maxlength="60" autocomplete="off" placeholder="Tên riêng của thú cưng" aria-describedby="attendancePetNicknameHint">
-                <button type="submit" class="btn btn-outline-primary" id="attendancePetNicknameSave">Lưu tên</button>
+                <button type="submit" class="btn btn-outline-primary u438-control" id="attendancePetNicknameSave">Lưu tên</button>
                 <button type="button" class="btn btn-outline-secondary" id="attendancePetNicknameCancel">Hủy</button>
             </div>
             <small id="attendancePetNicknameHint">Tối đa 30 ký tự. Để trống để dùng tên loài.</small>
@@ -2266,6 +2276,9 @@ Thứ 6 hàng tuần gửi báo cáo cho sếp."></textarea>
                     <li><strong>Băng Hùng Cực Quang · cấp 40</strong><span>Chọn nhánh Thú Bắc Cực khi đạt cấp 9. Băng Hùng Ngự Cực Quang là cú nhảy áp sát, bổ hai bộ móng vuốt băng từ trên cao và giáng sét tại điểm chạm. Bấm Xem thử trên thẻ thú cưng để xem tuyệt chiêu.</span></li>
                     <li><strong>Thiên Giáp Tử Tinh · cấp 40</strong><span>Thiên Giáp có đôi càng bọc giáp, ba đuôi tinh thể và lõi xanh trên mai. Bấm Xem thử trên thẻ thú cưng để xem Thiên Giáp Đoạt Ảnh giáng cả hai càng xuống đối thủ.</span></li>
                     <li><strong>Godzilla Hạch Quang · cấp 40</strong><span>Godzilla khoác giáp hắc thạch với lõi dung nham sáng trên ngực. Khi tung Đế Uy Hạch Quang, Godzilla dang cánh rồi quạt luồng gió xoáy cuốn tàn lửa về phía đối thủ. Bấm Xem thử trên thẻ thú cưng để xem tuyệt chiêu.</span></li>
+                    <li><strong>Ngộ Không · Tề Thiên Đại Thánh · cấp 40</strong><span>Nhánh King Kong tiến hóa thành Ngộ Không ở cấp 40. Khi tung Tề Thiên Trấn Sơn Hà, Ngộ Không vung Như Ý Thiết Bảng qua vai rồi giáng xuống tạo sóng chấn động. Bấm Xem thử trên thẻ thú cưng để xem tuyệt chiêu.</span></li>
+                    <li><strong>Lôi Tượng Cửu Thiên · cấp 40</strong><span>Lôi Tượng thuộc nhánh Thú Thảo Nguyên, có giáp đồng, ngà sét xanh và trượng sấm. Tuyệt chiêu Lôi Tượng Giáng Thiên Lôi tạo vòng sét tại điểm chạm.</span></li>
+                    <li><strong>Cửu Anh · cấp 40</strong><span>Cửu Xà của nhánh Bò sát Đầm Lầy tiến hóa thành Cửu Anh chín đầu, với thân thuôn, đuôi cuộn và gai đỏ chạy dọc sống cổ. Tuyệt chiêu Cửu Anh Thủy Hỏa Triều phun nước và lửa về phía đối thủ.</span></li>
                 </ul>
                 <div id="attendancePetRoad"></div>
             </section>
@@ -2482,7 +2495,7 @@ Thứ 6 hàng tuần gửi báo cáo cho sếp."></textarea>
         <div id="petRankingPreviewModel" class="pet-battle-model" aria-hidden="true"><span id="petRankingPreviewArt"></span></div>
     </dialog>
     <dialog id="attendancePetBranchDialog" class="pet-branch-dialog" aria-labelledby="attendancePetBranchTitle"><header><div><small>MỞ KHÓA TỪ CẤP 9</small><h5 id="attendancePetBranchTitle">Chọn nhánh tiến hóa</h5></div><button type="button" id="attendancePetBranchClose" aria-label="Đóng">✕</button></header><section id="attendancePetBranchPanel" class="pet-branch-panel" hidden><p id="attendancePetBranchHint"></p><div class="pet-branch-options" id="attendancePetBranchOptions"></div><p id="attendancePetBranchStatus" class="attendance-pet-status" role="status"></p></section></dialog>
-    <button type="button" class="quick-chat-toggle" id="quickChatToggleBtn" title="Job trong ngày">
+    <button type="button" class="quick-chat-toggle" id="quickChatToggleBtn" title="Task trong ngày">
         <i class="bi bi-chat-dots-fill"></i>
         <span class="quick-chat-badge d-none" id="quickChatBadge">0</span>
     </button>
@@ -2505,7 +2518,7 @@ Thứ 6 hàng tuần gửi báo cáo cho sếp."></textarea>
                 <input type="file" id="sharedNotesFile" accept="image/png,image/jpeg,image/webp,image/gif" hidden>
             </div>
             <div id="sharedNotesEditor" class="shared-notes-editor" contenteditable="true" role="textbox" aria-multiline="true" aria-label="Nội dung ghi chú" data-placeholder="Nhập ghi chú, dán ảnh hoặc bảng…"></div>
-            <div class="shared-notes-send"><small id="sharedNotesStatus" role="status"></small><button type="button" id="sharedNotesCancelEdit" class="btn btn-outline-secondary" hidden>Hủy sửa</button><button type="submit" id="sharedNotesSend" class="btn btn-primary"><i class="bi bi-send-fill"></i> Gửi ghi chú</button></div>
+            <div class="shared-notes-send"><small id="sharedNotesStatus" role="status"></small><button type="button" id="sharedNotesCancelEdit" class="btn btn-outline-secondary" hidden>Hủy sửa</button><button type="submit" id="sharedNotesSend" class="btn btn-primary u438-control"><i class="bi bi-send-fill"></i> Gửi ghi chú</button></div>
         </form>
     </aside>
 
@@ -2514,7 +2527,7 @@ Thứ 6 hàng tuần gửi báo cáo cho sếp."></textarea>
             <div class="quick-chat-header-title">
                 <i class="bi bi-lightning-charge-fill"></i>
                 <div>
-                    <h6>Job trong ngày</h6>
+                    <h6>Task trong ngày</h6>
                     <small id="quickChatDateLabel">Hôm nay</small>
                 </div>
             </div>
@@ -2534,7 +2547,7 @@ Thứ 6 hàng tuần gửi báo cáo cho sếp."></textarea>
             <div class="quick-chat-filter-row-top">
                 <input type="search" id="quickChatSearchInput" class="quick-chat-search-input" name="quickchat-search-q"
                     autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"
-                    placeholder="🔍 Tìm nội dung job...">
+                    placeholder="🔍 Tìm nội dung task...">
                 <button type="button" class="quick-chat-filter-toggle" id="quickChatFilterToggle"
                     title="Bộ lọc nâng cao" aria-expanded="false" aria-controls="quickChatFilterExtra">
                     <i class="bi bi-funnel-fill"></i>
@@ -2555,20 +2568,20 @@ Thứ 6 hàng tuần gửi báo cáo cho sếp."></textarea>
             </div>
         </div>
         <div class="quick-chat-messages" id="quickChatMessages">
-            <p class="quick-chat-empty">Chưa có job phát sinh nào trong hôm nay. Hãy nhập bên dưới để báo cho mọi người!
+            <p class="quick-chat-empty">Chưa có task phát sinh nào trong hôm nay. Hãy nhập bên dưới để báo cho mọi người!
             </p>
         </div>
         <div class="quick-chat-input-row">
             <div class="quick-chat-input-col">
                 <textarea id="quickChatInput" class="quick-chat-input" rows="1"
-                    placeholder="Nhập nội dung job phát sinh trong ngày..."></textarea>
+                    placeholder="Nhập nội dung task phát sinh trong ngày..."></textarea>
                 <div class="quick-chat-deadline-row">
                     <i class="bi bi-alarm"></i>
                     <span>Hạn chót (tùy chọn):</span>
                     <input type="time" id="quickChatDeadlineInput" class="quick-chat-deadline-input">
                 </div>
             </div>
-            <button type="button" class="quick-chat-send-btn" id="quickChatSendBtn" title="Gửi">
+            <button type="button" class="quick-chat-send-btn u438-control" id="quickChatSendBtn" title="Gửi">
                 <i class="bi bi-send-fill"></i>
             </button>
         </div>
@@ -2601,7 +2614,7 @@ Thứ 6 hàng tuần gửi báo cáo cho sếp."></textarea>
     <div class="noel-room-decor" aria-hidden="true"><svg class="noel-ribbon-tree" viewBox="0 0 120 184"><use href="#noel-ribbon-tree"/></svg><svg class="noel-golden-deer" viewBox="0 0 150 156"><use href="#noel-golden-deer"/></svg></div>
     <div class="noel-fairy-lights noel-global-lights" aria-hidden="true"><svg viewBox="0 0 280 98" focusable="false"><use href="#noel-wire-strand"/></svg><svg viewBox="0 0 280 98" focusable="false"><use href="#noel-wire-strand"/></svg><svg viewBox="0 0 280 98" focusable="false"><use href="#noel-wire-strand"/></svg><svg viewBox="0 0 280 98" focusable="false"><use href="#noel-wire-strand"/></svg><svg viewBox="0 0 280 98" focusable="false"><use href="#noel-wire-strand"/></svg><svg viewBox="0 0 280 98" focusable="false"><use href="#noel-wire-strand"/></svg><svg viewBox="0 0 280 98" focusable="false"><use href="#noel-wire-strand"/></svg><svg viewBox="0 0 280 98" focusable="false"><use href="#noel-wire-strand"/></svg></div>
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
-    <script type="module" src="app.js?v=20261212-godzilla-gust"></script>
+    <script type="module" src="app.js?v=20261212-compact-fields"></script>
 </body>
 
 </html>
