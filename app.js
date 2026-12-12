@@ -870,7 +870,8 @@ function petTeamBotFighter(room,index,players){
     const level=teammate?.appearance.level||Math.max(1,...rivals.map(rival=>rival?.appearance.level||0));
     const branches=selectablePetBranches.map(([key])=>key);
     const branch=level>9?branches[(level+index)%branches.length]:null;
-    const form=attendancePetCatalog(branch)[level-1];
+    const baseForm=attendancePetCatalog(branch)[Math.min(ATTENDANCE_PET_MAX_LEVEL,level)-1];
+    const form=level>=ATTENDANCE_PET_ASCENDED_LEVEL?{...baseForm,name:PET_ASCENDED_NAMES[branch]}:baseForm;
     const front=index%2===0;
     const threat=rivals.reduce((sum,rival)=>sum+(rival?.stats?.attack||0)-(rival?.stats?.magic||0),0);
     const weights=front?[14,14,12,8,8,10,8,26]:[23,23,5,5,5,12,17,10];
@@ -1458,12 +1459,12 @@ const PET_ASCENDED_ATTACKS={
     dino:['Long Uy Chấn Cửu Tiêu','cleave','water-cleave','glaive','Thanh Long giáng đòn, cuốn sóng dữ về phía đối thủ.'],
     bird:['Chu Tước Giáng Nhật','thrust','flame-feather','spear','Chu Tước sải cánh, lao tới trong luồng lửa rực như mặt trời.'],
     beast:['Bạch Hổ Chấn Sơn Hà','cross','silver-claw','blades','Bạch Hổ vồ tới, để lại hai vệt sáng bạc đan chéo.'],
-    arthropod:['Thiên Giáp Đoạt Ảnh','cleave','pincer','scythe','Thiên Giáp Tử Tinh dồn sức rồi giáng đòn từ trên cao.'],
-    arctic:['Băng Hùng Ngự Cực Quang','cleave','frost-claw','axe','Băng Hùng giáng đòn cuốn theo hàn khí vùng cực.'],
+    arthropod:['Thiên Giáp Đoạt Ảnh','cleave','pincer','pincers','Thiên Giáp Tử Tinh nâng đôi càng bọc giáp rồi giáng xuống đối thủ.'],
+    arctic:['Băng Hùng Ngự Cực Quang','double-slam','lightning','claws','Băng Hùng nhảy áp sát, bổ cả hai bộ móng vuốt từ trên cao và giáng sét tại điểm chạm.'],
     savanna:['Lôi Tượng Giáng Thiên Lôi','cleave','lightning','mace','Lôi Tượng giáng đòn khiến sấm điện lan ra từ điểm va chạm.'],
     swamp:['Cửu Xà Trấn Thâm Uyên','thrust','venom','trident','Cửu Xà hội tụ độc khí từ vực sâu rồi lao thẳng vào đối thủ.'],
-    plant:['Mộc Linh Hiệu Lệnh Vạn Diệp','bow','leaf','bow','Mộc Linh gọi sức sống của rừng cổ, phóng một luồng lá về phía đối thủ.'],
-    gorilla:['Đế Uy Hạch Quang','cannon','nuclear','cannon','Godzilla giải phóng năng lượng hạt nhân thành loạt cầu dung nham.'],
+    plant:['Mộc Linh Hiệu Lệnh Vạn Diệp','bow','leaf','bow','Mộc Linh tụ linh hỏa lục ngọc rồi phóng một mũi lá về phía đối thủ.'],
+    gorilla:['Đế Uy Hạch Quang','wing-gust','wind',null,'Godzilla dang cánh hắc thạch rồi quạt luồng gió xoáy cuốn tàn lửa về phía đối thủ.'],
     titanape:['Sơn Vương Chấn Thiên Địa','cleave','double-slam','maul','King Kong dồn sức của núi đá vào một đòn giáng rung chuyển chiến trường.']
 };
 function petBattleSkill({form,level,branch}){
@@ -1495,7 +1496,7 @@ function petBattleSkill({form,level,branch}){
     return {label,motion,effect,variant};
 }
 function petUsesMelee(form,skill){
-    if(['breath','bow','cannon'].includes(skill.motion))return false;
+    if(['breath','bow','cannon','wing-gust'].includes(skill.motion))return false;
     if(['sweep','cleave','cross','thrust'].includes(skill.motion))return true;
     if(['double-slam','hammer','tusk','pincer'].includes(skill.motion))return true;
     return ['beast','titanape'].includes(form.kind)||form.shape==='tortoise'||
@@ -9821,9 +9822,532 @@ function createAttendancePet3D(buttonId='attendancePetSwimmer',artId='attendance
             const geometry=new T.BufferGeometry();geometry.setAttribute('position',new T.Float32BufferAttribute(positions,3));geometry.setAttribute('normal',new T.Float32BufferAttribute(normals,3));geometry.setAttribute('uv',new T.Float32BufferAttribute(uv,2));group.add(new T.Mesh(geometry,mat));
         };
         const finishModel=()=>{
-            if(weapon)equipAscendedWeapon();
+            if(weapon&&!group.userData.customWeapon)equipAscendedWeapon();
             if(s.duel?.result)setBattleResult(s,s.duel.result);
         };
+        function sculptAscendedVolcanicGuardian(){
+            group.userData.displayYaw=-1.06;
+            group.userData.draftFacing=[-1.06,-2.08];
+            group.userData.bodyFoot=-1.42;
+            const basalt=material('#32333f'), obsidian=material('#201e2a'), slate=material('#535362');
+            const magma=material('#8d3125'), edge=material('#d5612b');
+            const flame=new T.MeshStandardMaterial({color:'#ffd080',emissive:'#ff4f0c',emissiveIntensity:1.24});
+            const crystalGeometry=new T.OctahedronGeometry(1);
+            const plate=(parent,x,y,z,w,h,d,mat)=>{
+                const mesh=new T.Mesh(crystalGeometry,mat);
+                mesh.position.set(x,y,z);mesh.scale.set(w,h,d);parent.add(mesh);
+                return mesh;
+            };
+            sphere(group,-.12,.37,0,.45,.69,.62,basalt);
+            sphere(group,-.08,-.29,0,.38,.31,.40,obsidian);
+            plate(group,.33,.26,0,.16,.36,.37,magma);
+            plate(group,.46,.30,0,.081,.23,.24,flame);
+            plate(group,.43,-.28,0,.10,.26,.21,slate);
+            sphere(group,.25,.94,0,.26,.32,.26,basalt);
+            tube(group,[[.21,.92,0],[.48,1.00,0],[.67,.91,0]],[.218,.169,.092],obsidian);
+            tube(group,[[.32,.78,0],[.52,.79,0],[.64,.85,0]],[.111,.090,.026],slate);
+            for(const side of [-1,1]){
+                plate(group,.471,.985,side*.143,.108,.044,.080,flame).rotation.x=side*.21;
+                plate(group,.37,1.045,side*.17,.22,.095,.118,slate).rotation.x=side*.29;
+                tube(group,[[.13,1.02,side*.16],[.00,1.25,side*.23],[-.19,1.39,side*.25]],[.092,.067,.006],edge);
+                plate(group,.21,.57,side*.27,.30,.24,.35,slate).rotation.x=side*.29;
+                plate(group,.32,.09,side*.29,.19,.29,.145,basalt).rotation.x=side*.24;
+                tube(group,[[.36,.45,side*.33],[.45,.27,side*.23],[.38,.09,side*.19]],[.025,.032,.006],edge);
+                const arm=new T.Group();arm.position.set(-.09,.51,side*.48);group.add(arm);
+                tube(arm,[[0,0,0],[-.11,-.35,side*.20],[.23,-.57,side*.17]],[.25,.19,.15],magma);
+                plate(arm,0,.03,side*.08,.35,.28,.32,basalt).rotation.x=side*.44;
+                plate(arm,.09,-.39,side*.245,.24,.22,.19,slate).rotation.z=.47;
+                sphere(arm,.25,-.59,side*.18,.15,.153,.13,obsidian);
+                for(let i=0;i<3;i++)plate(arm,.35,-.61,side*.18+(i-1)*.064,.077,.092,.037,i===1?flame:edge);
+                s.rig.push({mesh:arm,axis:'z',amount:.10,phase:side*.75});
+                const legZ=side*.28;
+                tube(group,[[0,-.23,legZ],[.09,-.62,legZ*1.26],[-.08,-1.04,legZ*1.36],[.06,-1.30,legZ*1.45]],
+                    [.238,.217,.157,.14],basalt);
+                plate(group,.255,-.73,legZ*1.26,.145,.21,.172,slate);
+                plate(group,.197,-1.10,legZ*1.39,.112,.224,.153,obsidian);
+                sphere(group,.18,-1.34,legZ*1.45,.238,.101,.149,obsidian);
+                for(let i=0;i<3;i++)plate(group,.33,-1.36,legZ*1.45+(i-1)*.078,.12,.055,.045,slate);
+
+                const wing=new T.Group(), surface=new T.Group();
+                wing.position.set(-.39,.56,side*.34);group.add(wing);wing.add(surface);
+                surface.rotation.y=-side*Math.PI/2;
+                fin(surface,[[0,-.22],[.21,.42],[.71,1.04],[1.20,1.55],[1.16,.92],[1.69,1.17],[1.50,.57],[1.95,.59],[1.58,.03],[1.65,-.43],[1.15,-.25],[.94,-.58],[.63,-.42]],magma);
+                for(const [rootX,rootY,tipX,tipY] of [[.17,.04,1.19,1.51],[.30,-.12,1.67,1.13],[.41,-.27,1.93,.58],[.43,-.37,1.64,-.42]]){
+                    fin(surface,[[rootX,rootY],[tipX*.69,tipY*.58],[tipX,tipY],[tipX*.84,tipY*.37-.17],[rootX+.27,rootY-.18]],edge,.014);
+                    fin(surface,[[rootX,rootY],[tipX*.61,tipY*.40],[tipX*.91,tipY*.78],[tipX*.76,tipY*.29-.16],[rootX+.21,rootY-.12]],basalt,.055);
+                    tube(surface,[[rootX,rootY,.095],[tipX*.61,tipY*.40,.095],[tipX*.90,tipY*.78,.074]],[.014,.025,.004],flame);
+                }
+                s.rig.push({mesh:wing,axis:'y',base:-side*.24,amount:.084,phase:0,gustWing:side});
+            }
+            const tail=new T.Group();tail.position.set(-.34,-.15,0);group.add(tail);
+            tube(tail,[[0,0,0],[-.40,-.38,.13],[-.83,-.57,.25],[-1.23,-.48,.37],[-1.56,-.24,.29]],
+                [.22,.202,.144,.09,.012],basalt);
+            for(let i=0;i<5;i++)plate(tail,-.26-i*.24,-.21-i*.055,.07+i*.052,.13,.14-i*.016,.075,i%2?edge:slate);
+            s.rig.push({mesh:tail,axis:'y',amount:.13,phase:.8});
+            markProjectileOrigin(.44,.48);
+        }
+        function sculptAscendedScorpion(){
+            group.userData.displayYaw=-1.14;
+            group.userData.draftFacing=[-1.14,-2.0];
+            group.userData.customWeapon=true;
+            group.userData.bodyFoot=-.71;
+            const obsidian=material('#1b273e'), cobalt=material('#254c77'), violet=material('#603a7b');
+            const brass=material('#c6a264'), trim=material('#f4d590'), ivory=material('#d8e4e4');
+            const crystal=new T.MeshStandardMaterial({color:'#a0dfff',emissive:'#386ef1',emissiveIntensity:1.05});
+            brass.metalness=.54; trim.metalness=.36;
+            const gemGeometry=new T.OctahedronGeometry(1);
+            const gem=(parent,x,y,z,w,h,d,mat)=>{
+                const mesh=new T.Mesh(gemGeometry,mat);
+                mesh.position.set(x,y,z);mesh.scale.set(w,h,d);parent.add(mesh);
+                return mesh;
+            };
+            sphere(group,-.34,-.12,0,.72,.34,.51,obsidian);
+            sphere(group,.28,-.09,0,.51,.36,.52,cobalt);
+            sphere(group,.10,.15,0,.67,.24,.53,violet);
+            for(let i=0;i<4;i++){
+                const x=.42-i*.22,w=.48+(i%2)*.043;
+                tube(group,[[x,-.06,-w],[x+.055,.23,-w*.66],[x+.10,.37,0],[x+.055,.23,w*.66],[x,-.06,w]],
+                    [.029,.047,.037,.047,.029],i%2?brass:cobalt);
+            }
+            gem(group,.22,.34,0,.26,.16,.25,brass);
+            gem(group,.25,.435,0,.16,.11,.16,crystal);
+            sphere(group,.65,-.13,0,.31,.22,.34,obsidian);
+            gem(group,.79,-.045,0,.18,.154,.20,brass);
+            gem(group,.9,-.081,0,.144,.09,.079,trim);
+            for(const side of [-1,1]){
+                gem(group,.844,-.141,side*.213,.098,.045,.087,crystal).rotation.x=side*.24;
+                tube(group,[[.67,-.196,side*.22],[.83,-.27,side*.217],[.96,-.27,side*.126]],
+                    [.062,.055,.007],ivory);
+                for(let i=0;i<4;i++){
+                    const x=.35-i*.30;
+                    const leg=new T.Group();leg.position.set(x,-.19,side*.35);group.add(leg);
+                    const elbow=[-.10-i*.05,.095,side*(.41-i*.027)];
+                    const foot=[-.30-i*.046,-.47,side*(.66-i*.047)];
+                    tube(leg,[[0,0,0],elbow,foot],[.103,.083,.021],obsidian);
+                    tube(leg,[[.01,.025,side*.10],elbow,[foot[0]+.035,-.23,foot[2]-side*.066]],[.036,.052,.008],brass);
+                    gem(leg,elbow[0],elbow[1]+.041,elbow[2],.051,.061,.075,cobalt);
+                    s.rig.push({mesh:leg,axis:'y',amount:.10,phase:i*.72+side});
+                }
+                const claw=new T.Group();claw.position.set(.38,-.14,side*.40);group.add(claw);
+                tube(claw,[[0,0,0],[.21,.04,side*.32],[.49,-.05,side*.43]],[.15,.163,.165],cobalt);
+                sphere(claw,.62,-.074,side*.44,.30,.209,.25,violet);
+                gem(claw,.65,.065,side*.45,.29,.159,.23,brass);
+                gem(claw,.66,.181,side*.45,.105,.073,.104,crystal);
+                for(const jaw of [-1,1]){
+                    const outer=side*.44+jaw*.14;
+                    tube(claw,[[.73,-.08,outer],[.96,-.14,outer+jaw*.085],[1.17,-.22,outer+jaw*.068],
+                        [1.22,-.26,side*.44+jaw*.034]],[.122,.11,.075,.006],ivory);
+                    tube(claw,[[.80,-.015,outer],[1.009,-.073,outer+jaw*.079],[1.16,-.17,outer+jaw*.066]],
+                        [.064,.061,.006],trim);
+                }
+                claw.userData.weaponSide=side;
+                s.rig.push({mesh:claw,axis:'z',amount:.071,phase:side*.61});
+            }
+            for(const side of [-1,0,1]){
+                const tail=new T.Group();tail.position.set(-.63,.05,side*.26);group.add(tail);
+                const height=side===0?1.64:1.32;
+                const points=[[0,0,0],[-.40,.18,side*.14],[-.54,height*.53,side*.40],
+                    [-.39,height*.84,side*.57],[-.08,height,side*.61],[.23,height*.92,side*.60]];
+                tube(tail,points,[.161,.144,.12,.102,.093,.072],obsidian);
+                const curve=new T.CatmullRomCurve3(points.map(point=>new T.Vector3(...point)));
+                for(let i=0;i<7;i++){
+                    const t=.15+i*.11,p=curve.getPointAt(t),tangent=curve.getTangentAt(t);
+                    const plate=gem(tail,p.x,p.y,p.z,.148-t*.035,.153,.139-t*.029,i%2?brass:cobalt);
+                    plate.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),tangent);
+                }
+                const z=side*.60;
+                sphere(tail,.28,height*.92,z,.186,.207,.166,brass);
+                gem(tail,.383,height*.94,z,.146,.104,.115,crystal);
+                tube(tail,[[.27,height*.99,z],[.44,height*.86,z],[.53,height*.74,z],[.49,height*.62,z]],
+                    [.122,.121,.074,.005],ivory);
+                tube(tail,[[.24,height*.995,z],[.37,height*1.02,z],[.49,height*.91,z]],[.053,.067,.006],trim);
+                s.rig.push({mesh:tail,axis:'x',amount:.14,phase:side*.63});
+            }
+        }
+        function sculptAscendedIceBear(){
+            group.userData.displayYaw=-.96;
+            group.userData.draftFacing=[-.96,-2.18];
+            group.userData.customWeapon=true;
+            group.userData.bodyFoot=-1.56;
+            const fur=material('#d4e4ea'), snow=material('#f1f6ee'), shadowFur=material('#829baa');
+            const slate=material('#2b4356'), steel=material('#4f748c'), leather=material('#534335');
+            const bronze=material('#b4945d'), dark=material('#182936');
+            const ice=new T.MeshStandardMaterial({color:'#b8e9f5',metalness:.23,roughness:.28});
+            const aurora=new T.MeshStandardMaterial({color:'#95ffe8',emissive:'#28a996',emissiveIntensity:1.05});
+            const crystalGeometry=new T.OctahedronGeometry(1);
+            const shard=(parent,x,y,z,w,h,d,mat)=>{
+                const mesh=new T.Mesh(crystalGeometry,mat);
+                mesh.position.set(x,y,z);mesh.scale.set(w,h,d);parent.add(mesh);
+                return mesh;
+            };
+            const furLock=(parent,root,tip,width,mat)=>{
+                const midpoint=root.map((value,i)=>(value+tip[i])*.5+(i===0?.035:0));
+                tube(parent,[root,midpoint,tip],[width,width*.69,.005],mat);
+            };
+            sphere(group,-.18,.44,0,.51,.68,.76,fur);
+            sphere(group,.17,.43,0,.41,.53,.61,shadowFur);
+            sphere(group,-.05,-.22,0,.44,.43,.51,slate);
+            sphere(group,.11,.03,0,.43,.39,.48,fur);
+            sphere(group,-.48,.30,0,.25,.55,.59,shadowFur);
+            tube(group,[[.34,-.36,-.46],[.49,-.30,0],[.34,-.36,.46]],[.08,.092,.08],leather);
+            shard(group,.57,-.30,0,.068,.144,.156,bronze);
+            shard(group,.63,-.30,0,.026,.076,.089,ice);
+
+            sphere(group,.27,1.00,0,.43,.36,.39,shadowFur);
+            sphere(group,.42,1.14,0,.34,.30,.31,fur);
+            sphere(group,.66,.97,0,.248,.149,.227,snow);
+            sphere(group,.84,1.005,0,.091,.068,.119,dark);
+            sphere(group,.66,.889,0,.200,.056,.183,dark);
+            sphere(group,.60,.84,0,.209,.088,.208,shadowFur);
+            for(const side of [-1,1]){
+                sphere(group,.25,1.36,side*.24,.113,.123,.109,shadowFur);
+                sphere(group,.303,1.39,side*.263,.057,.066,.064,slate);
+                tube(group,[[.43,1.19,side*.17],[.57,1.141,side*.242],[.62,1.087,side*.234]],
+                    [.078,.079,.013],snow);
+                const eye=shard(group,.577,1.118,side*.249,.054,.037,.060,aurora);eye.rotation.x=side*.31;
+                cone(group,.735,.878,side*.111,.030,.115,snow,Math.PI);
+                for(let i=0;i<6;i++){
+                    const z=side*(.16+i*.075);
+                    furLock(group,[.31-i*.065,1.09-i*.059,z*.72],[.29-i*.019,.48-i*.036,z],.107,i%3?snow:shadowFur);
+                }
+                for(let i=0;i<4;i++){
+                    const z=side*(.11+i*.10);
+                    furLock(group,[.36,.77,z],[.45,.32-i*.043,z*.95],.100,i%2?fur:snow);
+                }
+                tube(group,[[.34,.41,side*.26],[.35,.27,side*.26],[.30,.15,side*.27]],[.107,.101,.081],fur);
+                tube(group,[[.35,.25,side*.26],[.34,.19,side*.27]],[.106,.105],bronze);
+                tube(group,[[.31,.17,side*.27],[.33,.03,side*.28],[.29,-.02,side*.28]],[.084,.064,.005],snow);
+
+                const z=side*.40;
+                tube(group,[[-.08,-.38,z],[.13,-.72,z*1.18],[-.04,-1.02,z*1.23],[.04,-1.35,z*1.32]],
+                    [.295,.258,.217,.168],slate);
+                sphere(group,.20,-.78,z*1.18,.241,.241,.229,steel);
+                shard(group,.40,-.78,z*1.18,.065,.19,.167,ice);
+                sphere(group,.17,-1.43,z*1.32,.305,.116,.207,shadowFur);
+                for(let i=0;i<4;i++)furLock(group,[.28,-1.41,z*1.32+(i-1.5)*.078],
+                    [.49,-1.49,z*1.32+(i-1.5)*.085],.048,snow);
+                tube(group,[[-.02,-1.21,z*1.30],[.00,-1.28,z*1.31]],[.184,.180],leather);
+
+                const arm=new T.Group();arm.position.set(-.16,.56,side*.54);group.add(arm);
+                const elbow=[.03,-.43,side*.31], palm=[.25,-.66,side*.39];
+                sphere(arm,-.03,-.074,side*.177,.347,.354,.329,fur);
+                tube(arm,[[0,-.07,side*.15],elbow,palm],[.294,.224,.146],shadowFur);
+                for(let i=0;i<4;i++)furLock(arm,[-.15+i*.085,-.19,side*.34],
+                    [-.08+i*.092,-.51,side*(.45-i*.023)],.107,i%2?fur:snow);
+                tube(arm,[[.08,-.47,side*.32],[.182,-.59,side*.38]],[.224,.195],slate);
+                for(let i=0;i<3;i++){
+                    const n=i-1;
+                    const plate=shard(arm,.17+n*.080,-.505,side*(.50-Math.abs(n)*.037),
+                        .074,.196,.089,i===1?ice:steel);
+                    plate.rotation.z=.34;
+                }
+                sphere(arm,...palm,.174,.153,.163,slate);
+                for(let i=0;i<4;i++){
+                    const offset=i-1.5,z=side*.39+offset*.075;
+                    const tip=[.62-Math.abs(offset)*.036,-.99+Math.abs(offset)*.047,z+offset*.019];
+                    tube(arm,[[.29,-.67,z],[.41,-.75,z],tip],[.063,.054,.003],ice);
+                    tube(arm,[[.35,-.69,z],[.48,-.79,z],tip],[.017,.020,.003],aurora);
+                }
+                s.rig.push({mesh:arm,axis:'z',amount:.070,phase:side*.9,slamArm:true});
+            }
+            tube(group,[[.12,.70,-.46],[.45,.44,0],[.12,.70,.46]],[.069,.085,.069],leather);
+            shard(group,.52,.44,0,.081,.186,.198,steel);
+            shard(group,.601,.44,0,.041,.137,.13,aurora);
+            for(const side of [-1,1])for(let i=0;i<3;i++){
+                const x=-.41-i*.13;
+                const spire=shard(group,x,.80+i*.078,side*(.46-i*.10),.10,.27-i*.038,.097,i%2?ice:steel);
+                spire.rotation.z=.54+i*.15;
+            }
+        }
+        function sculptAscendedTreeSpirit(){
+            group.userData.displayYaw=-.87;
+            group.userData.draftFacing=[-.87,-2.27];
+            group.userData.customWeapon=true;
+            group.userData.bodyFoot=-1.57;
+            const bark=material('#526239'), heartwood=material('#34291f'), ridge=material('#876747');
+            const vines=material('#384e2c'), leafGreen=material('#398243'), youngLeaf=material('#78a94e');
+            const oldBark=material('#625340'), lichen=material('#566660'), deepLeaves=material('#275833');
+            const blueLeaf=material('#376d91'), slate=material('#737e7a');
+            const light=new T.MeshStandardMaterial({color:'#c8ff8c',emissive:'#54cd27',emissiveIntensity:1.25});
+            const sap=new T.MeshStandardMaterial({color:'#79d874',emissive:'#297a21',emissiveIntensity:.56});
+            const crystal=new T.OctahedronGeometry(1);
+            const shard=(parent,x,y,z,w,h,d,mat)=>{
+                const mesh=new T.Mesh(crystal,mat);
+                mesh.position.set(x,y,z);mesh.scale.set(w,h,d);parent.add(mesh);
+                return mesh;
+            };
+            const wood=(points,radii,mat=bark,parent=group)=>tube(parent,points,radii,mat);
+            wood([[-.13,-.73,0],[.04,-.20,0],[-.15,.48,0],[-.30,.96,0],[-.24,1.35,0]],[.36,.45,.55,.45,.16],bark);
+            wood([[-.33,.39,0],[.10,.68,0],[.24,.91,0],[-.19,1.22,0]],[.23,.32,.33,.088],oldBark);
+            wood([[.37,-.54,0],[.41,-.08,0],[.43,.38,0],[.25,.64,0]],[.14,.17,.20,.035],heartwood);
+            shard(group,.62,.21,0,.089,.21,.134,light);
+            for(let i=0;i<4;i++){
+                const x=-.52+i*.14;
+                wood([[x,-.55,-.26],[x-.17,.00,-.41],[x-.14,.52,-.47],[x-.07,1.02,-.27]],
+                    [.038,.069,.087,.014],i%2?ridge:oldBark);
+            }
+            for(const side of [-1,1]){
+                wood([[-.02,-.17,side*.32],[-.15,.31,side*.47],[-.22,.65,side*.58],[-.31,1.06,side*.62]],
+                    [.029,.17,.21,.016],oldBark);
+                wood([[-.41,.20,side*.43],[-.28,.64,side*.54],[-.15,1.0,side*.61],[-.32,1.29,side*.68]],
+                    [.088,.132,.10,.007],ridge);
+                for(let i=0;i<4;i++){
+                    const y=.39-i*.22;
+                    wood([[.07,y-.11,side*.48],[.34,y,side*.40],[.47,y-.08,side*.23]],
+                        [.023,.075,.016],i%2?oldBark:ridge);
+                    wood([[.27,y+.041,side*.44],[.37,y+.027,side*.39],[.45,y-.027,side*.30]],
+                        [.009,.018,.006],i%2?slate:light);
+                }
+                wood([[.17,-.48,side*.24],[-.02,-.88,side*.41],[.19,-1.09,side*.47],[-.04,-1.44,side*.53]],
+                    [.27,.25,.19,.16]);
+                wood([[.10,-.82,side*.42],[.24,-1.07,side*.47],[.08,-1.38,side*.53]],[.049,.092,.012],oldBark);
+                wood([[.22,-.84,side*.48],[.28,-1.05,side*.50],[.06,-1.39,side*.55]],[.028,.050,.010],ridge);
+                for(let i=0;i<4;i++){
+                    const z=side*.53+(i-1.5)*.13;
+                    wood([[-.04,-1.41,side*.53],[.17,-1.49,z],[.46+(i%2)*.12,-1.55,z+(i-1.5)*.10]],[.113,.074,.005],i%2?ridge:heartwood);
+                }
+                wood([[-.06,-1.41,side*.55],[-.30,-1.50,side*.61],[-.56,-1.55,side*.69]],[.09,.06,.005],heartwood);
+                for(let i=0;i<4;i++){
+                    const z=side*(.12+i*.105);
+                    wood([[.16,-.62,z],[.36,-.31,z*1.32],[.38,.19,z*1.48],[.17,.65,z*1.44]],[.031,.063,.049,.004],i%2?ridge:heartwood);
+                    wood([[.28,-.51,z],[.40,-.19,z*1.23],[.43,.16,z*1.22]],[.008,.015,.004],i%2?vines:light);
+                }
+                wood([[.05,.93,side*.12],[-.13,1.40,side*.31],[-.56,1.71,side*.50],[-.49,1.96,side*.63]],
+                    [.16,.107,.068,.004],ridge);
+                wood([[.27,.78,side*.035],[.35,.92,side*.16],[.18,1.03,side*.33],[-.03,1.27,side*.49]],
+                    [.032,.084,.079,.004],heartwood);
+                wood([[.32,.93,side*.31],[.51,.95,side*.22],[.52,.87,side*.085]],[.074,.073,.025],heartwood);
+                const eye=shard(group,.557,.904,side*.171,.035,.047,.119,light);eye.rotation.x=side*.30;
+                wood([[.44,1.01,side*.09],[.49,1.025,side*.24],[.27,1.16,side*.39]],
+                    [.027,.077,.009],ridge);
+                wood([[.35,.68,side*.24],[.45,.57,side*.22],[.32,.35,side*.17]],[.068,.067,.004],oldBark);
+            }
+            shard(group,.55,.778,0,.066,.098,.065,light);
+            wood([[.45,.72,-.22],[.55,.66,0],[.45,.72,.22]],[.037,.051,.037],heartwood);
+
+            // Tapered leaves follow each branch and overlap along the crown.
+            for(let i=0;i<9;i++){
+                const angle=i*2.39996, x=Math.cos(angle), z=Math.sin(angle), height=1.63+(i%4)*.24;
+                const b=[-.39+x*.32,height*.73,z*.60], tip=[-.41+x*.52,height,z*.85];
+                wood([[-.26,.54,z*.28],b,tip],[.19,.113,.012],i%2?bark:ridge);
+                for(let j=0;j<4;j++){
+                    const t=(j+1)/5;
+                    const underleaf=shard(group,b[0]+(tip[0]-b[0])*t-.055,b[1]+(height-b[1])*t,b[2]+(tip[2]-b[2])*t,
+                        .13,.24,.105,j%2?deepLeaves:lichen);
+                    underleaf.rotation.set(z*.42,angle,-x*.48);
+                }
+                for(const side of [-1,1]){
+                    const tx=tip[0]+side*.22,tz=tip[2]+side*.13;
+                    wood([b,[tip[0],height-.23,tip[2]],[tx,height+.13,tz]],[.053,.038,.004],heartwood);
+                    for(let j=0;j<7;j++){
+                        const spread=j*2.39996;
+                        const leafColor=(i+j)%5===0?blueLeaf:j%3?leafGreen:youngLeaf;
+                        const leaf=shard(group,tx+Math.cos(spread)*.17,height+(j%3)*.09-.18,tz+Math.sin(spread)*.20,
+                            .087,.142,.046,leafColor);
+                        leaf.rotation.set(.35*j,angle,-side*(.47+j*.15));
+                    }
+                }
+                shard(group,b[0]+.07,b[1]+.10,b[2],.023,.077,.028,sap).rotation.z=x;
+            }
+            const raised=new T.Group();raised.position.set(.04,.50,-.36);group.add(raised);
+            wood([[0,0,0],[.18,-.41,-.36],[.60,-.22,-.48],[.81,.04,-.40]],[.22,.14,.10,.061],bark,raised);
+            for(let i=0;i<3;i++){
+                const z=-.40+(i-1)*.09;
+                wood([[.78,.03,z],[.87,.18,z*1.13],[.80,.29,z*1.15]],[.046,.032,.005],ridge,raised);
+            }
+            const wisp=new T.Group();wisp.position.set(.81,.42,-.44);raised.add(wisp);
+            shard(wisp,0,0,0,.092,.17,.089,light).rotation.z=.23;
+            for(let i=0;i<5;i++){
+                const angle=i*Math.PI*2/5,x=Math.cos(angle),z=Math.sin(angle);
+                wood([[x*.04,-.13,z*.04],[x*.13,-.08,z*.13],[x*.12,.015,z*.12]],[.031,.023,.004],heartwood,wisp);
+                shard(wisp,x*.16,.11+i*.045,z*.14,.019,.037,.018,i%2?light:sap);
+            }
+            s.rig.push({mesh:raised,axis:'x',amount:.13,phase:.3},{mesh:wisp,axis:'z',amount:.23,phase:.9});
+            for(let i=0;i<4;i++){
+                const vine=new T.Group();vine.position.set(.03,.59,(i-1.5)*.29);group.add(vine);
+                wood([[0,0,0],[.34,-.25,.10],[.40,-.72,-.12],[.15,-.97,.05]],[.019,.025,.021,.003],vines,vine);
+                s.rig.push({mesh:vine,axis:'z',amount:.085,phase:i*.7});
+            }
+
+            // The heavier forearm becomes a living bow with a turquoise sap string.
+            const arm=new T.Group(), grip=new T.Group();
+            arm.position.set(-.04,.44,.41);group.add(arm);arm.add(grip);
+            grip.position.set(.43,-.41,.28);
+            wood([[0,0,0],[-.10,-.29,.22],[.15,-.54,.39],[.43,-.41,.28]],[.28,.28,.22,.122],bark,arm);
+            wood([[.07,-.10,.17],[.02,-.33,.40],[.26,-.50,.55],[.48,-.36,.34]],[.06,.092,.075,.010],ridge,arm);
+            for(const side of [-1,1]){
+                wood([[0,0,0],[.24,side*.32,.04],[.27,side*.62,.02],[0,side*.94,.02]],[.125,.122,.072,.008],bark,grip);
+                wood([[.03,side*.08,.07],[.28,side*.34,.09],[.30,side*.60,.06],[.03,side*.88,.05]],[.023,.036,.024,.005],light,grip);
+                for(let i=0;i<3;i++)shard(grip,.25-i*.025,side*(.33+i*.16),.104,.064,.093,.037,i%2?light:sap).rotation.z=side*.55;
+            }
+            const stringGeometry=new T.BufferGeometry().setFromPoints([
+                new T.Vector3(0,-.94,.02),new T.Vector3(0,0,.02),new T.Vector3(0,.94,.02)
+            ]);
+            grip.add(new T.Line(stringGeometry,new T.LineBasicMaterial({color:'#c7ffa4'})));
+            grip.rotation.z=-.14;
+            arm.userData.weaponSide=1;
+            arm.userData.bowString=stringGeometry.attributes.position;
+            arm.userData.bowGrip=grip;
+            s.rig.push({mesh:arm,axis:'z',amount:.08,phase:1.2});
+            markProjectileOrigin(.29,0,.08,grip);
+        }
+        function sculptAscendedVermilionBird(){
+            const figure=new T.Group();
+            figure.rotation.y=Math.PI/2;
+            group.add(figure);
+            group.userData.displayYaw=-1.12;
+            group.userData.draftFacing=[-1.12,-2.02];
+            group.userData.customWeapon=true;
+            group.userData.bodyFoot=-1.49;
+
+            const gold=material('#e5aa4d'), bronze=material('#864327'), obsidian=material('#2f202d');
+            const ruby=material('#8e243c'), vermilion=material('#dc482e'), ivory=material('#ffe0a2');
+            const skin=material('#bf765c'), hair=material('#302334'), copper=material('#965448');
+            const sun=new T.MeshStandardMaterial({color:'#fff3ac',emissive:'#ff9c28',emissiveIntensity:1.55});
+            const jade=new T.MeshStandardMaterial({color:'#7df8d3',emissive:'#119a79',emissiveIntensity:.75});
+            gold.metalness=.48; gold.roughness=.28;
+            bronze.metalness=.32; obsidian.metalness=.23;
+            const jewelGeometry=new T.OctahedronGeometry(1);
+            const jewel=(parent,x,y,z,w,h,d,mat)=>{
+                const mesh=new T.Mesh(jewelGeometry,mat);
+                mesh.position.set(x,y,z); mesh.scale.set(w,h,d); parent.add(mesh);
+            };
+            const ring=(parent,x,y,z,r,thickness,mat)=>{
+                const mesh=new T.Mesh(new T.TorusGeometry(r,thickness,6,48),mat);
+                mesh.position.set(x,y,z); parent.add(mesh);
+                return mesh;
+            };
+
+            // A raised spine and vertex colors give each feather a lit vane and a dark tip.
+            const vane=new T.BufferGeometry();
+            vane.setAttribute('position',new T.Float32BufferAttribute([
+                0,0,0, -.39,.25,0, .43,.33,0, 0,.36,.13,
+                -.28,.73,0, .31,.77,0, 0,.73,.08, .03,1,0
+            ],3));
+            vane.setIndex([0,3,1,0,2,3,1,3,4,3,6,4,3,2,5,3,5,6,4,6,7,6,5,7]);
+            vane.computeVertexNormals();
+            const featherLayers=[
+                ['#5f2938','#e45633','#ffc378'],
+                ['#9e4431','#ffc06a','#fff2c6'],
+                ['#c85b2b','#d98a39','#ffdf95']
+            ].map(([root,mid,tip])=>{
+                const geometry=vane.clone(), colors=[];
+                const palette=[root,mid,mid,tip,tip,mid,tip,root];
+                for(const color of palette){const c=new T.Color(color);colors.push(c.r,c.g,c.b);}
+                geometry.setAttribute('color',new T.Float32BufferAttribute(colors,3));
+                return geometry;
+            });
+            vane.dispose();
+            const featherMaterial=new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,roughness:.58});
+            const feather=(parent,root,tip,width,layer)=>{
+                const start=new T.Vector3(...root), direction=new T.Vector3(...tip).sub(start);
+                const mesh=new T.Mesh(featherLayers[layer],featherMaterial);
+                mesh.position.copy(start);
+                mesh.scale.set(width,direction.length(),width);
+                mesh.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),direction.normalize());
+                parent.add(mesh);
+            };
+
+            // Three pairs of wings frame the solar disc, with separate animated roots.
+            for(const side of [-1,1])for(let tier=0;tier<3;tier++){
+                const wing=new T.Group();wing.position.set(side*.22,.51-tier*.27,-.22-tier*.045);figure.add(wing);
+                for(let i=0;i<12;i++){
+                    const t=i/11;
+                    let x,y;
+                    if(tier===0){x=.55+1.78*t;y=.34+1.06*t;}
+                    else if(tier===1){x=.44+2.13*t;y=-.97+.51*Math.sin(t*Math.PI)+.34*t;}
+                    else{x=.23+1.25*t;y=-1.43+.24*t+.33*t*t;}
+                    const root=[side*(.12+x*.52),y*.39+.12,-.07-t*.14];
+                    feather(wing,root,[side*x,y,-.25-t*.31],.32+t*.06,tier===1?1:0);
+                    if(i%2===0)feather(wing,[side*x*.42,y*.28,.01],[side*x*.78,y*.71,-.13],.24,2);
+                }
+                const lead=tier===0?1.22:tier===1?.63:-.46;
+                tube(wing,[[0,0,0],[side*.40,.21,-.02],[side*.88,lead*.7,-.13],[side*(tier===2?1.23:1.82),lead,-.39]],
+                    [.091,.093,.055,.005],gold);
+                s.rig.push({mesh:wing,axis:'y',amount:side*(.12-tier*.019),phase:tier*.55});
+            }
+
+            const halo=new T.Group();halo.position.set(0,1.02,-.42);figure.add(halo);
+            ring(halo,0,0,0,.59,.011,sun);
+            ring(halo,0,0,-.035,.67,.024,gold);
+            ring(halo,0,0,-.025,.48,.009,bronze);
+            for(let i=0;i<16;i++){
+                const angle=i*Math.PI/8,x=Math.sin(angle),y=Math.cos(angle);
+                const ray=cone(halo,x*.72,y*.72,-.03,i%2?.035:.049,i%2?.13:.23,i%2?gold:sun,-angle);
+                ray.scale.z*=.36;
+            }
+            s.rig.push({mesh:halo,axis:'z',amount:.11,phase:.9});
+
+            sphere(figure,0,.22,0,.30,.48,.19,obsidian);
+            sphere(figure,0,-.24,0,.30,.26,.19,ruby);
+            tube(figure,[[0,.48,0],[0,.72,0]],[.106,.09],skin);
+            sphere(figure,0,.88,0,.205,.257,.171,hair);
+            sphere(figure,0,.861,.074,.165,.215,.131,skin);
+            sphere(figure,0,.85,.201,.032,.043,.028,skin);
+            sphere(figure,0,.782,.189,.046,.013,.014,ruby);
+            for(const side of [-1,1]){
+                const x=side;
+                sphere(figure,x*.071,.906,.181,.049,.023,.023,obsidian).rotation.z=x*.15;
+                sphere(figure,x*.073,.906,.199,.027,.010,.012,sun);
+                jewel(figure,x*.174,.818,.105,.025,.061,.023,gold);
+                tube(figure,[[x*.018,1.051,.167],[x*.096,1.012,.171],[x*.163,.943,.137]],[.019,.032,.012],gold);
+                for(let i=0;i<5;i++){
+                    const strand=new T.Group();figure.add(strand);
+                    tube(strand,[[x*(.073+i*.016),1.031-i*.031,.018],[x*(.24+i*.026),.85-i*.047,-.10],
+                        [x*(.49+i*.036),.71-i*.043,-.26],[x*(.67+i*.055),.79-i*.055,-.48]],[.067,.057,.035,.004],i%2?hair:copper);
+                    s.rig.push({mesh:strand,axis:'z',amount:.055,phase:i*.3+side});
+                }
+                fin(figure,[[x*.04,.48],[x*.23,.56],[x*.37,.41],[x*.25,.28],[x*.084,.34]],bronze,.16);
+                fin(figure,[[x*.07,.47],[x*.24,.52],[x*.33,.42],[x*.23,.35],[x*.11,.37]],gold,.194);
+                for(let i=0;i<3;i++)feather(figure,[x*.27,.46-i*.07,.12],[x*(.50-i*.035),.59-i*.105,.048],.16,2);
+                tube(figure,[[x*.22,.23,.15],[x*.13,.06,.21],[x*.23,-.13,.174]],[.021,.028,.016],gold);
+                const knee=[x*(side>0?.25:.13),-.64,side>0?.19:-.10];
+                const ankle=[x*(side>0?.15:.23),side>0?-1.17:-1.36,side>0?.04:-.14];
+                tube(figure,[[x*.16,-.24,0],knee,ankle],[.145,.108,.062],obsidian);
+                tube(figure,[knee,[ankle[0],ankle[1],ankle[2]+.055],[ankle[0],ankle[1]-.105,ankle[2]+.13]],[.091,.061,.012],bronze);
+                jewel(figure,knee[0],knee[1]+.015,knee[2]+.091,.077,.132,.041,gold);
+                tube(figure,[[knee[0],knee[1]-.10,knee[2]+.083],[ankle[0],ankle[1]+.095,ankle[2]+.080]],[.025,.013],gold);
+            }
+            jewel(figure,0,1.05,.188,.066,.145,.041,gold);
+            jewel(figure,0,1.058,.224,.028,.072,.019,ruby);
+            jewel(figure,0,.375,.224,.069,.094,.046,jade);
+            jewel(figure,0,-.122,.206,.092,.106,.043,gold);
+            for(let i=0;i<5;i++){
+                const sash=new T.Group();sash.position.set(-.11,-.17,.155-i*.065);figure.add(sash);
+                const x=i<2?-.51:.31;
+                feather(sash,[0,0,0],[x+(i-2)*.13,-1.15+Math.abs(i-2)*.13,-.36],.34,i%2?0:2);
+                s.rig.push({mesh:sash,axis:'z',amount:.13,phase:i*.5});
+            }
+
+            const hand=[-.52,.66,.27];
+            tube(figure,[[-.28,.42,0],[-.54,.18,.08],hand],[.089,.071,.053],obsidian);
+            tube(figure,[[-.54,.22,.11],[-.52,.48,.21],hand],[.070,.057,.045],gold);
+            sphere(figure,...hand,.064,.084,.05,skin);
+            const flame=new T.Group();flame.position.set(-.58,.85,.29);figure.add(flame);
+            jewel(flame,0,0,0,.096,.172,.094,sun);
+            ring(flame,0,0,0,.16,.012,gold);
+            for(let i=0;i<6;i++){
+                const angle=i*Math.PI/3;
+                jewel(flame,Math.cos(angle)*.17,Math.sin(angle)*.19,.015,.017,.033,.014,i%2?ivory:vermilion);
+            }
+            s.rig.push({mesh:flame,axis:'z',amount:.30,phase:.1});
+            markProjectileOrigin(0,0,0,flame);
+
+            const arm=new T.Group();arm.position.set(.00,.43,-.29);group.add(arm);
+            tube(arm,[[0,0,0],[.13,-.23,-.099],[.26,-.35,-.13]],[.086,.067,.055],obsidian);
+            tube(arm,[[.13,-.23,-.099],[.26,-.35,-.13]],[.071,.047],gold);
+            sphere(arm,.26,-.35,-.13,.06,.06,.055,skin);
+            const spear=new T.Group();spear.position.set(.26,-.35,-.13);arm.add(spear);
+            spear.rotation.z=-2.28;
+            arm.userData.weaponSide=1;arm.userData.spearGrip=spear;arm.userData.spearRest=-2.28;
+            s.rig.push({mesh:arm,axis:'z',amount:.055,phase:.5});
+            tube(spear,[[0,-.64,0],[0,0,0],[0,.43,0]],[.034,.037,.045],bronze);
+            for(const y of [-.60,-.15,.18,.40])jewel(spear,0,y,0,.055,.036,.055,gold);
+            fin(spear,[[0,.32],[-.14,.56],[0,1.42],[.15,.56]],gold);
+            fin(spear,[[0,.47],[-.048,.63],[0,1.32],[.05,.63]],sun,.045);
+            for(const side of [-1,1])fin(spear,[[0,.35],[side*.22,.45],[side*.27,.69],[side*.08,.55]],bronze);
+            jewel(spear,0,.50,.061,.07,.095,.052,jade);
+        }
         function sculptAscendedDragon(){
             const cobalt=material('#183a67'), cobaltLight=material('#356598'), graphite=material('#182334');
             const bone=material('#d4e2e7'), silver=material('#92bdd7'), mane=material('#322251');
@@ -9892,9 +10416,10 @@ function createAttendancePet3D(buttonId='attendancePetSwimmer',artId='attendance
             trace([[.44,.84,0],[.28,.76,0],[.37,.62,0],[.25,.48,0]],[.117,.16,.11,.006],graphite);
             for(const side of [-1,1]){
                 const z=side;
-                trace([[.18,1.13,z*.21],[.10,1.02,z*.50],[-.09,1.09,z*.75],
-                    [-.13,1.40,z*.80],[.01,1.62,z*.73],[.09,1.79,z*.65]],[.118,.15,.12,.079,.045,.003],bone);
-                trace([[-.12,1.40,z*.78],[.01,1.62,z*.73],[.09,1.79,z*.65]],[.081,.047,.004],silver);
+                trace([[.18,1.13,z*.21],[.06,1.05,z*.54],[-.17,1.17,z*.87],
+                    [-.23,1.55,z*.96],[-.05,1.99,z*.87],[.20,2.34,z*.72]],[.154,.193,.164,.128,.075,.004],bone);
+                trace([[-.20,1.56,z*.98],[-.023,1.99,z*.89],[.20,2.34,z*.72]],[.086,.054,.004],silver);
+                trace([[-.22,1.49,z*.92],[-.40,1.71,z*1.05],[-.43,1.99,z*1.09]],[.091,.054,.004],bone);
                 trace([[.28,1.23,z*.12],[.23,1.45,z*.20],[.30,1.65,z*.17]],[.064,.042,.003],cobaltLight);
                 sphere(group,.404,1.087,z*.155,.092,.040,.066,graphite).rotation.z=.2;
                 sphere(group,.440,1.090,z*.182,.048,.018,.040,glow).rotation.z=.17;
@@ -10076,6 +10601,31 @@ function createAttendancePet3D(buttonId='attendancePetSwimmer',artId='attendance
             sphere(group,0,0,0,.62,.84,.62,material('#ece9da'));
             for(let i=0;i<10;i++){const angle=i*2.399;const y=-.5+i*.105;const r=.61*Math.sqrt(Math.max(.1,1-y*y));sphere(group,Math.sin(angle)*r,y,Math.cos(angle)*r,.05,.07,.025,material(i%2?'#bfaa77':'#adc4c7'));}
             group.rotation.z=.07;finishModel();return;
+        }
+        if(view.level>=ATTENDANCE_PET_ASCENDED_LEVEL&&view.branch==='gorilla'&&!view.dead){
+            sculptAscendedVolcanicGuardian();
+            finishModel();
+            return;
+        }
+        if(weapon==='pincers'&&view.branch==='arthropod'){
+            sculptAscendedScorpion();
+            finishModel();
+            return;
+        }
+        if(weapon==='claws'&&view.branch==='arctic'){
+            sculptAscendedIceBear();
+            finishModel();
+            return;
+        }
+        if(weapon==='bow'&&view.branch==='plant'){
+            sculptAscendedTreeSpirit();
+            finishModel();
+            return;
+        }
+        if(weapon==='spear'&&view.branch==='bird'){
+            sculptAscendedVermilionBird();
+            finishModel();
+            return;
         }
         if(weapon==='glaive'&&view.branch==='dino'){
             group.userData.displayYaw=-.68;
@@ -11243,7 +11793,7 @@ function createAttendancePet3D(buttonId='attendancePetSwimmer',artId='attendance
         s.scene.remove(mesh);mesh.geometry.dispose();mesh.material.dispose();mesh.dispose();s.burst=null;
     }
     function updateBattleBurst(s,pose,age,direction,reduced){
-        if(reduced||!pose.skill||pose.skill.weapon||pose.skill.motion==='breath'||age<0||age>=.9){disposeBattleBurst(s);return;}
+        if(reduced||!pose.skill||pose.skill.weapon||['breath','wing-gust'].includes(pose.skill.motion)||age<0||age>=.9){disposeBattleBurst(s);return;}
         const {motion,variant}=pose.skill,T=s.THREE;
         if(s.burst?.at!==pose.attackAt){
             disposeBattleBurst(s);
@@ -11363,7 +11913,7 @@ function createAttendancePet3D(buttonId='attendancePetSwimmer',artId='attendance
                             mesh.scale.z=facing;
                         }
                     }
-                    if(mesh.userData.spearGrip)mesh.userData.spearGrip.rotation.z=-.86;
+                    if(mesh.userData.spearGrip)mesh.userData.spearGrip.rotation.z=mesh.userData.spearRest??-.86;
                     const bowString=mesh.userData.bowString;
                     if(mesh.userData.bowGrip)mesh.userData.bowGrip.rotation.z=-.14;
                     if(bowString&&bowString.getX(1)!==0){bowString.setX(1,0);bowString.needsUpdate=true;}
@@ -11440,6 +11990,7 @@ function createAttendancePet3D(buttonId='attendancePetSwimmer',artId='attendance
                     }else{
                     const motion=pose.skill?.motion,variant=pose.skill?.variant||0;
                     const doubleSlam=motion==='double-slam',hammer=motion==='hammer',tusk=motion==='tusk';
+                    const thunderDrop=doubleSlam&&pose.skill.effect==='lightning';
                     const aerial=motion==='dive',claw=motion==='claw',heavy=motion==='slam'||doubleSlam||hammer||tusk||pose.kind==='whale';
                     const power=1+Math.min(3,Math.floor((pose.level||1)/8))*.15;
                     const peak=aerial?.74:claw?.61:heavy?.18:.10;
@@ -11455,10 +12006,11 @@ function createAttendancePet3D(buttonId='attendancePetSwimmer',artId='attendance
                         const pixelsPerUnit=s.renderer.domElement.clientHeight*s.camera.zoom/(s.camera.top-s.camera.bottom);
                         const travel=Math.sin(progress*Math.PI/2)/Math.max(1,pixelsPerUnit);
                         advance=pose.meleeOffset.x*travel;
-                        lift=Math.sin(progress*Math.PI)*(doubleSlam?.94:.52)-pose.meleeOffset.y*travel;
+                        const rise=thunderDrop?(attackAge<.63?1.35:0):doubleSlam?.94:.52;
+                        lift=Math.sin(progress*Math.PI)*rise-pose.meleeOffset.y*travel;
                     }
                     if(doubleSlam&&attackAge>=0&&attackAge<.63&&!reduced){
-                        if(!pose.meleeOffset)lift=Math.sin(attackAge/.63*Math.PI)*.90;
+                        if(!pose.meleeOffset)lift=Math.sin(attackAge/.63*Math.PI)*(thunderDrop?1.24:.90);
                         const raise=attackAge<.38?attackAge/.38:(.63-attackAge)/.25;
                         for(const part of s.rig)if(part.slamArm)part.mesh.rotation.z=raise*2.15;
                     }
@@ -11470,6 +12022,11 @@ function createAttendancePet3D(buttonId='attendancePetSwimmer',artId='attendance
                     if(attackAge>=0&&attackAge<.95&&!reduced){
                         const windup=attackAge<.39?attackAge/.39:(.95-attackAge)/.56;
                         const strike=attackAge<.39?0:Math.sin(Math.PI*(attackAge-.39)/.56);
+                        if(motion==='wing-gust'){
+                            const sweep=attackAge<.33?-.50*Math.sin(attackAge/.33*Math.PI/2):
+                                attackAge<.53?-.50+1.46*(attackAge-.33)/.20:.96*(.95-attackAge)/.42;
+                            for(const {mesh,gustWing} of s.rig)if(gustWing)mesh.rotation.y+=gustWing*sweep;
+                        }
                         for(const {mesh} of s.rig){
                             const side=mesh.userData.weaponSide;
                             if(!side)continue;
@@ -11504,7 +12061,10 @@ function createAttendancePet3D(buttonId='attendancePetSwimmer',artId='attendance
                     s.model.rotation.y=(s.model.userData.displayYaw??-.42)+(reduced?0:Math.sin(s.t*1.3)*.17);
                 }else if(staged){
                     s.model.rotation.y=reduced?-.28:presentation==='showcase'?s.t*.62-.28:Math.sin(s.t*1.3)*.24-.2;
-                    if(draft&&s.teamFormation&&s.teamOpponent)s.model.rotation.y+=Math.PI;
+                    if(draft&&s.model.userData.draftFacing){
+                        s.model.rotation.y=s.model.userData.draftFacing[Number(!!s.teamOpponent)]
+                            +(reduced?0:Math.sin(s.t*1.3)*.12);
+                    }else if(draft&&s.teamFormation&&s.teamOpponent)s.model.rotation.y+=Math.PI;
                     s.model.position.y=reduced?0:Math.sin(s.t*2)*.055;
                 }
                 if(framing&&draft){
@@ -12535,6 +13095,14 @@ function playPetSkillSound(view,skill){
 }
 
 function appendPetAttackFx(fx,skill,count){
+    if(skill.motion==='wing-gust'){
+        for(let i=0;i<3;i++){
+            const gust=document.createElement('i');gust.className='pet-wing-gust';
+            gust.style.setProperty('--gust-index',i);
+            fx.appendChild(gust);
+        }
+        return;
+    }
     if(skill.motion==='cannon'){
         fx.classList.add('pet-lava-volley');
         for(let i=0;i<12;i++){
@@ -12575,8 +13143,8 @@ const PET_ASCENDED_IMPACTS={
     arctic:['#bff5ff','M32 7V57M10 19L54 45M10 45L54 19M25 15L32 23L39 15M25 49L32 41L39 49'],
     savanna:['#ffda67','M13 52L23 39L30 45L39 30L49 35L56 20M4 56L21 55M44 52L60 53'],
     swamp:['#b6ed65','M12 48Q10 39 18 29Q26 40 24 48Q19 56 12 48M31 36Q29 22 37 12Q46 23 43 36Q37 43 31 36M48 51Q45 42 53 34Q62 44 59 51Q53 58 48 51'],
-    plant:['#bcff86','M12 47Q9 22 45 16Q43 45 12 47L35 26M39 51Q38 40 56 36Q54 48 39 51'],
-    gorilla:['#ff833b','M32 6L37 22L56 15L45 31L60 42L42 43L37 58L28 44L10 51L18 34L6 23L25 23Z'],
+    plant:['#aeff81','M12 47Q9 22 45 16Q43 45 12 47L35 26M39 51Q38 40 56 36Q54 48 39 51'],
+    gorilla:['#ffc58d','M5 27Q29 33 41 21Q48 13 39 10M7 37Q38 44 54 30Q62 23 55 19M15 48Q35 55 46 47'],
     titanape:['#ffba76','M32 9L28 27L37 34L29 55M28 27L15 22L7 31M37 34L51 26L58 31M29 55L16 48']
 };
 function appendPetAscendedFx(fx,appearance,{originX,originY,hitX,hitY,age=0,landed=true,critical=false}){
@@ -12647,7 +13215,7 @@ function appendPetMeleeFx(fx,skill){
     const slam=skill.motion==='double-slam';
     const hammer=skill.motion==='hammer'||skill.motion==='cleave'&&['lightning','double-slam'].includes(skill.effect);
     fx.classList.add(hammer?'pet-battle-hammer':slam?'pet-battle-double-slam':'pet-battle-slash');
-    if(skill.effect==='lightning'&&skill.motion==='cleave'){
+    if(skill.effect==='lightning'&&(skill.motion==='cleave'||slam)){
         fx.classList.add('pet-thunder-impact');
         const bolt=document.createElement('i');bolt.className='pet-impact-bolt';fx.appendChild(bolt);
     }
@@ -12674,7 +13242,7 @@ function previewAttendancePetSkill(){
         fx.style.setProperty('--slash-delay',skill.weapon||['hammer','cleave'].includes(skill.motion)?'630ms':'450ms');
     }else{
         appendPetAttackFx(fx,skill,10);
-        if(['breath','bow','cannon'].includes(skill.motion))placePetProjectileFx(fx,AttendancePet3D,preview,preview,null,true);
+        if(['breath','bow','cannon','wing-gust'].includes(skill.motion))placePetProjectileFx(fx,AttendancePet3D,preview,preview,null,true);
     }
     appendPetAscendedFx(fx,view,{originX:melee?'44%':undefined,originY:melee?'50%':undefined,hitX:melee?'75%':'94%',hitY:'50%'});
     const caption=document.createElement('strong');caption.textContent=skill.label;fx.appendChild(caption);preview.appendChild(fx);
@@ -13256,7 +13824,8 @@ const PetBattleGame=(()=>{
                     </div>
                     ${lobby&&prepared?'<b class="pet-team-ready-stamp" aria-hidden="true">SẴN SÀNG</b>':''}
                     ${inCombat?`<span id="petTeamHit${index}" class="pet-battle-damage"></span>`:''}
-                    ${health}<div class="pet-team-slot-meta"><span id="petTeamPower${index}" class="pet-power-badge" hidden></span><span class="pet-battle-ready-tag${prepared||bot?' is-ready':''}" ${lobby?'':'hidden'}>${info}${captain?' · Đại diện':''}</span></div>
+                    ${health}<div class="pet-team-slot-meta"><span id="petTeamPower${index}" class="pet-power-badge" hidden></span><span class="pet-battle-ready-tag${prepared?' visually-hidden':bot?' is-ready':''}" ${lobby?'':'hidden'}>${info}${captain?' · Đại diện':''}</span>
+                        ${lobby&&prepared&&captain?'<span class="pet-battle-ready-tag" aria-hidden="true">Đại diện</span>':''}</div>
                     ${readyAction?'<div class="pet-battle-actions pet-team-slot-ready">'+readyAction+'</div>':''}
                     ${guardian?`<small class="pet-team-guardian">${escapeHtml(guardian.icon+' '+guardian.label)}</small>`:''}
                     ${inCombat?`<small id="petTeamCast${index}" class="pet-team-guardian" hidden></small><small id="petTeamEffects${index}" hidden></small><small id="petTeamMatchup${index}" hidden></small>`:''}
@@ -14974,11 +15543,12 @@ const PetBattleGame=(()=>{
             return;
         }
         fx.style.setProperty('--skill-color',custom?.color||specialSpirit?.color||(!hideGuardianIdentity&&element?.color)||attacker.appearance.form.color);
+        if(skill.motion==='wing-gust')fx.style.setProperty('--gust-delay',`${390-age}ms`);
         appendPetAttackFx(fx,skill,specialSpirit?16:4+tier*4);
         appendPetAscendedFx(fx,attacker.appearance,{hitX,hitY,age,landed,critical:play.last.critical});
         const caption=document.createElement('strong');caption.textContent=label;fx.appendChild(caption);
         stage.appendChild(fx);
-        placePetProjectileFx(fx,team?teamRoom.models.get(index)?.renderer:state.models[index],stage,source,target,['breath','bow','cannon'].includes(skill.motion));
+        placePetProjectileFx(fx,team?teamRoom.models.get(index)?.renderer:state.models[index],stage,source,target,['breath','bow','cannon','wing-gust'].includes(skill.motion));
     }
     function renderStatComparison(players,stats){
         const comparison=el('petBattleStatComparison');

@@ -21,7 +21,7 @@
         rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
-    <link rel="stylesheet" href="styles.css?v=20261211-team-arena">
+    <link rel="stylesheet" href="styles.css?v=20261212-godzilla-gust">
     <link rel="icon"
         href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><text y='14' font-size='14'>📅</text></svg>">
 </head>
@@ -2260,6 +2260,13 @@ Thứ 6 hàng tuần gửi báo cáo cho sếp."></textarea>
             <section class="attendance-pet-guide-card"><h6><i class="bi bi-heart-pulse" aria-hidden="true"></i> Nhiệm vụ chăm sóc</h6><ul class="attendance-pet-tips"><li><strong>Điểm danh cả đàn · 1 lần/ngày</strong><span>+1 XP cho mỗi thú cưng còn sống, không cộng cân nặng. Ngày mới tính theo giờ Việt Nam.</span></li><li><strong>Cho ăn khi đói · mỗi 2 giờ</strong><span>Mỗi lần ăn +0,2 kg và +1 XP. Đủ 10 XP lên một cấp.</span></li><li><strong>Vắng điểm danh 72 giờ</strong><span>Thú cưng sẽ chết sau 72 giờ không điểm danh, dù vẫn cho ăn. Hồi sinh trở về trứng, nở sau 1 giờ.</span></li><li><strong>Đạt cấp 30 · nhận trứng mới</strong><span>Mỗi thú cưng tặng một trứng khi đạt cấp 30. Cấp 31–39 giữ dạng thần thú. Mỗi lần lên cấp cộng 100 HP. Sát thương đòn đánh và hiệu lực hộ mệnh theo cấp: 1–29 ×1, 30–39 ×1,5, 40 ×2.</span></li></ul></section>
             <section class="attendance-pet-guide-card attendance-pet-journey">
                 <h6><i class="bi bi-stars" aria-hidden="true"></i> Hành trình tiến hóa</h6>
+                <ul class="attendance-pet-tips">
+                    <li><strong>Mộc Linh Vạn Tán · cấp 40</strong><span>Chọn nhánh Thực vật Bậc Cao khi đạt cấp 9. Đến cấp 40, Mộc Linh có tán xanh lá xen xanh lam, vỏ gỗ nâu xám phủ rêu và linh hỏa lục ngọc. Mở thẻ thú cưng rồi bấm Xem thử để xem tuyệt chiêu Mộc Linh Hiệu Lệnh Vạn Diệp.</span></li>
+                    <li><strong>Thanh Long Ngự Lôi · cấp 40</strong><span>Thanh Long có cặp sừng dài, cong và phân nhánh. Bấm Xem thử trên thẻ thú cưng để xem Long Uy Chấn Cửu Tiêu.</span></li>
+                    <li><strong>Băng Hùng Cực Quang · cấp 40</strong><span>Chọn nhánh Thú Bắc Cực khi đạt cấp 9. Băng Hùng Ngự Cực Quang là cú nhảy áp sát, bổ hai bộ móng vuốt băng từ trên cao và giáng sét tại điểm chạm. Bấm Xem thử trên thẻ thú cưng để xem tuyệt chiêu.</span></li>
+                    <li><strong>Thiên Giáp Tử Tinh · cấp 40</strong><span>Thiên Giáp có đôi càng bọc giáp, ba đuôi tinh thể và lõi xanh trên mai. Bấm Xem thử trên thẻ thú cưng để xem Thiên Giáp Đoạt Ảnh giáng cả hai càng xuống đối thủ.</span></li>
+                    <li><strong>Godzilla Hạch Quang · cấp 40</strong><span>Godzilla khoác giáp hắc thạch với lõi dung nham sáng trên ngực. Khi tung Đế Uy Hạch Quang, Godzilla dang cánh rồi quạt luồng gió xoáy cuốn tàn lửa về phía đối thủ. Bấm Xem thử trên thẻ thú cưng để xem tuyệt chiêu.</span></li>
+                </ul>
                 <div id="attendancePetRoad"></div>
             </section>
         </div>
@@ -2289,8 +2296,8 @@ Thứ 6 hàng tuần gửi báo cáo cho sếp."></textarea>
                     <li><strong>Nhân Mã · Thiên Mã Hộ Thể</strong><span>Giảm 4% sát thương nhận; khi HP dưới 50%, tổng giảm sát thương tăng lên 6%. Tạo khiên trong hai lượt, giảm thêm 8% sát thương nhận khi khiên còn. Hồi HP khi khiên vỡ.</span></li>
                     <li><strong>Kỳ Lân · Lân Giáp Phản Chấn</strong><span>Phản lại 14% sát thương thực nhận lên đối thủ; sát thương phản không thể chí mạng. Tăng phản sát thương trong hai lượt đối thủ tấn công. Hồi 1% HP tối đa khi nhận chí mạng trong thời gian đó.</span></li>
                     <li><strong>Tương sinh và tương khắc</strong><span>Mộc sinh Hỏa, Hỏa sinh Thổ, Thổ sinh Kim, Kim sinh Thủy, Thủy sinh Mộc. Mộc khắc Thổ, Hỏa khắc Kim, Thổ khắc Thủy, Kim khắc Mộc, Thủy khắc Hỏa. Nhân Mã và Kỳ Lân thuộc Thổ. Bên được tương sinh nhận +1% toàn bộ chỉ số. Bên bị khắc chịu −1% toàn bộ chỉ số.</span></li>
-                    <li><strong>Cân bằng hộ mệnh</strong><span>Cường độ tuyệt chiêu thay đổi theo cấp. Cấp 30 là cấp tối đa. Chọn hộ mệnh trong phòng đấu để xem thông số theo cấp hiện tại.</span></li>
-                    <li><strong>Điểm phân bổ theo cấp</strong><span>Cấp 1 có 100 điểm. Từ cấp 2 đến 9, mỗi cấp thêm 1 điểm; từ cấp 10 đến 30, mỗi cấp thêm 2 điểm. Từ cấp 31, mỗi cấp thêm 1 điểm. Cấp 30 là hình thái cuối; cấp tiếp tục tăng nhưng thú không tiến hóa thành hình thái khác.</span></li>
+                    <li><strong>Cân bằng hộ mệnh</strong><span>Cường độ tuyệt chiêu thay đổi theo cấp, đạt mức cao nhất ở cấp 40. Chọn hộ mệnh trong phòng đấu để xem thông số theo cấp hiện tại.</span></li>
+                    <li><strong>Điểm phân bổ theo cấp</strong><span>Cấp 1 có 100 điểm. Từ cấp 2 đến 9, mỗi cấp thêm 1 điểm. Từ cấp 10 đến 30, mỗi cấp thêm 2 điểm. Từ cấp 31 đến 40, mỗi cấp thêm 3 điểm. Cấp 40 mở hình thái tiến hóa cuối.</span></li>
                     <li><strong>Sát thương vật lý</strong><span>Sát thương gốc = 5 + 2 × điểm vật lý của bên đánh.</span></li>
                     <li><strong>Sát thương phép</strong><span>Sát thương gốc = 2 × điểm phép của bên đánh.</span></li>
                     <li><strong>Phòng thủ</strong><span>Cả hai loại sát thương nhân với 100 ÷ (100 + điểm phòng thủ của bên đỡ).</span></li>
@@ -2594,7 +2601,7 @@ Thứ 6 hàng tuần gửi báo cáo cho sếp."></textarea>
     <div class="noel-room-decor" aria-hidden="true"><svg class="noel-ribbon-tree" viewBox="0 0 120 184"><use href="#noel-ribbon-tree"/></svg><svg class="noel-golden-deer" viewBox="0 0 150 156"><use href="#noel-golden-deer"/></svg></div>
     <div class="noel-fairy-lights noel-global-lights" aria-hidden="true"><svg viewBox="0 0 280 98" focusable="false"><use href="#noel-wire-strand"/></svg><svg viewBox="0 0 280 98" focusable="false"><use href="#noel-wire-strand"/></svg><svg viewBox="0 0 280 98" focusable="false"><use href="#noel-wire-strand"/></svg><svg viewBox="0 0 280 98" focusable="false"><use href="#noel-wire-strand"/></svg><svg viewBox="0 0 280 98" focusable="false"><use href="#noel-wire-strand"/></svg><svg viewBox="0 0 280 98" focusable="false"><use href="#noel-wire-strand"/></svg><svg viewBox="0 0 280 98" focusable="false"><use href="#noel-wire-strand"/></svg><svg viewBox="0 0 280 98" focusable="false"><use href="#noel-wire-strand"/></svg></div>
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
-    <script type="module" src="app.js?v=20261211-team-arena"></script>
+    <script type="module" src="app.js?v=20261212-godzilla-gust"></script>
 </body>
 
 </html>

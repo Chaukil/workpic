@@ -1055,7 +1055,7 @@ test('eleven evolution branches unlock at ray level, finish at level 30', () => 
   assert.equal(attackFor(branch,level).effect,effect);
  }
  const ascendedAttacks={fish:'hammer',dino:'water-cleave',bird:'flame-feather',beast:'silver-claw',
-  arthropod:'pincer',arctic:'frost-claw',savanna:'lightning',swamp:'venom',plant:'leaf',gorilla:'nuclear',titanape:'double-slam'};
+  arthropod:'pincer',arctic:'lightning',savanna:'lightning',swamp:'venom',plant:'leaf',gorilla:'wind',titanape:'double-slam'};
  const ascendedNames=new Set();
  for(const [branch,effect] of Object.entries(ascendedAttacks)){
   const skill=attackFor(branch,40);
@@ -3322,7 +3322,7 @@ try {
    if(${process.argv.includes('--portrait-ascended')}&&view.level!==ATTENDANCE_PET_ASCENDED_LEVEL)continue;
    const late=view.level>=ATTENDANCE_PET_MAX_LEVEL-1;
    if(lateOnly&&!late)continue;
-   if(selected.length&&(!selected.includes(view.branch)||view.level!==ATTENDANCE_PET_MAX_LEVEL))continue;
+   if(selected.length&&(!selected.includes(view.branch)||view.level!==${process.argv.includes('--portrait-ascended')? 'ATTENDANCE_PET_ASCENDED_LEVEL':'ATTENDANCE_PET_MAX_LEVEL'}))continue;
    if(expanded.length&&!expanded.includes(view.branch))continue;
    const portrait=await renderer.thumbnail(view,true,true);
    check(portrait instanceof HTMLCanvasElement,view.form.name+' renders in 3D');

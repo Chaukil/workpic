@@ -15654,7 +15654,7 @@ body.modal-open .attendance-pet-swimmer,body:has(dialog[open]) .attendance-pet-s
 .pet-road-shared { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:8px 20px; }
 .pet-road-node { position:relative; display:grid; gap:3px; align-content:center; padding:7px 9px; border:1px solid var(--border); border-radius:9px; background:var(--surface); font-size:.72rem; line-height:1.35; overflow-wrap:anywhere; }
 .pet-road-node small,.pet-road-fork small { color:var(--muted); font-size:.65rem; }
-.pet-road-portrait { display:block; width:min(100%,112px); aspect-ratio:144/102; justify-self:center; background-image:url('./pet-portraits.webp?v=20261211-thanh-long-3d'); background-size:1000% 1000%; background-repeat:no-repeat; }
+.pet-road-portrait { display:block; width:min(100%,112px); aspect-ratio:144/102; justify-self:center; background-image:url('./pet-portraits.webp?v=20261212-godzilla-gust'); background-size:1000% 1000%; background-repeat:no-repeat; }
 .pet-road-node.pet-road-divine { border-color:currentColor; }
 .pet-road-node.is-current { border-color:var(--primary); background:color-mix(in srgb,var(--primary) 13%,var(--surface)); }
 .pet-road-shared li:not(:last-child)::after { content:'→'; position:absolute; left:100%; width:20px; top:50%; transform:translateY(-50%); text-align:center; color:var(--muted); }
@@ -16403,6 +16403,7 @@ body.theme-dark .pet-power-badge { border-color:#fbbf2480; background:linear-gra
 .pet-battle-hammer b { position:absolute; left:var(--strike-x); top:var(--strike-y); width:clamp(45px,12vw,108px); height:34px; border:3px solid currentColor; border-radius:50%; box-shadow:0 0 12px currentColor,inset 0 0 8px currentColor; opacity:0; animation:pet-double-slam-impact .44s var(--slash-delay,0ms) ease-out both; }
 .pet-battle-hammer b + b { width:38px; height:58px; border-radius:20% 65%; animation-delay:calc(var(--slash-delay,0ms) + 38ms); }
 .pet-impact-bolt { position:absolute; left:var(--strike-x); top:var(--strike-y); width:42px; height:78px; background:linear-gradient(#fff7bb,#ffce54); clip-path:polygon(60% 0,18% 52%,48% 53%,30% 100%,86% 38%,58% 39%,76% 0); animation:pet-thunder-flash .38s var(--slash-delay,0ms) both; }
+.pet-battle-double-slam .pet-impact-bolt { width:60px; height:108px; background:linear-gradient(#ecfeff,#4da6ff); }
 @keyframes pet-thunder-flash { 0%,100% { opacity:0; transform:translate(-50%,-85%) scale(.8); } 20%,42% { opacity:1; transform:translate(-50%,-74%); } }
 .pet-lava-volley { --skill-color:#ff7029 !important; }
 .pet-lava-ray { position:absolute; left:var(--strike-x); top:var(--strike-y); width:var(--beam-length); height:5px; transform-origin:0 50%; border-radius:50%; background:linear-gradient(0deg,#ff3d08,#fff3b6 55%,#ff801e); box-shadow:0 0 9px #ff5119; animation:pet-lava-ray .17s var(--ray-delay) linear both; }
@@ -16412,6 +16413,22 @@ body.theme-dark .pet-power-badge { border-color:#fbbf2480; background:linear-gra
     100% { opacity:0; transform:rotate(var(--beam-angle)) translateY(var(--ray-offset)) scaleX(1); }
 }
 .pet-leaf-arrow { position:absolute; width:45px; height:12px; left:var(--strike-x); top:var(--strike-y); background:linear-gradient(90deg,#549f43,#eaffbf); clip-path:polygon(0 10%,16% 36%,76% 36%,76% 0,100% 50%,76% 100%,76% 64%,16% 64%,0 90%,6% 50%); opacity:0; animation:pet-leaf-arrow-flight .21s .42s linear both; }
+.pet-wing-gust {
+    position:absolute; left:var(--strike-x); top:var(--strike-y);
+    width:clamp(52px,12vw,116px); height:clamp(22px,5vw,54px);
+    border:3px solid transparent; border-top-color:#fff4df; border-right-color:#ffc18e;
+    border-radius:50%; filter:drop-shadow(0 0 7px #ff8c4a);
+    animation:pet-wing-gust-flight .43s calc(var(--gust-delay,390ms) + var(--gust-index) * 45ms) ease-out both;
+}
+@keyframes pet-wing-gust-flight {
+    0% { opacity:0; transform:translate(-50%,-50%) rotate(var(--beam-angle,0rad)) scale(.35); }
+    28% { opacity:1; }
+    61% { opacity:.92; transform:translate(calc(-50% + var(--strike-dx)),calc(-50% + var(--strike-dy) + (var(--gust-index) - 1) * 14px)) rotate(var(--beam-angle,0rad)) scale(1.18); }
+    100% { opacity:0; transform:translate(calc(-50% + var(--strike-dx)),calc(-50% + var(--strike-dy))) rotate(var(--beam-angle,0rad)) scale(1.48); }
+}
+@media(prefers-reduced-motion:reduce) {
+    .pet-wing-gust { display:none; }
+}
 .pet-ascended-fx {
     position:absolute; inset:0; overflow:hidden; pointer-events:none;
     --ascended-white:color-mix(in srgb,currentColor 26%,white);
