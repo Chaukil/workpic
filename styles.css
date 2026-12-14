@@ -416,6 +416,9 @@ body.theme-dark .theme-toggle {
 }
 
 #searchJob {
+    min-width: 0;
+    width: 100%;
+    max-width: 100%;
     font-size: var(--fs-xs);
     padding: 0.46rem 0.7rem;
     border-radius: 10px;
@@ -3955,12 +3958,15 @@ body.theme-dark .modal-backdrop.show {
     min-width: 220px;
 }
 
-.ia-top-node {
-    background: var(--surface-strong);
-}
-
-.ia-sub-node {
-    background: var(--primary-soft);
+#guideModal :is(.ia-top-node,.ia-sub-node) {
+    background: var(--surface-muted);
+    color: var(--text);
+    border: 1px solid var(--border);
+    width: min(100%, 24rem);
+    min-width: 0;
+    padding: 12px 16px;
+    gap: 3px;
+    line-height: 1.45;
 }
 
 .ia-top-t1 {
@@ -10341,10 +10347,8 @@ body.modal-open .theme-deco * {
     text-align: left;
 }
 
-#userProfileModal .form-label,
 #userProfileModal .form-control-static,
-#userProfileModal .form-text,
-#userProfileModal .input-group {
+#userProfileModal .form-text {
     text-align: left;
 }
 
@@ -14379,7 +14383,7 @@ body.theme-dark .timeline-hour.cross-day {
 
 /* Lunar dates, statutory holidays and personal calendar entries. */
 .dayoff-toolbar { display: flex; align-items: end; flex-wrap: wrap; gap: 12px; margin-bottom: 12px; }
-.dayoff-toolbar label { display: grid; gap: 5px; font-size: 0.85rem; font-weight: 600; }
+.dayoff-toolbar label { display: grid; gap: 0; font-size: 0.85rem; font-weight: 600; }
 .dayoff-legend { display: flex; flex-wrap: wrap; gap: 16px; font-size: 0.8rem; margin-bottom: 12px; }
 .legend-off { color: #e05268; }
 .legend-holiday { color: #b7790b; }
@@ -14486,10 +14490,10 @@ body.theme-light.fx-fullscreen-on[data-topbar-theme="rain"] {
 .dayoff-calendar-controls { align-items: center; gap: 10px; padding-bottom: 12px; border-bottom: 1px solid var(--border); }
 .dayoff-period-picker { display: inline-flex; align-items: center; gap: 12px; padding: 8px 12px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface-muted); }
 .dayoff-period-icon { color: var(--primary); font-size: 1.1rem; }
-#dayOffModal .dayoff-period-picker label { gap: 2px; margin: 0; }
+#dayOffModal .dayoff-period-picker label { gap: 0; margin: 0; min-width:0; }
 .dayoff-period-picker label > span { font-size: .65rem; font-weight: 600; color: var(--muted); }
 .dayoff-period-picker label + label { padding-left: 12px; border-left: 1px solid var(--border); }
-#dayOffModal .dayoff-period-picker .form-select { min-width: 88px; width: auto; padding: 2px 22px 2px 0; border: 0; border-radius: 4px; background-color: transparent; box-shadow: none; color: var(--text); font-size: .85rem; font-weight: 700; cursor: pointer; }
+#dayOffModal .dayoff-period-picker .form-select { min-width: 88px; width: 100%; padding: .55rem 24px .25rem .5rem; border: 1px solid var(--border); border-radius: 8px; background-color: var(--surface); color: var(--text); font-size: .85rem; font-weight: 700; cursor: pointer; }
 #dayOffModal .dayoff-period-picker .form-select:focus-visible { outline: 2px solid var(--primary); outline-offset: 3px; }
 #dayOffModal #dayOffYear option, #dayOffModal #dayOffMonth option { background-color: var(--surface); color: var(--text); }
 #dayOffModal #dayOffYear option:checked, #dayOffModal #dayOffMonth option:checked { background-color: var(--primary-soft); color: var(--primary); }
@@ -14772,7 +14776,6 @@ body.theme-dark #dayOffModal .form-select { --bs-form-select-bg-img: url("data:i
 & .ia-item::before { display: none; }
 & .ia-item:last-child { border-bottom: 0; }
 & .ia-item span { color: var(--text-muted, #64748b); font-size: .73rem; line-height: 1.7; }
-& :is(.ia-top-node, .ia-sub-node) { background: var(--dialog-soft); color: var(--text); border: 1px solid var(--border); box-shadow: none; border-radius: 12px; }
 body.theme-dark & { --dialog-gold: #e6b85c; --dialog-accent: #2dd4bf; }
 body.theme-dark & .modal-header .btn-close { filter: invert(1) grayscale(1); background-color: transparent; }
 body.theme-dark & :is(.btn-primary, .btn-save, .btn-success, .btn-info) { background: #0d9488; border-color: #0d9488; }
@@ -14823,13 +14826,12 @@ body.theme-dark & :is(.btn-primary, .btn-save, .btn-success, .btn-info) { backgr
 .account-section-icon { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 10px; background: var(--account-soft); color: var(--account-accent); font-size: 17px; flex-shrink: 0; }
 .account-section-heading h6, .account-section-heading strong { color: var(--text); font-size: .82rem; font-weight: 700; margin: 0; }
 .account-section-heading p, .account-section-heading small { display: block; color: var(--text-muted, #64748b); font-size: .68rem; margin: 4px 0 0; line-height: 1.5; }
-#userProfileModal .form-label { margin-bottom: 7px; font-size: .74rem; font-weight: 650; }
+#userProfileModal .form-label { font-size: .74rem; font-weight: 650; }
 #userProfileModal .form-control, #userProfileModal .form-select { color: var(--text); background-color: var(--surface); border-color: var(--border); border-radius: 9px; font-size: .79rem; padding: 10px 11px; min-width: 0; }
 #userProfileModal .form-control:focus, #userProfileModal .form-select:focus { border-color: var(--account-accent); box-shadow: 0 0 0 3px color-mix(in srgb, #14b8a6 12%, transparent); }
 #userProfileModal .form-control:read-only, #userProfileModal .form-select:disabled { background-color: var(--surface-muted); }
 #userProfileModal .input-group > .form-control, #userProfileModal .input-group > .form-select { border-top-right-radius: 0; border-bottom-right-radius: 0; }
 #userProfileModal .input-group > button { flex-shrink: 0; border-top-left-radius: 0; border-bottom-left-radius: 0; }
-.account-name-field { margin-bottom: 17px; }
 .account-field-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
 #userProfileModal .btn { padding: 9px 12px; border-radius: 9px; font-size: .74rem; font-weight: 650; }
 .account-save-name { color: #fff; border: 1px solid var(--account-accent); background: var(--account-accent); white-space: nowrap; }
@@ -15040,8 +15042,30 @@ body.theme-dark & :is(.btn-primary, .btn-save, .btn-success, .btn-info) { backgr
 #changeHistoryModal.modal #changeHistoryList { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; align-items: start; }
 #changeHistoryModal.modal .change-history-entry { margin: 0; font-size: .9rem; }
 #guideModal.modal .ia-cols { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }
-#guideModal.modal .ia-item { font-size: .9rem; }
-#guideModal.modal .ia-item span { font-size: .82rem; }
+#guideModal.modal .ia-item { font-size: .86rem; padding: 9px 6px; }
+#guideModal .guide-trigger { cursor: pointer; }
+#guideModal .guide-trigger:is(:hover,:focus-visible,[aria-expanded="true"]) {
+    background: color-mix(in srgb, var(--primary) 12%, var(--surface));
+    outline: 1px solid var(--primary);
+    outline-offset: -1px;
+    border-radius: 8px;
+}
+#guideModal .guide-trigger [hidden] { display: none !important; }
+#guideModal .guide-tip {
+    position: fixed;
+    z-index: 1080;
+    width: min(340px, calc(100vw - 32px));
+    padding: 11px 14px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: var(--surface);
+    color: var(--text);
+    box-shadow: 0 6px 24px #0003;
+    font-size: .88rem;
+    line-height: 1.55;
+    overflow-wrap: anywhere;
+    overflow-y: auto;
+}
 @media (max-width: 1000px) {
     #userProfileModal.modal .account-modal-body { display: flex; flex-direction: column; gap: 18px; }
     #userProfileModal.modal .account-modal-body > * { width: 100%; }
@@ -15580,6 +15604,30 @@ body.modal-open .attendance-pet-swimmer,body:has(dialog[open]) .attendance-pet-s
 .pet-admin-level-stepper { display:grid; grid-template-columns:minmax(0,1fr) auto minmax(0,1fr); align-items:center; gap:8px; margin:14px 0; }
 .pet-admin-level-stepper strong { min-width:64px; padding:9px 7px; border:1px solid var(--border); border-radius:9px; background:var(--surface-muted); text-align:center; font-size:.78rem; }
 .pet-admin-level-stepper .btn { min-width:0; white-space:normal; }
+#petAdminAura:not([hidden]) {
+    display:grid;
+    gap:5px;
+    margin-bottom:10px;
+    padding:10px 12px;
+    border-left:4px solid var(--aura);
+    border-radius:10px;
+    background:color-mix(in srgb,var(--aura) 10%,var(--surface-muted));
+    color:var(--text);
+    font-size:.8rem;
+}
+#petAdminAuraProgress { width:100%; height:8px; accent-color:var(--aura); }
+#previewPetAura { justify-self:start; }
+#petAuraSample:not([hidden]) {
+    position:relative;
+    display:grid;
+    gap:4px;
+    text-align:center;
+    padding:82px 16px 28px;
+    border-radius:14px;
+    background:radial-gradient(ellipse at top,color-mix(in srgb,var(--aura) 36%,#101932),#101932 80%);
+    color:#ffdf95;
+}
+#petAuraSample small { color:#f1f5f9; }
 .pet-admin-summary { padding:12px; border:1px solid var(--border); border-radius:12px; background:var(--surface-muted); font-size:.8rem; line-height:1.6; }
 @media(max-width:560px) { .pet-admin-actions { grid-template-columns:repeat(2,minmax(0,1fr)); } .pet-admin-fields { flex-wrap:wrap; } .pet-admin-level-stepper { grid-template-columns:1fr 1fr; }.pet-admin-level-stepper strong { grid-column:1/-1; grid-row:1; } }
 .pet-admin-dialog > header h5 { min-width:0; overflow-wrap:anywhere; }
@@ -15601,6 +15649,28 @@ body.modal-open .attendance-pet-swimmer,body:has(dialog[open]) .attendance-pet-s
     overflow: hidden;
 }
 #adminControlDialog[open] { display: flex; flex-direction: column; }
+.confirm-modal.admin-control-confirm {
+    position: fixed;
+    inset: 0;
+    width: min(420px, calc(100% - 32px));
+    max-width: none;
+    margin: auto;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text);
+    transform: none;
+}
+.admin-control-confirm::backdrop { background: #020617aa; }
+.admin-control-confirm .confirm-modal-icon {
+    color: var(--danger);
+    background: color-mix(in srgb, var(--danger) 14%, var(--surface));
+    box-shadow: none;
+}
+.admin-control-confirm .confirm-modal-body p {
+    color: var(--muted);
+    overflow-wrap: anywhere;
+}
+.admin-control-confirm .confirm-modal-actions { flex-wrap: wrap; }
 #adminControlDialog > .pet-control-header {
     position: static;
     flex: none;
@@ -15867,6 +15937,72 @@ body.modal-open .attendance-pet-swimmer,body:has(dialog[open]) .attendance-pet-s
 .attendance-pet-dialog { position: fixed; inset: 0; margin: auto; height: fit-content; }
 .attendance-pet-preview { position:relative; display: flex; align-items: center; justify-content: center; height: 210px; margin: 0 0 16px; border: 1px solid var(--border); border-radius: 16px; background: radial-gradient(ellipse at center,color-mix(in srgb,#38bdf8 16%,var(--surface)),var(--surface-muted) 75%); overflow: hidden; cursor:pointer; }
 .attendance-pet-preview:focus-visible { outline:2px solid var(--primary); outline-offset:3px; }
+.pet-showcase { position:relative; isolation:isolate; min-width:0; margin-bottom:12px; }
+#attendancePetDialog .pet-showcase #attendancePetPreview { margin:0; isolation:isolate; }
+#attendancePetDialog #attendancePetPreview::after { z-index:-1; padding:0; right:auto; }
+#attendancePetName.awakened-name {
+    color:color-mix(in srgb,var(--aura) 38%,#101827);
+    text-shadow:0 0 5px color-mix(in srgb,var(--aura) 55%,transparent),
+                0 0 14px color-mix(in srgb,var(--aura) 65%,transparent);
+}
+body.theme-dark #attendancePetName.awakened-name {
+    color:color-mix(in srgb,var(--aura) 45%,white);
+}
+.pet-regalia { display:none; }
+.awakened .pet-regalia {
+    display:block; position:absolute; inset:0; z-index:3; pointer-events:none;
+    overflow:hidden; border-radius:14px;
+    box-shadow:inset 0 0 0 2px #efc579, inset 0 0 35px color-mix(in srgb,var(--aura) 40%,transparent);
+    animation:pet-reveal 1.2s ease-out;
+}
+.pet-regalia svg {
+    position:absolute; top:4px; left:50%; translate:-50% 0;
+    width:min(92%,clamp(175px,24dvh,202px)); height:auto;
+    filter:drop-shadow(0 2px 3px #0008) drop-shadow(0 0 5px color-mix(in srgb,var(--aura) 60%,transparent));
+    animation:pet-crown 3s ease-in-out infinite alternate;
+}
+.crown-script {
+    color:color-mix(in srgb,var(--aura) 48%,white);
+    filter:drop-shadow(0 0 1.5px var(--aura));
+    stroke-linecap:round;
+}
+.crown-script[data-title="Thần Thú"] { color:#ffedaf; stroke-linecap:square; }
+.crown-script[data-title="Long Thần"] { stroke-linejoin:bevel; stroke-linecap:butt; }
+.crown-script[data-title="Thần Điểu"] { color:#ffdfa8; stroke-width:2.15; }
+.crown-script[data-title="Linh Thú"] { stroke-width:2; stroke-linejoin:round; }
+.crown-script[data-title="Mộc Linh"] { stroke-width:2.2; color:#bdffcf; }
+.crown-script[data-title="Dị Thú"] { stroke-linecap:square; stroke-linejoin:bevel; stroke-width:2.65; }
+.crown-script[data-title="Quái Thú"] { stroke-width:2.8; stroke-linecap:butt; }
+.crown-script[data-title="Quái Nhân"] { stroke-linejoin:bevel; stroke-width:2.5; }
+.pet-regalia i {
+    position:absolute; left:14%; bottom:22%; font:normal 22px/1 serif;
+    color:white; text-shadow:0 0 4px var(--aura),0 0 10px var(--aura);
+    animation:pet-sparks 3.6s ease-in-out infinite;
+}
+.pet-regalia i:nth-of-type(2) { left:80%; animation-delay:-1s; }
+.pet-regalia i:nth-of-type(3) { left:89%; animation-delay:-2s; font-size:15px; }
+.pet-regalia i:nth-of-type(4) { left:23%; animation-delay:-2.7s; font-size:16px; }
+#attendancePetDialog .awakened #attendancePetPreview {
+    background:radial-gradient(ellipse at 50% 54%,color-mix(in srgb,var(--aura) 52%,#101932),#101932 72%);
+}
+#attendancePetDialog .awakened #attendancePetPreview::after {
+    width:min(62%,300px); height:14%; border:3px double var(--aura);
+    box-shadow:0 0 14px var(--aura),inset 0 0 15px var(--aura);
+    background:repeating-conic-gradient(#ffe9a1 0 2deg,transparent 2deg 15deg);
+    mask:radial-gradient(ellipse closest-side,transparent 70%,black 72%);
+}
+#petAwakening:not([hidden]) {
+    display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap;
+    gap:8px; padding:10px 12px; border-radius:10px; color:#ffe3a3;
+    background:linear-gradient(110deg,#182139,#392651); font-size:.8rem;
+}
+#petAuraToggle { border:1px solid #eac682; border-radius:8px; background:#ffe3a3; color:#322045; padding:6px 10px; font-weight:700; }
+@keyframes pet-reveal { from { opacity:0; box-shadow:inset 0 0 100px var(--aura); } }
+@keyframes pet-crown { to { transform:translateY(3px); } }
+@keyframes pet-sparks { 0%,100% { opacity:0; } 40% { opacity:1; } 100% { transform:translateY(-110px) rotate(90deg); } }
+@media (prefers-reduced-motion:reduce) {
+    .awakened .pet-regalia, .pet-regalia :is(svg,i) { animation:none; }
+}
 .attendance-pet-preview::after { content:'Nhấn để thử chiêu'; position:absolute; right:10px; bottom:8px; z-index:4; padding:4px 7px; border-radius:7px; background:#07111dbb; color:#cbd5e1; font-size:.62rem; pointer-events:none; }
 .pet-preview-skill { --skill-color:#67e8f9; position:absolute; inset:0; z-index:3; overflow:hidden; color:var(--skill-color); pointer-events:none; }
 .pet-preview-skill span { position:absolute; left:var(--strike-x,44%); top:var(--strike-y,47%); font-size:26px; font-weight:900; text-shadow:0 0 8px currentColor,0 0 20px currentColor; animation:pet-skill-flight 1.1s calc(var(--i) * .025s) both; }
@@ -15888,9 +16024,11 @@ body.modal-open .attendance-pet-swimmer,body:has(dialog[open]) .attendance-pet-s
 #settingsModal.modal .form-check-label { font-size:.78rem; white-space:normal; }
 #settingsModal.modal #desktopReminderDiagnostics { font-size:.68rem; line-height:1.5; margin-top:7px; }
 #settingsModal.modal .theme-card { padding:10px; min-height:72px; }
-#attendancePetDialog.attendance-pet-dialog { width:min(95vw,1060px); max-width:95vw; max-height:92dvh; padding:22px; box-sizing:border-box; overflow:auto; scrollbar-width:thin; border-color:color-mix(in srgb,#d8b672 45%,var(--border)); background:radial-gradient(ellipse at top left,color-mix(in srgb,#246b8b 13%,var(--surface)),var(--surface) 65%); box-shadow:0 24px 100px #02061780,inset 0 1px 0 #d8b67235; }
-#attendancePetDialog > header { position:sticky; top:-22px; z-index:3; margin:-1px -1px 18px; padding:12px 0; background:var(--surface); border-bottom:1px solid color-mix(in srgb,#d8b672 30%,var(--border)); }
-#attendancePetDialog > header small { color:#bb954d; letter-spacing:.12em; }
+#attendancePetDialog.attendance-pet-dialog { width:min(95vw,1060px); max-width:95vw; max-height:92dvh; box-sizing:border-box; overflow:hidden; box-shadow:0 24px 100px #02061780; }
+#attendancePetDialog[open] { display:flex; flex-direction:column; }
+#attendancePetDialog > header { flex:none; margin:0; }
+#attendancePetDialog h5 { margin:0; font-weight:700; line-height:1.3; }
+.attendance-pet-body { min-height:0; overflow:auto; overscroll-behavior:contain; scrollbar-width:thin; padding:var(--pet-gutter); }
 #attendancePetDialog h5,#attendancePetDialog h4,#attendancePetDialog p,#attendancePetDialog small,#attendancePetDialog strong,#attendancePetDialog button { white-space:normal; overflow-wrap:anywhere; text-overflow:clip; }
 #attendancePetDialog .attendance-pet-layout { grid-template-columns:minmax(0,1.15fr) minmax(0,1fr); gap:18px; }
 #attendancePetDialog .attendance-pet-summary { padding:14px 16px; border-color:color-mix(in srgb,#d8b672 35%,var(--border)); }
@@ -15921,8 +16059,6 @@ body.modal-open .attendance-pet-swimmer,body:has(dialog[open]) .attendance-pet-s
 @media(max-width:760px) {
  #settingsModal.modal .modal-body { grid-template-columns:minmax(0,1fr); padding:14px; }
  #settingsModal.modal .settings-section { grid-column:auto; }
- #attendancePetDialog.attendance-pet-dialog { padding:16px; }
- #attendancePetDialog > header { top:-16px; }
  #attendancePetDialog .attendance-pet-layout { grid-template-columns:minmax(0,1fr); }
  .pet-roster { grid-template-columns:repeat(2,minmax(0,1fr)); }
  .pet-game-hud { gap:6px; }
@@ -15988,6 +16124,28 @@ body.modal-open .attendance-pet-swimmer,body:has(dialog[open]) .attendance-pet-s
 .pet-history-fighter .pet-power-badge { padding:2px 7px; }
 .pet-history-guardian-icon { display:inline-block; margin-inline-end:4px; }
 @media(max-width:440px) { .pet-history-fighter { grid-template-columns:1fr; } .pet-history-portrait { width:56px; } .pet-history-fighter dl { grid-template-columns:minmax(0,1fr); gap:2px; } .pet-history-fighter dd + dt { margin-top:3px; } }
+.pet-battle-model > svg.pet-model-crown {
+    position:absolute;
+    z-index:3;
+    top:2%;
+    left:50%;
+    translate:-50% 0;
+    width:min(74%,148px);
+    height:auto;
+    max-height:21%;
+    pointer-events:none;
+    filter:drop-shadow(0 2px 2px #000b) drop-shadow(0 0 5px var(--aura));
+}
+@media (prefers-reduced-motion:no-preference) {
+    .pet-model-crown { animation:pet-crown 3s ease-in-out infinite alternate; }
+}
+.pet-compare-crown {
+    display:block;
+    width:min(100%,108px);
+    height:auto;
+    margin-bottom:5px;
+    filter:drop-shadow(0 1px 2px #0006) drop-shadow(0 0 4px color-mix(in srgb,var(--aura) 40%,transparent));
+}
 .pet-compare-xp { display:block; margin-top:3px; color:var(--muted); font-size:.68rem; font-variant-numeric:tabular-nums; }
 .pet-compare-species { display:block; color:var(--muted); font-size:.64rem; }
 .pet-compare-me { display:inline-block; margin-left:7px; padding:1px 5px; border-radius:5px; background:var(--primary-soft); color:var(--primary); font-size:.6rem; }
@@ -16844,7 +17002,6 @@ body.theme-dark .pet-power-badge { border-color:#fbbf2480; background:linear-gra
     #userProfileModal .account-section-heading :is(h6,strong) { font-size:.8rem; }
     #userProfileModal .account-section-heading :is(p,small) { font-size:.64rem; }
     #userProfileModal .account-field-grid { gap:10px; }
-    #userProfileModal .account-name-field { margin-bottom:11px; }
     #userProfileModal .account-security-fields { padding-top:12px; margin-top:10px; }
     #userProfileModal .account-security-actions .btn { width:100%; margin:0; }
     #userProfileModal .account-modal-footer { gap:8px; }
@@ -16868,9 +17025,9 @@ body.theme-dark .pet-power-badge { border-color:#fbbf2480; background:linear-gra
     .modal .modal-content[class] { border-radius:0 !important; }
     .modal :is(.modal-header,.modal-footer) { padding:8px 10px !important; }
     .modal .modal-body { padding:10px !important; }
-    #userProfileModal .account-name-field,#userProfileModal #profileNewDeptRow { flex-wrap:wrap; }
-    #userProfileModal .account-name-field > .form-control,#userProfileModal #profileNewDeptRow > .form-control { flex:1 0 100%; border-radius:8px; }
-    #userProfileModal .account-name-field > button,#userProfileModal #profileNewDeptRow > button { width:100%; margin-top:6px; border-radius:8px; }
+    #userProfileModal #profileNewDeptRow { flex-wrap:wrap; }
+    #userProfileModal #profileNewDeptRow > .form-control { flex:1 0 100%; border-radius:8px; }
+    #userProfileModal #profileNewDeptRow > button { width:100%; margin-top:6px; border-radius:8px; }
     #settingsModal .theme-grid.theme-grid-compact { grid-template-columns:repeat(2,minmax(0,1fr)); }
 }
 
@@ -16977,21 +17134,10 @@ body.theme-dark .pet-power-badge { border-color:#fbbf2480; background:linear-gra
 #userProfileModal.modal .account-profile-fields > div {
     min-width: 0;
 }
-#userProfileModal.modal .account-name-field {
-    width: 100%;
-    margin: 0;
-}
-#userProfileModal.modal .account-name-field > .form-control,
 #userProfileModal.modal .account-field-grid > div,
 #userProfileModal.modal .account-profile-fields .input-group,
 #userProfileModal.modal .account-profile-fields .form-select {
     min-width: 0;
-}
-#userProfileModal.modal .account-name-field > .account-save-name {
-    position: static;
-    width: 42px;
-    min-width: 42px;
-    padding-inline: 8px !important;
 }
 #userProfileModal.modal .account-field-grid {
     display: none;
@@ -17586,28 +17732,50 @@ body.theme-dark .pet-power-badge { border-color:#fbbf2480; background:linear-gra
 
 /* Draw the top border around the transparent field label. */
 .field-stack { display:block;min-width:0; }
-body :is(.field-stack > .field-caption, label:not(.btn,.form-check-label,.field-stack):has(+ :is(
+.quick-chat-filter-row-top .field-stack > .quick-chat-search-input { width:100%; }
+.dept-filter .dept-field { flex:1 1 160px; min-width:0; max-width:260px; }
+.dept-field .form-select, .field-stack > :is(input,select,textarea) {
+    display:block;
+    width:100%;
+    min-width:0;
+    max-width:100%;
+}
+:is(.quick-chat-filter-row-top,.quick-chat-filter-extra,.quick-chat-claim-form,
+    .quick-chat-transfer-form-row,.pet-nickname-form) .field-stack { flex:1 1 0; }
+.eta-search-box #etaDirectSearch { padding-left:.65rem; }
+.field-stack:has(> .eta-filter-select) { max-width:100%; }
+.field-stack > .eta-filter-select { min-width:min(150px,100%); }
+.field-stack > :is(input,select,textarea):not(.form-control,.form-select) {
+    box-sizing:border-box;
+    padding-top:.55rem;
+    border-top-color:transparent !important;
+}
+body :is(.field-stack > .field-caption, label:not(.btn,.form-check-label,.field-stack,.d-none):has(+ :is(
     .form-control:not([type="file"],[type="color"]), .form-select,
-    .input-group:has(> :is(.form-control,.form-select)), .auth-pw-wrap
+    .input-group, .auth-pw-wrap, .check-due-textarea
 ))) {
     position:relative;
     z-index:1;
     display:flex;
     align-items:center;
     gap:.28rem;
-    margin-block-end:-.55em;
+    margin-bottom:-.5lh !important;
+    padding-block:0;
+    min-width:0;
     padding-inline:.5rem;
     background:transparent;
     --field-label-border:var(--border);
     color:var(--muted);
     font-size:.72rem;
     font-weight:650;
-    line-height:1.1;
+    line-height:1.2 !important;
     overflow-wrap:anywhere;
 
     &::before, &::after {
         content:"";
         border-block-start:1px solid var(--field-label-border);
+        align-self:flex-end;
+        margin-bottom:calc(.5lh - 1px);
         pointer-events:none;
     }
     &::before { flex:0 0 .4rem; }
@@ -17615,9 +17783,11 @@ body :is(.field-stack > .field-caption, label:not(.btn,.form-check-label,.field-
 }
 
 body :is(label:not(.btn,.form-check-label,.field-stack), .field-caption) + :is(.form-control:not([type="file"],[type="color"]), .form-select),
+body label + .check-due-textarea,
 body label:not(.btn,.form-check-label,.field-stack) + :is(.input-group,.auth-pw-wrap) > :is(.form-control,.form-select,.btn,.input-group-text) {
     border-top-color:transparent !important;
 }
+
 body :is(label, .field-caption) + :is(.form-control:not([type="file"],[type="color"]), .form-select),
 body label + :is(.input-group,.auth-pw-wrap) > :is(.form-control,.form-select) {
     min-height:2.25rem;
@@ -17625,14 +17795,93 @@ body label + :is(.input-group,.auth-pw-wrap) > :is(.form-control,.form-select) {
     font-size:var(--fs-sm);
 }
 body :is(label, .field-caption) + textarea.form-control { padding-top:.65rem; }
-body :is(.field-stack:focus-within > .field-caption,label:has(+ :is(.form-control,.form-select):focus),
+body :is(.field-stack:focus-within > .field-caption,label:has(+ :is(.form-control,.form-select,.check-due-textarea):focus),
     label:has(+ :is(.input-group,.auth-pw-wrap):focus-within)) {
     color:var(--primary);
     --field-label-border:var(--primary);
 }
 .modal .modern-header-subtitle { font-size:.74rem; }
 
+/* Match the settings header while keeping the pet roster independently scrollable. */
+body dialog:is(#attendancePetDialog,#petAdminDialog,.pet-compare-dialog,.pet-branch-dialog,.pet-battle-dialog):has(> header) {
+    --pet-gutter:22px;
+    --pet-tint:color-mix(in srgb,var(--form-header-accent) 14%,var(--surface));
+    --pet-line:color-mix(in srgb,var(--form-header-accent) 40%,var(--border));
+    --pet-ink:color-mix(in srgb,var(--form-header-accent) 46%,var(--text));
+    padding:var(--pet-gutter);
+    border-color:var(--pet-line);
+    background:var(--surface);
+    color:var(--text);
+    & > header {
+        margin:calc(-1 * var(--pet-gutter)) calc(-1 * var(--pet-gutter)) 16px;
+        padding:16px var(--pet-gutter);
+        background:var(--form-header-wash) var(--surface);
+        border-bottom:1px solid var(--pet-line);
+        color:var(--text);
+    }
+    & > header small { color:var(--pet-ink); font-weight:700; letter-spacing:.1em; }
+    & > header > button {
+        flex:none; width:36px; height:36px; border-radius:10px;
+        color:var(--text); background:var(--surface-muted); border:1px solid var(--border);
+    }
+    & > header > button:hover { background:var(--surface); border-color:var(--pet-line); }
+    & .pet-control-icon, & .pet-stable-heading h6 span {
+        background:var(--pet-tint); color:var(--pet-ink); border-color:var(--pet-line);
+    }
+    & .pet-roster-card.is-selected {
+        background:var(--pet-tint); border-color:var(--form-header-accent);
+        box-shadow:inset 0 0 0 1px var(--pet-line);
+    }
+    & :is(.attendance-pet-summary,.attendance-pet-preview,.pet-admin-summary) { border-color:var(--pet-line); }
+    & :is(.form-control,.form-select) { background-color:var(--surface); color:var(--text); border-color:var(--border); }
+    & :is(.form-control,.form-select):focus { border-color:var(--form-header-accent); box-shadow:0 0 0 3px var(--pet-tint); }
+    @media(max-width:760px) {
+        --pet-gutter:12px;
+        & > header { padding-block:12px; }
+        & .pet-control-icon { width:34px; height:34px; flex-basis:34px; }
+    }
+    &#attendancePetDialog { padding:0; }
+    &#attendancePetDialog > header { margin:0; }
+    &#petAdminDialog > header { top:calc(-1 * var(--pet-gutter)); }
+}
+
 /* Profile dialog: compact, balanced two-card layout */
+#userProfileModal .account-name-column {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 10px;
+    align-items: end;
+}
+#userProfileModal .profile-name-input { min-width: 0; }
+#userProfileModal #profileDisplayName {
+    display: block;
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    height: 42px;
+}
+#userProfileModal #saveProfileBtn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    min-height: 42px;
+    padding: 8px 15px;
+    border: 1px solid transparent;
+    border-radius: 9px;
+    background: #08766c;
+    color: white;
+    font-size: .85rem;
+    font-weight: 700;
+    white-space: nowrap;
+}
+#userProfileModal #saveProfileBtn:hover { background: #075e57; }
+#userProfileModal #saveProfileBtn:focus-visible { outline: 3px solid var(--primary); outline-offset: 3px; }
+body.theme-dark #userProfileModal #saveProfileBtn { background: #5eead4; color: #042f2e; }
+body.theme-dark #userProfileModal #saveProfileBtn:hover { background: #99f6e4; }
+@media (max-width: 420px) {
+    #userProfileModal .account-name-column { grid-template-columns: minmax(0, 1fr); }
+}
 #userProfileModal.modal .modal-dialog {
     width: min(760px, 92vw);
     max-width: 760px;
@@ -17650,42 +17899,34 @@ body :is(.field-stack:focus-within > .field-caption,label:has(+ :is(.form-contro
     padding: 14px 22px;
 }
 #userProfileModal.modal .account-modal-body {
-    flex: 0 0 auto;
-    height: 352px;
+    flex: 1 1 auto;
+    height: auto;
     min-height: 0;
     max-height: none;
-    overflow: hidden;
+    overflow: hidden auto;
     grid-template-columns: minmax(0, 1.35fr) minmax(260px, .65fr);
-    grid-template-rows: auto 260px;
+    grid-template-rows: max-content max-content;
+    align-content: start;
     align-items: stretch;
     gap: 14px;
-    padding: 0 22px 16px;
+    padding: 14px 22px 22px;
+}
+#userProfileModal.modal .account-modal-body > *,
+#userProfileModal.modal :is(.account-modal-header, .account-modal-footer) {
+    flex: 0 0 auto;
+    min-width: 0;
+    overflow-wrap: anywhere;
 }
 #userProfileModal.modal .account-identity {
-    min-height: 82px;
+    min-height: max-content;
     padding: 8px 0 10px;
 }
 #userProfileModal.modal .account-section {
-    height: 100%;
-    max-height: 260px;
+    height: auto;
+    max-height: none;
+    min-height: min-content;
     min-width: 0;
     padding: 16px;
-}
-#userProfileModal.modal .account-name-field {
-    position: relative;
-    width: calc(50% - 6px);
-    margin-bottom: 12px;
-}
-#userProfileModal.modal .account-name-field > .form-control {
-    width: 100%;
-    min-width: 0;
-}
-#userProfileModal.modal .account-name-field > .account-save-name {
-    position: absolute;
-    left: calc(100% + 12px);
-    top: 0;
-    width: calc(100% - 0px);
-    min-width: 84px;
 }
 #userProfileModal.modal .account-field-grid {
     gap: 12px;
@@ -17712,17 +17953,10 @@ body :is(.field-stack:focus-within > .field-caption,label:has(+ :is(.form-contro
         height: auto;
         max-height: none;
         overflow-y: auto;
-        grid-template-rows: auto auto;
+        padding: 10px 12px 18px;
     }
     #userProfileModal.modal .account-section {
         min-height: 0;
         max-height: none;
-    }
-    #userProfileModal.modal .account-name-field {
-        width: 100%;
-    }
-    #userProfileModal.modal .account-name-field > .account-save-name {
-        position: static;
-        width: auto;
     }
 }

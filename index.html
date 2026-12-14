@@ -21,26 +21,11 @@
         rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
-    <link rel="stylesheet" href="styles.css?v=20261212-notched-field-labels">
+    <link rel="stylesheet" href="styles.css?v=20261214-pet-theme">
     <style>
         #userProfileModal.modal .modal-dialog {
             width: min(860px, calc(100% - 20px));
             max-width: 860px;
-        }
-
-        #userProfileModal.modal .account-modal-body {
-            flex: 1 1 auto;
-            height: auto;
-            grid-template-rows: auto auto;
-            align-content: start;
-            overflow: hidden auto;
-        }
-
-        #userProfileModal.modal .account-section {
-            flex: 0 0 auto;
-            height: auto;
-            max-height: none;
-            overflow-wrap: anywhere;
         }
 
         #userProfileModal.modal .account-profile-fields {
@@ -49,21 +34,6 @@
 
         #userProfileModal.modal .account-profile-fields > .account-name-column {
             grid-column: 1 / -1;
-        }
-
-        #userProfileModal.modal .account-name-field {
-            width: 100%;
-            margin: 0;
-        }
-
-        #userProfileModal.modal .account-name-field > .form-control {
-            width: 1%;
-        }
-
-        #userProfileModal.modal .account-name-field > .account-save-name {
-            position: static;
-            width: auto;
-            min-width: 42px;
         }
 
         #userProfileModal.modal .form-select {
@@ -86,39 +56,40 @@
             min-width: 0;
         }
 
-        @media (min-width: 521px) {
-            #userProfileModal.modal .account-name-field {
-                display: grid;
-                grid-template-columns: repeat(2, minmax(0, 1fr));
-                gap: 12px;
-            }
-
-            #userProfileModal.modal .account-name-field > .form-control {
-                width: 100%;
-                border-radius: 9px;
-            }
-
-            #userProfileModal.modal .account-name-field > .account-save-name {
-                justify-self: start;
-                margin: 0;
-                border-radius: 9px;
-            }
-        }
-
         @media (max-width: 520px) {
             #userProfileModal.modal .account-profile-fields {
                 grid-template-columns: minmax(0, 1fr);
             }
         }
 
-        @media (max-width: 380px) {
-            #userProfileModal.modal .account-name-field > .account-save-name {
-                width: 100%;
-            }
-        }
+
     </style>
     <link rel="icon"
         href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><text y='14' font-size='14'>📅</text></svg>">
+    <style>
+        .noel-room-decor > .noel-ribbon-tree { width: 118px; height: 181px; }
+        .noel-room-decor > .noel-golden-deer {
+            left: 111px;
+            height: 99px;
+            animation: deer-walk 6s ease-in-out infinite alternate;
+        }
+        .deer-facing { transform-origin: 75px 78px; animation: deer-turn 12s steps(1) infinite; }
+        .deer-step { animation: deer-stride .36s ease-in-out infinite alternate; }
+        .reverse-step { animation-direction: alternate-reverse; }
+        .deer-bob { animation: deer-bounce .36s ease-in-out infinite alternate; }
+        .pine-glow { animation: pine-twinkle 1.8s ease-in-out infinite; }
+        @keyframes deer-walk { to { transform: translateX(clamp(0px, 100vw - 225px, 250px)); } }
+        @keyframes deer-turn {
+            0%, 100% { transform: scaleX(-1); }
+            50% { transform: scaleX(1); }
+        }
+        @keyframes deer-stride { from { transform: rotate(-19deg); } to { transform: rotate(19deg); } }
+        @keyframes deer-bounce { to { transform: translateY(-4px); } }
+        @keyframes pine-twinkle { 0%, 100% { opacity: .28; } 45% { opacity: 1; } }
+        @media (prefers-reduced-motion: reduce) {
+            body .noel-room-decor * { animation: none !important; }
+        }
+    </style>
 </head>
 
 <body class="app-intro u438-buttons">
@@ -336,7 +307,7 @@
                         </div>
                         <div class="card-body p-2">
                             <div class="mb-2">
-                                <input type="search" class="form-control form-control-sm" id="searchJob"
+                                <label class="form-label" for="searchJob">Tìm task</label><input type="search" class="form-control form-control-sm" id="searchJob"
                                     name="job-search-q" autocomplete="off" autocorrect="off" autocapitalize="off"
                                     spellcheck="false" placeholder="🔍 Tìm kiếm task...">
                             </div>
@@ -819,7 +790,7 @@
                                         </div>
                                         <span class="check-due-source-badge" id="checkDueOldPasteBadge">0 dòng</span>
                                     </div>
-                                    <textarea class="check-due-textarea" id="checkDueOldPaste" aria-label="Dữ liệu system" rows="10" placeholder="Dán dữ liệu vào đây...
+                                    <label class="form-label" for="checkDueOldPaste">Dữ liệu system</label><textarea class="check-due-textarea" id="checkDueOldPaste" aria-label="Dữ liệu system" rows="10" placeholder="Dán dữ liệu vào đây...
 
 Hệ thống tự nhận diện cột theo NỘI DUNG:
   • FG_MO     → MX* hoặc MY*
@@ -838,7 +809,7 @@ Không cần đúng thứ tự hay tên cột."></textarea>
                                         </div>
                                         <span class="check-due-source-badge" id="checkDueNewPasteBadge">0 dòng</span>
                                     </div>
-                                    <textarea class="check-due-textarea" id="checkDueNewPaste" aria-label="Dữ liệu mong muốn" rows="10" placeholder="Dán dữ liệu vào đây...
+                                    <label class="form-label" for="checkDueNewPaste">Dữ liệu mong muốn</label><textarea class="check-due-textarea" id="checkDueNewPaste" aria-label="Dữ liệu mong muốn" rows="10" placeholder="Dán dữ liệu vào đây...
 
 Tự động nhận diện cột giống bên trái — có thể khác tên cột và thứ tự cột."></textarea>
                                 </div>
@@ -1033,7 +1004,7 @@ Tự động nhận diện cột giống bên trái — có thể khác tên c�
                                         </div>
                                         <span class="eta-input-badge" id="etaDirectPasteBadge">0 dòng</span>
                                     </div>
-                                    <textarea class="check-due-textarea eta-textarea-full" id="etaDirectPaste" rows="12"
+                                    <label class="form-label" for="etaDirectPaste">Dữ liệu Excel</label><textarea class="check-due-textarea eta-textarea-full" id="etaDirectPaste" rows="12"
                                         placeholder="Dán dữ liệu vào đây...
 
 Cấu trúc cần có:
@@ -1095,11 +1066,11 @@ Hệ thống tự nhận diện cột theo tên header, không cần đúng th�
                                     <input type="checkbox" id="etaDirectOnlyDup">
                                     <span>Chỉ item trùng</span>
                                 </label>
-                                <select class="form-select form-select-sm eta-filter-select" id="etaDirectLineFilter"
+                                <label class="field-stack"><span class="field-caption">Line</span><select class="form-select form-select-sm eta-filter-select" id="etaDirectLineFilter"
                                     title="Lọc theo LINE">
                                     <option value="">Tất cả line</option>
-                                </select>
-                                <select class="form-select form-select-sm eta-filter-select" id="etaDirectProblemFilter"
+                                </select></label>
+                                <label class="field-stack"><span class="field-caption">Vấn đề</span><select class="form-select form-select-sm eta-filter-select" id="etaDirectProblemFilter"
                                     title="Lọc theo vấn đề">
                                     <option value="all">Tất cả vấn đề</option>
                                     <option value="LINE">Sai LINE ALLOCATED</option>
@@ -1107,17 +1078,16 @@ Hệ thống tự nhận diện cột theo tên header, không cần đúng th�
                                     <option value="DIRECT">Thiếu DIRECT</option>
                                     <option value="ASHTON">Thiếu ASHTON</option>
                                     <option value="ETA_PICKUP">Trễ DIRECT</option>
-                                </select>
+                                </select></label>
                                 <div class="eta-search-box">
-                                    <i class="bi bi-search"></i>
-                                    <input type="search" class="form-control form-control-sm" id="etaDirectSearch"
+                                    <label class="form-label" for="etaDirectSearch">Tìm item / frame</label><input type="search" class="form-control form-control-sm" id="etaDirectSearch"
                                         placeholder="Tìm item / frame..." autocomplete="off">
                                 </div>
-                                <select class="form-select form-select-sm eta-filter-select" id="etaDirectSort"
+                                <label class="field-stack"><span class="field-caption">Sắp xếp</span><select class="form-select form-select-sm eta-filter-select" id="etaDirectSort"
                                     title="Sắp xếp">
                                     <option value="date" selected>Sắp xếp: Ngày lên hàng (nối ca)</option>
                                     <option value="severity">Sắp xếp: Mức độ vi phạm</option>
-                                </select>
+                                </select></label>
                                 <span class="eta-count" id="etaDirectCount"></span>
                             </div>
                             <div class="eta-legend">
@@ -1184,8 +1154,8 @@ Hệ thống tự nhận diện cột theo tên header, không cần đúng th�
                                 <span class="spin-users-count" id="spinUsersCount">0</span>
                             </div>
                             <div class="dept-filter">
-                                <label for="spinDeptSelect"><i class="bi bi-diagram-3-fill"></i> Bộ phận</label>
-                                <select class="form-select form-select-sm" id="spinDeptSelect"></select>
+                                <div class="dept-field"><label for="spinDeptSelect"><i class="bi bi-diagram-3-fill"></i> Bộ phận</label>
+                                <select class="form-select form-select-sm" id="spinDeptSelect"></select></div>
                             </div>
                             <div class="spin-users-hint">Bỏ chọn để loại người đó khỏi lượt quay. Bấm
                                 <strong>+</strong>/<strong>−</strong> để thêm/bớt ô (trùng tên); mỗi ô trên vòng quay có
@@ -1225,8 +1195,8 @@ Hệ thống tự nhận diện cột theo tên header, không cần đúng th�
                                 <span class="spin-users-count" id="dayOffUsersCount">0</span>
                             </div>
                             <div class="dept-filter">
-                                <label for="dayOffDeptSelect"><i class="bi bi-diagram-3-fill"></i> Bộ phận</label>
-                                <select class="form-select form-select-sm" id="dayOffDeptSelect"></select>
+                                <div class="dept-field"><label for="dayOffDeptSelect"><i class="bi bi-diagram-3-fill"></i> Bộ phận</label>
+                                <select class="form-select form-select-sm" id="dayOffDeptSelect"></select></div>
                             </div>
                             <div class="spin-users-hint">Bấm tên để xem riêng lịch off của người đó. Lịch của người khác
                                 chỉ để xem.</div>
@@ -1343,8 +1313,8 @@ Hệ thống tự nhận diện cột theo tên header, không cần đúng th�
                 <div class="modal-body">
                     <div class="wh-sync-toolbar">
                     <div class="dept-filter wh-dept-row">
-                        <label for="whDeptSelect"><i class="bi bi-diagram-3-fill"></i> Bộ phận</label>
-                        <select class="form-select form-select-sm" id="whDeptSelect"></select>
+                        <div class="dept-field"><label for="whDeptSelect"><i class="bi bi-diagram-3-fill"></i> Bộ phận</label>
+                        <select class="form-select form-select-sm" id="whDeptSelect"></select></div>
                         <span class="wh-dept-hint">Cập nhật giờ làm việc cho bộ phận đang chọn</span>
                     </div>
                     <button type="button" class="btn btn-save" id="whSaveBtn"><i class="bi bi-arrow-repeat"></i> <span id="whSaveBtnText">Update dữ liệu</span></button>
@@ -1564,16 +1534,16 @@ Hệ thống tự nhận diện cột theo tên header, không cần đúng th�
                         <div class="account-section-heading"><span class="account-section-icon"><i class="bi bi-person-badge"></i></span><div><h6>Hồ sơ cá nhân</h6><p>Một vài thông tin để mọi người nhận ra bạn.</p></div></div>
                         <div class="account-profile-fields">
                             <div class="account-name-column">
-                                <label class="form-label" for="profileDisplayName">Tên hiển thị</label>
-                                <div class="input-group account-name-field">
+                                <div class="profile-name-input">
+                                    <label class="form-label" for="profileDisplayName">Tên hiển thị</label>
                                     <input type="text" class="form-control" id="profileDisplayName" maxlength="120" placeholder="Tên mọi người sẽ nhìn thấy" autocomplete="nickname">
-                                    <button type="button" class="btn account-save-name u438-control" id="saveProfileBtn" title="Lưu tên" aria-label="Lưu tên"><i class="bi bi-check2"></i></button>
                                 </div>
+                                <button type="button" class="btn" id="saveProfileBtn"><i class="bi bi-check2-circle" aria-hidden="true"></i> Lưu tên</button>
                             </div>
                             <div><label class="form-label" for="profileDepartment">Bộ phận làm việc</label><div class="input-group"><select class="form-select" id="profileDepartment"></select><button class="btn account-add-department" type="button" id="profileAddDeptBtn" title="Thêm bộ phận" aria-label="Thêm bộ phận"><i class="bi bi-plus-lg"></i></button></div></div>
                             <div><label class="form-label" for="profileWorkShift">Ca làm việc</label><select class="form-select" id="profileWorkShift"><option value="day">Ca ngày · 07:00–20:00</option><option value="night">Ca đêm · 20:00–07:00</option></select></div>
                         </div>
-                        <div class="input-group mt-3 d-none" id="profileNewDeptRow"><input type="text" class="form-control" id="profileNewDeptName" maxlength="40" placeholder="Tên bộ phận mới" aria-label="Tên bộ phận mới"><button class="btn account-save-name u438-control" type="button" id="profileNewDeptSaveBtn"><i class="bi bi-plus-lg"></i> Thêm</button></div>
+                        <div class="mt-3 d-none" id="profileNewDeptRow"><label for="profileNewDeptName">Bộ phận mới</label><div class="input-group"><input type="text" class="form-control" id="profileNewDeptName" maxlength="40" placeholder="Tên bộ phận mới" aria-label="Tên bộ phận mới"><button class="btn account-save-name u438-control" type="button" id="profileNewDeptSaveBtn"><i class="bi bi-plus-lg"></i> Thêm</button></div></div>
                         <p class="account-inline-note"><i class="bi bi-check-circle"></i> Bộ phận và ca làm việc được lưu khi bạn thay đổi.</p>
                         <div class="account-admin-actions">
                             <button type="button" class="btn btn-outline-primary pet-admin-launch" id="petAdminOpen" hidden><i class="bi bi-magic" aria-hidden="true"></i> Quản trị thú cưng</button>
@@ -1584,7 +1554,7 @@ Hệ thống tự nhận diện cột theo tên header, không cần đúng th�
 
                     <details class="account-section account-security">
                         <summary class="account-section-heading"><span class="account-section-icon"><i class="bi bi-shield-lock"></i></span><span><strong>Bảo mật tài khoản</strong><small>Đổi mật khẩu bằng xác nhận an toàn.</small></span><i class="bi bi-chevron-down"></i></summary>
-                        <div class="account-security-fields"><label class="form-label" for="profileNewPassword">Mật khẩu mới</label><div class="input-group account-password-field"><input type="password" class="form-control" id="profileNewPassword" placeholder="Ít nhất 6 ký tự" minlength="6" autocomplete="new-password"><button type="button" class="btn account-password-toggle" id="profileTogglePassword" aria-label="Hiện mật khẩu mới" aria-pressed="false"><i class="bi bi-eye"></i></button></div><div class="account-security-actions"><span><i class="bi bi-lock"></i> Cần mật khẩu hiện tại để xác nhận.</span><button class="btn account-secondary-button" id="changePasswordBtn" type="button"><i class="bi bi-key"></i> Đổi mật khẩu</button></div></div>
+                        <div class="account-security-fields"><div><label class="form-label" for="profileNewPassword">Mật khẩu mới</label><div class="input-group account-password-field"><input type="password" class="form-control" id="profileNewPassword" placeholder="Ít nhất 6 ký tự" minlength="6" autocomplete="new-password"><button type="button" class="btn account-password-toggle" id="profileTogglePassword" aria-label="Hiện mật khẩu mới" aria-pressed="false"><i class="bi bi-eye"></i></button></div></div><div class="account-security-actions"><span><i class="bi bi-lock"></i> Cần mật khẩu hiện tại để xác nhận.</span><button class="btn account-secondary-button" id="changePasswordBtn" type="button"><i class="bi bi-key"></i> Đổi mật khẩu</button></div></div>
                     </details>
                 </div>
                 <div class="modal-footer account-modal-footer"><button type="button" class="btn account-done-button" data-bs-dismiss="modal">Đóng <i class="bi bi-check2"></i></button></div>
@@ -1595,6 +1565,18 @@ Hệ thống tự nhận diện cột theo tên header, không cần đúng th�
 <dialog id="petAdminDialog" class="pet-admin-dialog pet-control-dialog" aria-labelledby="petAdminTitle"><header class="pet-control-header"><div class="pet-control-heading"><span class="pet-control-icon"><i class="bi bi-stars" aria-hidden="true"></i></span><div><small>WORKPIC · QUẢN TRỊ</small><h5 id="petAdminTitle">Trung tâm điều khiển thú cưng</h5></div></div><button type="button" id="petAdminClose" aria-label="Đóng"><i class="bi bi-x-lg" aria-hidden="true"></i></button></header>                    <section class="account-section pet-admin-panel" id="petAdminPanel" hidden>
                         <div class="pet-admin-fields pet-admin-selectors"><div><label class="form-label" for="petAdminUser">Thành viên</label><select class="form-select" id="petAdminUser"></select></div><div><label class="form-label" for="petAdminPet">Thú cưng</label><select class="form-select" id="petAdminPet"></select></div><button type="button" class="btn btn-outline-secondary" id="petAdminRefresh"><i class="bi bi-arrow-clockwise" aria-hidden="true"></i> Tải lại</button></div>
                         <p id="petAdminSummary" class="pet-admin-summary"></p>
+                        <section id="petAdminAura" hidden aria-live="polite">
+                            <strong><i class="bi bi-stars" aria-hidden="true"></i> Ngoại hình · Thức Tỉnh Thần Thú</strong>
+                            <span id="petAdminAuraStatus"></span>
+                            <progress id="petAdminAuraProgress" aria-label="Tiến độ ngoại hình từ Lv40 đến Lv50" max="100"></progress>
+                            <button type="button" class="btn btn-primary btn-sm" id="applyPetAura">Áp dụng ngoại hình Lv50</button>
+                            <small id="petAuraFeedback" role="status"></small>
+                            <button type="button" class="btn btn-outline-primary btn-sm" id="previewPetAura" aria-expanded="false" aria-controls="petAuraSample">Xem thử hiệu ứng Lv50</button>
+                            <div id="petAuraSample" class="awakened" hidden>
+                                <strong>Lv50 · Thức Tỉnh Thần Thú</strong>
+                                <small>Chỉ xem thử ngoại hình · Không đổi cấp chỉ số</small>
+                            </div>
+                        </section>
                         <details class="pet-admin-group" open><summary>Chăm sóc và cân nặng</summary>
                         <div class="pet-admin-actions"><button type="button" class="btn btn-outline-primary" data-pet-admin="checkin">Điểm danh hôm nay</button><button type="button" class="btn btn-outline-primary" data-pet-admin="feed">Cho ăn ngay</button><button type="button" class="btn btn-outline-primary" data-pet-admin="hatch">Nở trứng ngay</button><button type="button" class="btn btn-outline-primary" data-pet-admin="revive">Hồi sinh giữ cấp</button><button type="button" class="btn btn-outline-secondary" data-pet-admin="egg">Trở về trứng</button></div>
                         <div class="pet-admin-fields pet-admin-weight"><div><label class="form-label" for="petAdminWeightAmount">Điều chỉnh cân nặng</label><div class="input-group"><input class="form-control" id="petAdminWeightAmount" type="number" min="0.1" max="100" step="0.1" value="0.2"><span class="input-group-text">kg</span></div></div><div class="pet-admin-weight-actions"><button type="button" class="btn btn-outline-danger" data-pet-admin-weight="-1"><i class="bi bi-dash-lg" aria-hidden="true"></i> Giảm</button><button type="button" class="btn btn-outline-success" data-pet-admin-weight="1"><i class="bi bi-plus-lg" aria-hidden="true"></i> Tăng</button></div></div>
@@ -1602,7 +1584,8 @@ Hệ thống tự nhận diện cột theo tên header, không cần đúng th�
                         <details class="pet-admin-group"><summary>Cấp và nhánh tiến hóa</summary>
                         <div class="pet-admin-level-stepper" aria-label="Tăng giảm cấp thú cưng"><button type="button" class="btn btn-outline-danger" data-pet-admin-level="-1"><i class="bi bi-dash-lg" aria-hidden="true"></i> Giảm 1 cấp</button><strong id="petAdminCurrentLevel">Cấp 1</strong><button type="button" class="btn btn-outline-success" data-pet-admin-level="1"><i class="bi bi-plus-lg" aria-hidden="true"></i> Tăng 1 cấp</button></div>
                         <div class="pet-admin-fields"><div><label class="form-label" for="petAdminBranch">Nhánh tiến hóa</label><select class="form-select" id="petAdminBranch"></select></div><button type="button" class="btn btn-outline-primary" id="petAdminApplyBranch">Áp dụng nhánh</button></div>
-<div class="pet-admin-fields"><div><label class="form-label" for="petAdminLevel">Chọn cấp thú cưng</label><input class="form-control" id="petAdminLevel" type="number" min="1" step="1" value="1"></div><button type="button" class="btn btn-primary" data-pet-admin="level">Áp dụng cấp</button></div>
+<div class="pet-admin-fields"><div><label class="form-label" for="petAdminLevel">Cấp thú cưng (1–50)</label><input class="form-control" id="petAdminLevel" type="number" min="1" step="1" value="1"></div><button type="button" class="btn btn-primary" data-pet-admin="level">Áp dụng cấp</button></div>
+<div class="pet-admin-fields"><div><label class="form-label" for="petAdminXp">EXP cộng thêm (10 EXP mỗi cấp)</label><input class="form-control" id="petAdminXp" type="number" min="1" max="490" step="1" value="10"></div><button type="button" class="btn btn-primary" data-pet-admin="xp">Cộng EXP</button></div>
                         </details>
                         <details class="pet-admin-group"><summary>Lượt đánh Bot</summary>
                         <fieldset class="pet-admin-bot">
@@ -1630,12 +1613,12 @@ Hệ thống tự nhận diện cột theo tên header, không cần đúng th�
             </div>
             <fieldset id="adminControlProfileFields" class="admin-control-fields" disabled>
                 <div><label class="form-label" for="adminControlName">Tên hiển thị</label><input class="form-control" id="adminControlName" maxlength="120" autocomplete="off"></div>
-                <div><label class="form-label" for="adminControlEmail">Email</label><input class="form-control" id="adminControlEmail" type="email" required autocomplete="off"></div>
+                <div><label class="form-label" for="adminControlEmail">Email đăng nhập</label><input class="form-control" id="adminControlEmail" type="email" readonly autocomplete="off"></div>
                 <div><label class="form-label" for="adminControlDepartment">Bộ phận</label><select class="form-select" id="adminControlDepartment"></select></div>
                 <div><label class="form-label" for="adminControlShift">Ca làm việc</label><select class="form-select" id="adminControlShift"><option value="day">Ca ngày · 07:00–20:00</option><option value="night">Ca đêm · 20:00–07:00</option></select></div>
                 <div class="admin-control-actions">
                     <button type="button" class="btn btn-primary u438-control" id="adminControlSaveUser"><i class="bi bi-check2" aria-hidden="true"></i> Lưu hồ sơ</button>
-                    <button type="button" class="btn btn-outline-danger u438-control" id="adminControlDeleteUser"><i class="bi bi-trash" aria-hidden="true"></i> Xóa tài khoản</button>
+                    <button type="button" class="btn btn-outline-danger u438-control" id="adminControlDeleteUser"><i class="bi bi-trash" aria-hidden="true"></i> Xóa hồ sơ</button>
                 </div>
             </fieldset>
             <p id="adminControlUserStatus" class="admin-control-status" role="status"></p>
@@ -1684,6 +1667,17 @@ Hệ thống tự nhận diện cột theo tên header, không cần đúng th�
         </section>
     </div>
 </dialog>
+    <dialog class="confirm-modal admin-control-confirm" id="adminControlConfirm" aria-labelledby="adminControlConfirmTitle" aria-describedby="adminControlConfirmMessage">
+        <div class="confirm-modal-icon" aria-hidden="true"><i class="bi bi-exclamation-triangle-fill"></i></div>
+        <div class="confirm-modal-body">
+            <h5 id="adminControlConfirmTitle"></h5>
+            <p id="adminControlConfirmMessage"></p>
+        </div>
+        <form method="dialog" class="confirm-modal-actions">
+            <button type="submit" class="btn btn-cancel btn-sm" value="cancel" autofocus>Hủy</button>
+            <button type="submit" class="btn btn-delete btn-sm" id="adminControlConfirmDelete" value="delete">Xóa</button>
+        </form>
+    </dialog>
     <!-- Change Password Confirm Modal -->
     <div class="modal fade workpic-dialog" id="changePasswordConfirmModal" tabindex="-1">
         <div class="modal-dialog modal-md modal-dialog-centered">
@@ -1739,7 +1733,7 @@ Hệ thống tự nhận diện cột theo tên header, không cần đúng th�
                                 <small>Thông báo desktop sẽ xuất hiện sớm hơn giờ task</small>
                             </div>
                         </div>
-                        <select class="form-select" id="settingsNotifyLead">
+                        <label class="form-label" for="settingsNotifyLead">Thời gian nhắc trước</label><select class="form-select" id="settingsNotifyLead">
                             <option value="0">Đúng giờ (không nhắc trước)</option>
                             <option value="5">5 phút</option>
                             <option value="10">10 phút</option>
@@ -1993,7 +1987,7 @@ Thứ 6 hàng tuần gửi báo cáo cho sếp."></textarea>
                         </div>
                         <div class="modern-header-text">
                             <h5 class="modal-title mb-0">Hướng dẫn sử dụng</h5>
-                            <p class="modern-header-subtitle mb-0">Cập nhật 12/11/2026 · Lịch làm việc, phân quyền và các công cụ hiện tại</p>
+                            <p class="modern-header-subtitle mb-0">Rê chuột, chạm hoặc dùng phím Tab để xem chi tiết từng mục.</p>
                         </div>
                     </div>
                     <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Đóng"></button>
@@ -2004,12 +1998,12 @@ Thứ 6 hàng tuần gửi báo cáo cho sếp."></textarea>
                             <div class="ia-top-node">
                                 <span class="ia-top-t1"><i class="bi bi-box-arrow-in-right"></i> Đăng nhập / Đăng
                                     ký</span>
-                                <span class="ia-top-t2">Email &amp; mật khẩu · Avatar đồng bộ qua Firestore</span>
+                                <span class="ia-top-t2">Dùng email và mật khẩu. Khi đăng ký, nhập thêm tên hiển thị.</span>
                             </div>
                             <div class="ia-arrow-down"></div>
                             <div class="ia-sub-node">
                                 <span class="ia-top-t1">Trang chính</span>
-                                <span class="ia-top-t2">Topbar · Sidebar · Lịch làm việc 2 tuần</span>
+                                <span class="ia-top-t2">Xem lịch 2 tuần hoặc chuyển sang Timeline để theo dõi giờ làm.</span>
                             </div>
                             <div class="ia-arrow-down"></div>
                         </div>
@@ -2041,7 +2035,7 @@ Thứ 6 hàng tuần gửi báo cáo cho sếp."></textarea>
                                             người nhận cần xác nhận</span></div>
                                     <div class="ia-item">Task ngoài lịch<span>Việc phát sinh, không lặp lại</span></div>
                                     <div class="ia-item">Tìm kiếm task<span>Lọc theo tiêu đề / nội dung</span></div>
-                                    <div class="ia-item">Task của tôi<span>Danh sách task đang hoạt động</span></div>
+                                    <div class="ia-item">Task của tôi<span>Tìm theo tên và lọc theo loại task, trạng thái hoặc thứ trong tuần.</span></div>
                                 </div>
                             </div>
 
@@ -2099,11 +2093,11 @@ Thứ 6 hàng tuần gửi báo cáo cho sếp."></textarea>
                                     <i class="bi bi-grid-3x3-gap-fill"></i>
                                     <div>
                                         <div class="ia-h1">Công cụ Layout</div>
-                                        <div class="ia-h2">Menu Layout ở Sidebar</div>
+                                        <div class="ia-h2">Mở Layout trên thanh công cụ</div>
                                     </div>
                                 </div>
                                 <div class="ia-col-body">
-                                    <div class="ia-item">Check Due<span>So sánh FG_MO / FG_JOBNO / FG_DUE giữa 2 nguồn
+                                    <div class="ia-item">Check Change Due<span>So sánh FG_MO / FG_JOBNO / FG_DUE giữa 2 nguồn
                                             dữ liệu — hỗ trợ dán hoặc tải file Excel/CSV</span></div>
                                     <div class="ia-item">Check ETA &amp; Direct<span>Ràng buộc LINE ALLOCATED · DIRECT ·
                                             ETA · PICK UP · ASHTON</span></div>
@@ -2137,12 +2131,10 @@ Thứ 6 hàng tuần gửi báo cáo cho sếp."></textarea>
                                     <div class="ia-item">Nút trong thông báo<span>Hoàn thành · Đợi tí = nhắc lại sau 10
                                             phút</span></div>
                                     <div class="ia-item">Tích hoàn thành task<span>Bật/tắt yêu cầu tích hoàn thành thủ công. Khi bật, chỉ các lần task từ ngày bật trở đi cần tích.</span></div>
-                                    <div class="ia-item">Quyền sử dụng<span>Đấng tối cao có thể cấp quyền Xem / Thêm / Sửa / Xóa theo từng chức năng. Chức năng không có quyền xem sẽ bị ẩn; chỉ các nút đã được tích quyền mới hiển thị. User chưa được cấp quyền sẽ không thấy chức năng; thay đổi quyền sẽ có thông báo ban hoặc thu hồi phước lành, kèm các quyền cụ thể. Mở form thông báo riêng trong Thông tin tài khoản → Phước lành của tôi; Đấng tối cao có trạng thái Toàn quyền riêng.</span></div>
-                                    <div class="ia-item">Quản lý thành viên của Đấng tối cao<span>Vào Thông tin tài khoản → Đấng tối cao → chọn thành viên. Chuyển tab Hồ sơ / Công việc / Phước lành / Tùy chọn. Tìm hoặc lọc task, bấm Sửa để mở form riêng rồi Lưu hoặc Hủy. Xóa có hộp xác nhận rõ tên task; đổi thành viên khi chưa lưu sẽ được nhắc. Đấng tối cao có thể sửa hoặc xóa task của người khác.</span></div>
-                                    <div class="ia-item">Chủ đề Header<span>Mặc định, Tết, Trung Thu, Noel, Halloween...
-                                            kèm hiệu ứng rơi toàn màn hình</span></div>
-                                    <div class="ia-item">Linh vật (Mascot)<span>Cú, Rồng, Thỏ, Tuần lộc, Ma... đậu trên
-                                            thanh công cụ (ở chế độ tối)</span></div>
+                                    <div class="ia-item">Chủ đề thanh Header<span>Trong Cài đặt, chọn chủ đề rồi chỉnh cường độ hiệu ứng. Chủ đề Noel có tuần lộc đi lại và cây thông với đèn nhấp nháy.</span></div>
+                                    <div class="ia-item">Ẩn Task ngoài lịch<span>Bật tùy chọn này trong Cài đặt để thu gọn màn hình làm việc. Tắt để hiện lại khung việc phát sinh.</span></div>
+                                    <div class="ia-item">Điểm danh và thú cưng<span>Bấm biểu tượng lịch có trái tim để điểm danh và cho thú cưng ăn. Trong Cài đặt, bạn có thể bật thông báo khi đến giờ ăn.</span></div>
+                                    <div class="ia-item">Quản trị người dùng<span>Nếu có quyền, mở Thông tin cá nhân → Quản trị người dùng. Chọn tài khoản để cập nhật hồ sơ hoặc tìm và lọc task. Bấm Lưu hồ sơ hoặc Lưu task sau khi sửa.</span></div>
                                 </div>
                             </div>
 
@@ -2156,15 +2148,15 @@ Thứ 6 hàng tuần gửi báo cáo cho sếp."></textarea>
                                     </div>
                                 </div>
                                 <div class="ia-col-body">
-                                    <div class="ia-item">Chế độ tối / sáng<span>Nút ở góc phải Topbar</span></div>
+                                    <div class="ia-item">Sáng / tối<span>Dùng nút mặt trời hoặc mặt trăng ở màn hình đăng nhập hay góc phải thanh trên cùng. Trình duyệt sẽ ghi nhớ lựa chọn của bạn.</span></div>
                                     <div class="ia-item">Ẩn / hiện Sidebar<span>Nút ở tiêu đề Lịch làm việc</span></div>
-                                    <div class="ia-item">Hiện / ẩn Chủ Nhật<span>Toggle ở tiêu đề Lịch làm việc</span>
+                                    <div class="ia-item">Hiện / ẩn Chủ Nhật<span>Bật hoặc tắt công tắc CN cạnh nút Timeline.</span>
                                     </div>
-                                    <div class="ia-item">Xem task hôm nay<span>Bấm Xem dữ liệu để xem Timeline và danh sách task theo ca ngày 07:00–20:00 hoặc ca đêm 20:00–07:00. Vạch đỏ chỉ giờ hiện tại, viền cầu vồng chỉ task đang chạy; bấm task để mở chi tiết.</span></div>
-                                    <div class="ia-item">Tạo task bằng AI<span>Mở công cụ AI, cấu hình khóa API theo hộp thoại rồi dán tin nhắn/email/ghi chú. Kiểm tra và sửa tên, lịch, giờ, thời lượng trước khi tạo các task đã chọn.</span></div>
-                                    <div class="ia-item">Hồ sơ cá nhân<span>Đổi avatar, tên hiển thị, bộ phận và ca làm việc. Khi đổi ca, có thể chuyển giờ các task hiện tại hoặc giữ nguyên.</span></div>
-                                    <div class="ia-item">Mở folder nhanh<span>Bấm vào đường dẫn trong nội dung Task để
-                                            copy path</span></div>
+                                    <div class="ia-item">Xem task hôm nay<span>Bấm Task hiện tại để xem Timeline và danh sách task theo ca ngày 07:00–20:00 hoặc ca đêm 20:00–07:00. Vạch đỏ chỉ giờ hiện tại, viền cầu vồng chỉ task đang chạy; bấm task để mở chi tiết.</span></div>
+                                    <div class="ia-item">Tạo task bằng AI<span>Chọn Dán → Tạo Task (AI), cấu hình khóa API theo hộp thoại rồi dán tin nhắn/email/ghi chú. Kiểm tra và sửa tên, lịch, giờ, thời lượng trước khi tạo các task đã chọn.</span></div>
+                                    <div class="ia-item">Thông tin cá nhân<span>Mở menu tài khoản, chọn Thông tin cá nhân. Bấm máy ảnh để đổi ảnh đại diện. Sau khi sửa tên, bấm Lưu tên. Bộ phận và ca làm việc được lưu tự động.</span></div>
+                                    <div class="ia-item">Đổi mật khẩu<span>Mở Bảo mật tài khoản, nhập mật khẩu mới từ 6 ký tự, bấm Đổi mật khẩu rồi xác nhận bằng mật khẩu hiện tại.</span></div>
+                                    <div class="ia-item">Sao chép đường dẫn<span>Bấm vào đường dẫn thư mục trong nội dung task để sao chép.</span></div>
                                 </div>
                             </div>
 
@@ -2334,8 +2326,8 @@ Thứ 6 hàng tuần gửi báo cáo cho sếp."></textarea>
                             </button>
                         </div>
                         <div class="dept-filter">
-                            <label for="statsDeptSelect"><i class="bi bi-diagram-3-fill"></i> Bộ phận</label>
-                            <select class="form-select form-select-sm" id="statsDeptSelect"></select>
+                            <div class="dept-field"><label for="statsDeptSelect"><i class="bi bi-diagram-3-fill"></i> Bộ phận</label>
+                            <select class="form-select form-select-sm" id="statsDeptSelect"></select></div>
                         </div>
                     </div>
 
@@ -2364,7 +2356,14 @@ Thứ 6 hàng tuần gửi báo cáo cho sếp."></textarea>
 
     <button type="button" id="attendancePetSwimmer" class="attendance-pet-swimmer" aria-label="Thú cưng" hidden><span id="attendancePetArt"></span><span id="attendancePetEggTimer" class="attendance-pet-egg-timer" hidden></span><span id="attendancePetBubble" class="attendance-pet-bubble" role="status"></span></button>
     <dialog id="attendancePetDialog" class="attendance-pet-dialog" aria-labelledby="attendancePetTitle">
-        <header><div><small>VƯƠNG QUỐC THÚ CƯNG</small><h5 id="attendancePetTitle">Điểm danh và thú cưng</h5></div><button type="button" id="attendancePetClose" aria-label="Đóng">✕</button></header>
+        <header>
+            <div class="pet-control-heading">
+                <span class="pet-control-icon" aria-hidden="true"><i class="bi bi-calendar-heart-fill"></i></span>
+                <div><small>VƯƠNG QUỐC THÚ CƯNG</small><h5 id="attendancePetTitle">Điểm danh và thú cưng</h5></div>
+            </div>
+            <button type="button" id="attendancePetClose" aria-label="Đóng"><i class="bi bi-x-lg" aria-hidden="true"></i></button>
+        </header>
+        <div class="attendance-pet-body">
         <section class="pet-stable">
             <div class="pet-stable-heading">
                 <h6>Đàn thú cưng <span id="attendancePetRosterCount">1</span></h6>
@@ -2373,7 +2372,26 @@ Thứ 6 hàng tuần gửi báo cáo cho sếp."></textarea>
         </section>
         <div class="pet-compare-launch-row"><button type="button" id="petCompareOpen" class="btn btn-outline-primary"><i class="bi bi-trophy" aria-hidden="true"></i> Xếp hạng</button><button type="button" id="petBattleOpen" class="btn btn-outline-primary"><i class="bi bi-lightning-charge" aria-hidden="true"></i> Thách đấu <span id="petBattleBadge"></span></button><button type="button" class="btn btn-outline-primary" data-pet-guide="care" aria-haspopup="dialog" aria-controls="petGuideDialog"><i class="bi bi-question-circle" aria-hidden="true"></i> Hướng dẫn cách chơi</button></div>
         <div class="attendance-pet-layout"><div class="attendance-pet-care">
-        <div id="attendancePetPreview" class="attendance-pet-preview" role="button" tabindex="0" aria-label="Thú cưng hiện tại. Nhấn để xem thử chiêu thức"></div>
+        <div class="pet-showcase" id="petShowcase">
+            <div id="attendancePetPreview" class="attendance-pet-preview" role="button" tabindex="0" aria-label="Thú cưng hiện tại. Nhấn để xem thử chiêu thức"></div>
+            <div class="pet-regalia" aria-hidden="true">
+                <svg viewBox="0 0 220 74" width="198" height="67" fill="none" stroke-linejoin="round">
+                    <path fill="#995019" stroke="#ffdd89" stroke-width="2" d="M5 14 46 30 58 10 86 26 110 3 134 26 162 10 174 30 215 14 198 64 110 72 22 64Z"/>
+                    <path fill="#ffce64" d="M5 14 34 35 46 30 58 10 62 32 86 26 110 3 134 26 158 32 162 10 174 30 186 35 215 14 198 43 22 43Z"/>
+                    <path fill="#fff2af" d="M5 14 32 33 19 37ZM58 10 62 32 50 31ZM110 3 108 28 89 26ZM162 10 174 30 165 31ZM215 14 201 37 188 33Z"/>
+                    <path fill="#291932" stroke="#ffe399" stroke-width="2" d="M14 32Q110 19 206 32L198 61Q110 73 22 61Z"/>
+                    <path fill="#0b1227" stroke="var(--aura)" d="M20 36Q110 24 200 36L194 57Q110 68 26 57Z"/>
+                    <path fill="var(--aura)" stroke="#fff4c3" stroke-width="1.5" d="M110 5 120 17 110 29 100 17ZM26 46l6-7 6 7-6 7ZM182 46l6-7 6 7-6 7ZM51 24l6-8 5 8-6 6ZM158 24l5-8 6 8-5 6Z"/>
+                    <path fill="#fff" opacity=".8" d="M110 7 108 17 102 17ZM32 41 31 46 28 46ZM188 41 187 46 184 46Z"/>
+                    <g class="crown-script" stroke="currentColor" stroke-width="2.4"/>
+                </svg>
+                <i>✦</i><i>✧</i><i>✦</i><i>✧</i>
+            </div>
+        </div>
+        <div id="petAwakening" hidden>
+            <strong id="petAwakeningTitle"></strong>
+            <button type="button" id="petAuraToggle" aria-pressed="false" hidden>Hiện hiệu ứng</button>
+        </div>
         <div class="pet-preview-name">
             <div class="pet-preview-identity"><h4 id="attendancePetName">Đang tải…</h4><small id="attendancePetOwnSkill" hidden></small></div>
             <button type="button" class="btn btn-outline-primary u438-control" id="attendancePetNicknameEdit" aria-controls="attendancePetNicknameForm" aria-expanded="false" aria-label="Edit tên thú cưng"><i class="bi bi-pencil" aria-hidden="true"></i> Sửa tên</button>
@@ -2384,9 +2402,9 @@ Thứ 6 hàng tuần gửi báo cáo cho sếp."></textarea>
             <button type="button" class="btn btn-outline-primary" id="attendancePetSkillTry">Xem thử</button>
         </section>
         <form id="attendancePetNicknameForm" class="pet-nickname-form" hidden>
-            <label class="visually-hidden" for="attendancePetNickname">Tên riêng của thú cưng</label>
+            
             <div>
-                <input id="attendancePetNickname" type="text" maxlength="60" autocomplete="off" placeholder="Tên riêng của thú cưng" aria-describedby="attendancePetNicknameHint">
+                <label class="field-stack"><span class="field-caption">Tên thú cưng</span><input id="attendancePetNickname" type="text" maxlength="60" autocomplete="off" placeholder="Tên riêng của thú cưng" aria-describedby="attendancePetNicknameHint"></label>
                 <button type="submit" class="btn btn-outline-primary u438-control" id="attendancePetNicknameSave">Lưu tên</button>
                 <button type="button" class="btn btn-outline-secondary" id="attendancePetNicknameCancel">Hủy</button>
             </div>
@@ -2408,23 +2426,14 @@ Thứ 6 hàng tuần gửi báo cáo cho sếp."></textarea>
         <p id="attendancePetStatus" class="attendance-pet-status" role="status"></p>
         <button type="button" id="attendancePetBranchOpen" class="btn btn-outline-primary pet-branch-launch" hidden>Chọn nhánh tiến hóa</button>
         </div></div>
+        </div>
     </dialog>
     <dialog id="petGuideDialog" class="pet-battle-dialog pet-guide-dialog" aria-labelledby="petGuideTitle">
         <header><h5 id="petGuideTitle">Hướng dẫn cách chơi</h5><button type="button" id="petGuideClose" aria-label="Đóng hướng dẫn">✕</button></header>
         <div id="petGuideCare" class="attendance-pet-guide">
-            <section class="attendance-pet-guide-card"><h6><i class="bi bi-heart-pulse" aria-hidden="true"></i> Nhiệm vụ chăm sóc</h6><ul class="attendance-pet-tips"><li><strong>Điểm danh cả đàn · 1 lần/ngày</strong><span>+1 XP cho mỗi thú cưng còn sống, không cộng cân nặng. Ngày mới tính theo giờ Việt Nam.</span></li><li><strong>Cho ăn khi đói · mỗi 2 giờ</strong><span>Mỗi lần ăn +0,2 kg và +1 XP. Đủ 10 XP lên một cấp.</span></li><li><strong>Vắng điểm danh 72 giờ</strong><span>Thú cưng sẽ chết sau 72 giờ không điểm danh, dù vẫn cho ăn. Hồi sinh trở về trứng, nở sau 1 giờ.</span></li><li><strong>Đạt cấp 30 · nhận trứng mới</strong><span>Mỗi thú cưng tặng một trứng khi đạt cấp 30. Cấp 31–39 giữ dạng thần thú. Mỗi lần lên cấp cộng 100 HP. Sát thương đòn đánh và hiệu lực hộ mệnh theo cấp: 1–29 ×1, 30–39 ×1,5, 40 ×2.</span></li></ul></section>
+            <section class="attendance-pet-guide-card"><h6><i class="bi bi-heart-pulse" aria-hidden="true"></i> Nhiệm vụ chăm sóc</h6><ul class="attendance-pet-tips"><li><strong>Điểm danh cả đàn · 1 lần/ngày</strong><span>+1 XP cho mỗi thú cưng còn sống, không cộng cân nặng. Ngày mới tính theo giờ Việt Nam.</span></li><li><strong>Cho ăn khi đói · mỗi 2 giờ</strong><span>Mỗi lần ăn +0,2 kg và +1 XP. Đủ 10 XP lên một cấp, tối đa cấp 50 (490 XP).</span></li><li><strong>Vắng điểm danh 72 giờ</strong><span>Thú cưng sẽ chết sau 72 giờ không điểm danh, dù vẫn cho ăn. Hồi sinh trở về trứng, nở sau 1 giờ.</span></li><li><strong>Đạt cấp 30 · nhận trứng mới</strong><span>Mỗi thú cưng tặng một trứng khi đạt cấp 30. Cấp 31–39 giữ dạng thần thú. Mỗi lần lên cấp cộng 100 HP. Sát thương đòn đánh và hiệu lực hộ mệnh theo cấp: 1–29 ×1, 30–39 ×1,5, 40 ×2.</span></li></ul></section>
             <section class="attendance-pet-guide-card attendance-pet-journey">
                 <h6><i class="bi bi-stars" aria-hidden="true"></i> Hành trình tiến hóa</h6>
-                <ul class="attendance-pet-tips">
-                    <li><strong>Mộc Linh Vạn Tán · cấp 40</strong><span>Chọn nhánh Thực vật Bậc Cao khi đạt cấp 9. Đến cấp 40, Mộc Linh có tán xanh lá xen xanh lam, vỏ gỗ nâu xám phủ rêu và linh hỏa lục ngọc. Mở thẻ thú cưng rồi bấm Xem thử để xem tuyệt chiêu Mộc Linh Hiệu Lệnh Vạn Diệp.</span></li>
-                    <li><strong>Thanh Long Ngự Lôi · cấp 40</strong><span>Thanh Long có cặp sừng dài, cong và phân nhánh. Bấm Xem thử trên thẻ thú cưng để xem Long Uy Chấn Cửu Tiêu.</span></li>
-                    <li><strong>Băng Hùng Cực Quang · cấp 40</strong><span>Chọn nhánh Thú Bắc Cực khi đạt cấp 9. Băng Hùng Ngự Cực Quang là cú nhảy áp sát, bổ hai bộ móng vuốt băng từ trên cao và giáng sét tại điểm chạm. Bấm Xem thử trên thẻ thú cưng để xem tuyệt chiêu.</span></li>
-                    <li><strong>Thiên Giáp Tử Tinh · cấp 40</strong><span>Thiên Giáp có đôi càng bọc giáp, ba đuôi tinh thể và lõi xanh trên mai. Bấm Xem thử trên thẻ thú cưng để xem Thiên Giáp Đoạt Ảnh giáng cả hai càng xuống đối thủ.</span></li>
-                    <li><strong>Godzilla Hạch Quang · cấp 40</strong><span>Godzilla khoác giáp hắc thạch với lõi dung nham sáng trên ngực. Khi tung Đế Uy Hạch Quang, Godzilla dang cánh rồi quạt luồng gió xoáy cuốn tàn lửa về phía đối thủ. Bấm Xem thử trên thẻ thú cưng để xem tuyệt chiêu.</span></li>
-                    <li><strong>Ngộ Không · Tề Thiên Đại Thánh · cấp 40</strong><span>Nhánh King Kong tiến hóa thành Ngộ Không ở cấp 40. Khi tung Tề Thiên Trấn Sơn Hà, Ngộ Không vung Như Ý Thiết Bảng qua vai rồi giáng xuống tạo sóng chấn động. Bấm Xem thử trên thẻ thú cưng để xem tuyệt chiêu.</span></li>
-                    <li><strong>Lôi Tượng Cửu Thiên · cấp 40</strong><span>Lôi Tượng thuộc nhánh Thú Thảo Nguyên, có giáp đồng, ngà sét xanh và trượng sấm. Tuyệt chiêu Lôi Tượng Giáng Thiên Lôi tạo vòng sét tại điểm chạm.</span></li>
-                    <li><strong>Cửu Anh · cấp 40</strong><span>Cửu Xà của nhánh Bò sát Đầm Lầy tiến hóa thành Cửu Anh chín đầu, với thân thuôn, đuôi cuộn và gai đỏ chạy dọc sống cổ. Tuyệt chiêu Cửu Anh Thủy Hỏa Triều phun nước và lửa về phía đối thủ.</span></li>
-                </ul>
                 <div id="attendancePetRoad"></div>
             </section>
         </div>
@@ -2690,9 +2699,9 @@ Thứ 6 hàng tuần gửi báo cáo cho sếp."></textarea>
         </div>
         <div class="quick-chat-filter-bar">
             <div class="quick-chat-filter-row-top">
-                <input type="search" id="quickChatSearchInput" class="quick-chat-search-input" name="quickchat-search-q"
+                <label class="field-stack"><span class="field-caption">Tìm task</span><input type="search" id="quickChatSearchInput" class="quick-chat-search-input" name="quickchat-search-q"
                     autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"
-                    placeholder="🔍 Tìm nội dung task...">
+                    placeholder="🔍 Tìm nội dung task..."></label>
                 <button type="button" class="quick-chat-filter-toggle" id="quickChatFilterToggle"
                     title="Bộ lọc nâng cao" aria-expanded="false" aria-controls="quickChatFilterExtra">
                     <i class="bi bi-funnel-fill"></i>
@@ -2700,16 +2709,16 @@ Thứ 6 hàng tuần gửi báo cáo cho sếp."></textarea>
                 </button>
             </div>
             <div class="quick-chat-filter-extra" id="quickChatFilterExtra">
-                <select id="quickChatStatusFilter" class="quick-chat-filter-select">
+                <label class="field-stack"><span class="field-caption">Trạng thái</span><select id="quickChatStatusFilter" class="quick-chat-filter-select">
                     <option value="all">Tất cả trạng thái</option>
                     <option value="open">Chưa nhận</option>
                     <option value="invited">Đã chỉ định</option>
                     <option value="claimed">Đang làm</option>
                     <option value="completed">Hoàn thành</option>
-                </select>
-                <select id="quickChatAssigneeFilter" class="quick-chat-filter-select">
+                </select></label>
+                <label class="field-stack"><span class="field-caption">Phụ trách</span><select id="quickChatAssigneeFilter" class="quick-chat-filter-select">
                     <option value="all">Tất cả người phụ trách</option>
-                </select>
+                </select></label>
             </div>
         </div>
         <div class="quick-chat-messages" id="quickChatMessages">
@@ -2718,11 +2727,11 @@ Thứ 6 hàng tuần gửi báo cáo cho sếp."></textarea>
         </div>
         <div class="quick-chat-input-row">
             <div class="quick-chat-input-col">
-                <textarea id="quickChatInput" class="quick-chat-input" rows="1"
-                    placeholder="Nhập nội dung task phát sinh trong ngày..."></textarea>
+                <label class="field-stack"><span class="field-caption">Nội dung task</span><textarea id="quickChatInput" class="quick-chat-input" rows="1"
+                    placeholder="Nhập nội dung task phát sinh trong ngày..."></textarea></label>
                 <div class="quick-chat-deadline-row">
                     <i class="bi bi-alarm"></i>
-                    <span>Hạn chót (tùy chọn):</span>
+                    <label for="quickChatDeadlineInput">Hạn chót (tùy chọn)</label>
                     <input type="time" id="quickChatDeadlineInput" class="quick-chat-deadline-input">
                 </div>
             </div>
@@ -2752,14 +2761,82 @@ Thứ 6 hàng tuần gửi báo cáo cho sếp."></textarea>
 <g fill="url(#noel-gold)"><circle cx="53" cy="62" r="3"/><circle cx="70" cy="88" r="3.5"/><circle cx="42" cy="94" r="3"/><circle cx="35" cy="123" r="4"/><circle cx="79" cy="123" r="4"/><circle cx="55" cy="147" r="3.5"/><circle cx="96" cy="151" r="3"/></g>
 <path d="m60 0 3 8 9 1-7 5 2 9-7-5-7 5 2-9-7-5 9-1Z" fill="#fff0a3" stroke="#d7a243"/>
 <g stroke="#a74038" stroke-width=".6"><rect x="8" y="163" width="30" height="19" rx="2" fill="#8c282d"/><rect x="77" y="164" width="30" height="18" rx="2" fill="#af3537"/></g><g stroke="#f1cc73" stroke-width="3"><path d="M22 163v19M8 169h30M92 164v18M77 170h30"/></g><path d="M22 163q-16-16-13-3l13 3q17-16 13-3Z" fill="none" stroke="#f1cc73" stroke-width="2"/></symbol>
-<symbol id="noel-golden-deer" viewBox="0 0 150 156"><path d="m44 59-16-8-12 5-2 9 14 5 15 25 14 9-6 38 5 3 10-38 15 5 13-5 10 35 6-1-6-44q15-10 10-25l8-9-10 2q-17-15-38-4L57 78Z" fill="url(#noel-gold)" stroke="#a7772c" stroke-width="1.1"/><path d="M38 55 36 29 26 14M36 36 20 30 16 20M34 30 40 17 38 5M40 20 51 14M46 59 54 37 65 28M54 38 52 21 58 12M54 30 66 20 71 8M65 28 76 29" fill="none" stroke="url(#noel-gold)" stroke-width="3.3" stroke-linecap="round" stroke-linejoin="round"/>
-<path d="m36 60 11-12 6 3-7 11" fill="#d6a450"/><path d="m43 88 13-9 5 5-13 10Z" fill="#9f2c33"/><path d="m55 85 6 18 7-1-9-20" fill="#b93d3e"/><circle cx="28" cy="59" r="1.8" fill="#47301d"/><circle cx="15" cy="62" r="2" fill="#b43a3b"/>
-<g fill="#fff4c4"><circle cx="80" cy="86" r="1.7"/><circle cx="91" cy="83" r="1.5"/><circle cx="97" cy="94" r="1.5"/><circle cx="73" cy="96" r="1.3"/></g><path d="M12 149q56 7 115-1" fill="none" stroke="#e4d4b0" stroke-width="1" opacity=".5"/></symbol>
+<g id="pine-light"><circle r="6" opacity=".24"/><circle r="3"/><circle r="1.5" fill="#fff"/></g>
+<g id="pine-ball"><path d="M0-8v5" stroke="#ffdf88" stroke-width="3"/><circle r="5" fill="#df2446" stroke="#ffac6e"/><circle cx="-1.5" cy="-2" r="1.4" fill="#fff6d1"/></g>
 </defs></svg>
-    <div class="noel-room-decor" aria-hidden="true"><svg class="noel-ribbon-tree" viewBox="0 0 120 184"><use href="#noel-ribbon-tree"/></svg><svg class="noel-golden-deer" viewBox="0 0 150 156"><use href="#noel-golden-deer"/></svg></div>
+<div class="noel-room-decor" aria-hidden="true">
+    <svg class="noel-ribbon-tree" viewBox="0 0 120 184">
+        <use href="#noel-ribbon-tree"/>
+        <use href="#pine-ball" x="62" y="61"/><use href="#pine-ball" x="48" y="86"/>
+        <use href="#pine-ball" x="75" y="116"/><use href="#pine-ball" x="37" y="114"/>
+        <use href="#pine-ball" x="26" y="147"/><use href="#pine-ball" x="76" y="151"/>
+        <path class="pine-glow" d="M60 1l3 7 9 1-7 5 2 9-7-5-7 5 2-9-7-5 9-1Z" fill="#fffbd1" style="filter:drop-shadow(0 0 5px gold)"/>
+        <g class="pine-glow" style="animation-delay:-0s" fill="#ffe568">
+            <use href="#pine-light" x="54" y="39"/>
+            <use href="#pine-light" x="71" y="57"/>
+            <use href="#pine-light" x="76" y="66"/>
+            <use href="#pine-light" x="81" y="85"/>
+            <use href="#pine-light" x="69" y="103"/>
+            <use href="#pine-light" x="48" y="120"/>
+            <use href="#pine-light" x="23" y="131"/>
+            <use href="#pine-light" x="79" y="136"/>
+            <use href="#pine-light" x="35" y="151"/>
+            <use href="#pine-light" x="105" y="155"/>
+        </g>
+        <g class="pine-glow" style="animation-delay:-0.55s" fill="#ff5063">
+            <use href="#pine-light" x="64" y="42"/>
+            <use href="#pine-light" x="45" y="68"/>
+            <use href="#pine-light" x="39" y="85"/>
+            <use href="#pine-light" x="32" y="98"/>
+            <use href="#pine-light" x="88" y="98"/>
+            <use href="#pine-light" x="65" y="119"/>
+            <use href="#pine-light" x="41" y="135"/>
+            <use href="#pine-light" x="98" y="131"/>
+            <use href="#pine-light" x="66" y="153"/>
+        </g>
+        <g class="pine-glow" style="animation-delay:-1.1s" fill="#69faff">
+            <use href="#pine-light" x="51" y="56"/>
+            <use href="#pine-light" x="60" y="70"/>
+            <use href="#pine-light" x="57" y="89"/>
+            <use href="#pine-light" x="49" y="102"/>
+            <use href="#pine-light" x="29" y="117"/>
+            <use href="#pine-light" x="88" y="117"/>
+            <use href="#pine-light" x="60" y="138"/>
+            <use href="#pine-light" x="15" y="154"/>
+            <use href="#pine-light" x="85" y="149"/>
+        </g>
+    </svg>
+    <svg class="noel-golden-deer" viewBox="0 0 150 156">
+      <g class="deer-facing">
+        <g class="deer-step" transform-origin="59 110"><path d="M59 108v34" stroke="#94462c" stroke-width="11" stroke-linecap="round"/><path d="M52 140h13v8h-15Z" fill="#492938"/></g>
+        <g class="deer-step reverse-step" transform-origin="99 110"><path d="M99 108v34" stroke="#94462c" stroke-width="11" stroke-linecap="round"/><path d="M92 140h13v8h-15Z" fill="#492938"/></g>
+        <g class="deer-step reverse-step" transform-origin="72 110"><path d="M72 108v34" stroke="#ce753e" stroke-width="11" stroke-linecap="round"/><path d="M65 140h13v8h-15Z" fill="#492938"/></g>
+        <g class="deer-step" transform-origin="112 110"><path d="M112 108v34" stroke="#ce753e" stroke-width="11" stroke-linecap="round"/><path d="M105 140h13v8h-15Z" fill="#492938"/></g>
+        <g class="deer-bob">
+            <path d="M114 94Q126 74 143 78Q141 101 119 103" fill="#ffe5bb"/>
+            <ellipse cx="88" cy="99" rx="42" ry="26" fill="#c46a38"/>
+            <path d="M49 98Q78 125 119 114Q77 142 49 106" fill="#ffe1b3"/>
+            <path d="M41 74L57 109 78 97 66 68" fill="#c46a38"/>
+            <path d="M35 43Q14 31 18 10M19 24L7 18M27 36L31 15M56 42Q79 31 77 8M76 24L90 15M66 36L60 16" fill="none" stroke="#713b2b" stroke-linecap="round" stroke-width="7"/>
+            <path d="M61 49Q83 26 99 42Q86 62 63 57M33 45Q17 30 6 42Q12 58 32 55" fill="#b75a31"/>
+            <path d="M70 51Q82 40 91 44Q82 53 70 51" fill="#ffa090"/>
+            <ellipse cx="45" cy="59" rx="31" ry="26" fill="#e18a49"/>
+            <ellipse cx="29" cy="70" rx="23" ry="15" fill="#ffe4bf"/>
+            <circle cx="13" cy="64" r="10" fill="#ef2340"/><circle cx="10" cy="60" r="3" fill="white"/>
+            <ellipse cx="45" cy="54" rx="5" ry="7" fill="#351e26"/><circle cx="44" cy="51" r="2" fill="white"/>
+            <ellipse cx="57" cy="65" rx="6" ry="3" fill="#ffac88"/>
+            <path d="M24 75q7 6 13-2" stroke="#743521" stroke-width="2" fill="none"/>
+            <path d="M65 84l25 13-8 10-23-20" fill="#ae1631"/>
+            <path d="M41 86Q59 86 71 75" stroke="#ed2441" stroke-width="11" stroke-linecap="round"/>
+            <circle cx="51" cy="92" r="7" fill="url(#noel-gold)"/>
+            <g fill="#ffe2af"><circle cx="95" cy="91" r="3"/><circle cx="106" cy="87" r="3"/><circle cx="113" cy="96" r="3"/></g>
+        </g>
+      </g>
+    </svg>
+</div>
     <div class="noel-fairy-lights noel-global-lights" aria-hidden="true"><svg viewBox="0 0 280 98" focusable="false"><use href="#noel-wire-strand"/></svg><svg viewBox="0 0 280 98" focusable="false"><use href="#noel-wire-strand"/></svg><svg viewBox="0 0 280 98" focusable="false"><use href="#noel-wire-strand"/></svg><svg viewBox="0 0 280 98" focusable="false"><use href="#noel-wire-strand"/></svg><svg viewBox="0 0 280 98" focusable="false"><use href="#noel-wire-strand"/></svg><svg viewBox="0 0 280 98" focusable="false"><use href="#noel-wire-strand"/></svg><svg viewBox="0 0 280 98" focusable="false"><use href="#noel-wire-strand"/></svg><svg viewBox="0 0 280 98" focusable="false"><use href="#noel-wire-strand"/></svg></div>
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
-    <script type="module" src="app.js?v=20261212-admin-users"></script>
+    <script type="module" src="app.js?v=20261214-model-crown"></script>
 </body>
 
 </html>

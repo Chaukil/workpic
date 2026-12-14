@@ -410,6 +410,7 @@ for(const [key,branch] of Object.entries(ATTENDANCE_PET_BRANCHES)){
 }
 const ATTENDANCE_PET_MAX_LEVEL=ATTENDANCE_PET_FORMS.length+Math.max(...Object.values(ATTENDANCE_PET_BRANCHES).map(branch=>branch.forms.length));
 const ATTENDANCE_PET_ASCENDED_LEVEL=40;
+const PET_LEVEL_CAP=50, PET_MAX_XP=(PET_LEVEL_CAP-1)*10;
 const PET_ASCENDED_NAMES={
     fish:'Huyền Vũ Trấn Hải',dino:'Thanh Long Ngự Lôi',bird:'Chu Tước Nhật Diệm',
     beast:'Bạch Hổ Ngân Giáp',arthropod:'Thiên Giáp Tử Tinh',arctic:'Băng Hùng Cực Quang',
@@ -523,18 +524,19 @@ function attendancePetView(raw, now = Date.now()) {
     const egg = now < pet.hatchAt;
     const feedingXp=Math.max(0,Math.floor(Number(pet.feedingXp)||0));
     const battleXp=Number.isSafeInteger(pet.battleXp)?pet.battleXp:0;
-    const xp=Math.max(0,checkins+feedingXp+battleXp);
+    const adminXp=Number.isSafeInteger(pet.adminXp)?pet.adminXp:0;
+    const xp=Math.max(0,checkins+feedingXp+battleXp+adminXp);
     const earnedLevel=1+Math.floor(xp/10);
     const branch=!egg&&earnedLevel>=9&&Object.hasOwn(ATTENDANCE_PET_BRANCHES,pet.branch)?pet.branch:null;
-    const level = egg ? 0 : Math.min(earnedLevel,branch?ATTENDANCE_PET_ASCENDED_LEVEL:9);
+    const level = egg ? 0 : Math.min(earnedLevel,branch?PET_LEVEL_CAP:9);
     const catalog=attendancePetCatalog(branch);
     const baseForm=catalog[Math.min(catalog.length-1,Math.max(0,level-1))];
     const form=level>=ATTENDANCE_PET_ASCENDED_LEVEL?{...baseForm,name:PET_ASCENDED_NAMES[branch]}:baseForm;
-    const branchUnlocked=!egg&&earnedLevel>=9,maxed=!egg&&!!branch&&level>=ATTENDANCE_PET_ASCENDED_LEVEL;
+    const branchUnlocked=!egg&&earnedLevel>=9,maxed=!egg&&!!branch&&level>=PET_LEVEL_CAP;
     const name=egg?'Trứng đại dương':form.name,nickname=normalizePetNickname(pet.nickname);
     const lastFedAt=Number(pet.lastFedAt)||(/^[\d]{4}-[\d]{2}-[\d]{2}$/.test(pet.fedOn||'')?Date.parse(pet.fedOn+'T00:00:00+07:00'):0);
     const nextFeedAt=lastFedAt?lastFedAt+7200000:pet.hatchAt;
-    return {pet,dead,egg,level,diesAt,checkins,xp,feedingXp,battleXp,nextFeedAt,hungry:!dead&&!egg&&now>=nextFeedAt,untilHungry:Math.max(0,nextFeedAt-now),branch,branchUnlocked,maxed,branchLevel:Math.min(ATTENDANCE_PET_MAX_LEVEL-9,Math.max(0,level-9)),needsBranch:branchUnlocked&&!branch,today:attendancePetDay(now),name,nickname,displayName:nickname||name,form,
+    return {pet,dead,egg,level,diesAt,checkins,xp,feedingXp,battleXp,adminXp,nextFeedAt,hungry:!dead&&!egg&&now>=nextFeedAt,untilHungry:Math.max(0,nextFeedAt-now),branch,branchUnlocked,maxed,branchLevel:Math.min(ATTENDANCE_PET_MAX_LEVEL-9,Math.max(0,level-9)),needsBranch:branchUnlocked&&!branch,today:attendancePetDay(now),name,nickname,displayName:nickname||name,form,
         weightGrams:attendancePetWeight(pet),checkedToday:pet.lastCheckinDay===attendancePetDay(now),fedToday:pet.fedOn===attendancePetDay(now),untilHatch:Math.max(0,pet.hatchAt-now),nextEvolutionIn:maxed?0:10-xp%10};
 }
 
@@ -602,11 +604,15 @@ function adjustAdminPet(raw, action, level, now = Date.now()) {
         const delta=Number(action.slice(7));
         if(!Number.isSafeInteger(delta)||Math.abs(delta)>100000)throw new Error('Invalid pet weight');
         pet.weightGrams=Math.max(0,pet.weightGrams+delta);
+    } else if(action==='xp'){
+        const amount=Number(level);
+        if(!Number.isSafeInteger(amount)||amount<1||amount>PET_MAX_XP||view.dead||view.egg||view.xp>=PET_MAX_XP)throw new Error('Invalid pet EXP');
+        pet.adminXp=Math.min(PET_MAX_XP,view.xp+amount)-view.checkins-view.feedingXp-view.battleXp;
     } else if (action === 'evolve' || action === 'level') {
         const next = action === 'evolve' ? Math.max(1,view.level+1) : Number(level);
-        if (!Number.isSafeInteger(next) || next<1 || next>ATTENDANCE_PET_ASCENDED_LEVEL) throw new Error('Cấp thú cưng phải từ 1 đến 40.');
+        if (!Number.isSafeInteger(next) || next<1 || next>PET_LEVEL_CAP) throw new Error('Cấp thú cưng phải từ 1 đến 50.');
         if(next>9&&!view.branch)throw new Error('Choose pet branch first');
-        pet.checkins = (next-1)*10; pet.feedingXp=0; delete pet.battleXp; pet.hatchAt = Math.min(pet.hatchAt,now);
+        pet.adminXp=(next-1)*10-view.checkins-view.feedingXp-view.battleXp; pet.hatchAt = Math.min(pet.hatchAt,now);
         if(next<9)pet.branch=null;
     } else throw new Error('Invalid pet action');
     return {...pet,updatedAt:now};
@@ -691,7 +697,7 @@ function buildPetComparison(profiles,now=Date.now(),branch='all',mode='level'){
                 xpToNextLevel:view.maxed?0:Math.max(0,view.level*10-view.xp),maxed:view.maxed,
                 weightGrams:view.weightGrams,battlePower:petBattlePower(battleStats,view),lastActiveAt:activity,dead:view.dead,egg:view.egg,
                 battleHistory:Array.isArray(pet.battleHistory)?pet.battleHistory:[],
-                appearance:{form:view.form,level:view.level,branch:view.branch,egg:view.egg,dead:view.dead}});
+                appearance:{form:view.form,level:view.level,branch:view.branch,egg:view.egg,dead:view.dead,xp:view.xp}});
         }
     }
     rows.sort((a,b)=>Number(a.dead)-Number(b.dead)||(mode==='power'?b.battlePower-a.battlePower:b.level-a.level)||
@@ -1520,7 +1526,7 @@ function jobColorStyle(job) {
 
 // Firebase Configuration - Chỉ sử dụng Firestore
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
-import { getFirestore, collection, addDoc, setDoc, updateDoc, deleteDoc, doc, getDoc, getDocs, onSnapshot, query, where, writeBatch, runTransaction, orderBy, limit, limitToLast, serverTimestamp }
+import { getFirestore, collection, addDoc, setDoc, updateDoc, deleteDoc, doc, getDoc, getDocs, getDocsFromServer, onSnapshot, query, where, writeBatch, runTransaction, orderBy, limit, limitToLast, serverTimestamp }
     from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
 import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, onAuthStateChanged, sendPasswordResetEmail, EmailAuthProvider, reauthenticateWithCredential, updatePassword }
     from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
@@ -1713,6 +1719,84 @@ let pendingQuickInviteId = null;
 let pendingQuickInviteData = null;
 let shownInviteKeys = {};
 let guideModal;
+
+function setupGuideDetails(modal) {
+    const tip = document.createElement('div');
+    tip.className = 'guide-tip';
+    tip.hidden = true;
+    tip.setAttribute('aria-hidden', 'true');
+    modal.append(tip);
+    let active, timer;
+    function close() {
+        clearTimeout(timer);
+        active?.setAttribute('aria-expanded', 'false');
+        active = null;
+        tip.hidden = true;
+    }
+    function leave() {
+        clearTimeout(timer);
+        timer = setTimeout(close, 140);
+    }
+    function show(item, detail) {
+        close();
+        active = item;
+        item.setAttribute('aria-expanded', 'true');
+        tip.textContent = detail.textContent.trim();
+        tip.hidden = false;
+        const box = item.getBoundingClientRect();
+        const above = box.top - 16;
+        const below = innerHeight - box.bottom - 16;
+        tip.style.maxHeight = Math.max(above, below) + 'px';
+        const left = box.left + (box.width - tip.offsetWidth) / 2;
+        tip.style.left = Math.max(8, Math.min(left, document.documentElement.clientWidth - tip.offsetWidth - 8)) + 'px';
+        tip.style.top = (below >= tip.offsetHeight || below >= above
+            ? box.bottom + 8 : box.top - tip.offsetHeight - 8) + 'px';
+    }
+    const items = modal.querySelectorAll('.ia-top-node,.ia-sub-node,.ia-col-head,.ia-item,.ia-flow-step,.ia-legend-item');
+    items.forEach((item, index) => {
+        const detail = item.querySelector('.ia-top-t2,.ia-h2,.ia-item > span,.d,.ia-legend-desc');
+        if (!detail) return;
+        detail.hidden = true;
+        detail.id = 'guide-detail-' + index;
+        item.classList.add('guide-trigger');
+        item.tabIndex = 0;
+        item.setAttribute('role', 'button');
+        item.setAttribute('aria-describedby', detail.id);
+        item.setAttribute('aria-expanded', 'false');
+        item.addEventListener('pointerenter', e => {
+            if (e.pointerType === 'mouse') show(item, detail);
+        });
+        item.addEventListener('pointerleave', e => {
+            if (e.pointerType === 'mouse' && active === item) leave();
+        });
+        item.addEventListener('focus', () => requestAnimationFrame(() => {
+            if (item.matches(':focus-visible')) show(item, detail);
+        }));
+        item.addEventListener('blur', () => { if (active === item) close(); });
+        item.addEventListener('click', () => active === item ? close() : show(item, detail));
+        item.addEventListener('keydown', e => {
+            if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                item.click();
+            }
+        });
+    });
+    tip.addEventListener('pointerenter', () => clearTimeout(timer));
+    tip.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') leave(); });
+    modal.addEventListener('pointerdown', e => {
+        if (!e.target.closest('.guide-trigger,.guide-tip')) close();
+    });
+    modal.addEventListener('keydown', e => {
+        if (active && e.key === 'Escape') {
+            e.stopImmediatePropagation();
+            close();
+        }
+    }, true);
+    modal.querySelector('.modal-body').addEventListener('scroll', close);
+    modal.addEventListener('hide.bs.modal', close);
+    window.addEventListener('resize', close);
+}
+
 let quickChatActiveTab = 'all';
 let quickChatSearchText = '';
 let quickChatStatusFilter = 'all';
@@ -5233,6 +5317,7 @@ document.addEventListener('DOMContentLoaded', function () {
     });
     quickJobTransferConfirmModal = new bootstrap.Modal(document.getElementById('quickJobTransferConfirmModal'));
     guideModal = new bootstrap.Modal(document.getElementById('guideModal'));
+    setupGuideDetails(document.getElementById('guideModal'));
 
     statisticsModal = new bootstrap.Modal(document.getElementById('statisticsModal'));
     document.getElementById('statisticsBtn').addEventListener('click', openStatisticsModal);
@@ -8628,9 +8713,9 @@ function renderQuickJobBubble(job) {
                 </button>
             </div>
             <div class="quick-chat-claim-form d-none" id="assignForm-${job.id}">
-                <select class="quick-chat-assign-select" id="assignSelect-${job.id}">
+                <label class="field-stack"><span class="field-caption">Giao cho</span><select class="quick-chat-assign-select" id="assignSelect-${job.id}">
                     <option value="">Đang tải user...</option>
-                </select>
+                </select></label>
                 <button type="button" class="btn btn-sm btn-success" data-action="confirm-assign" data-id="${job.id}">
                     <i class="bi bi-check-lg"></i>
                 </button>
@@ -8678,9 +8763,9 @@ function renderQuickJobBubble(job) {
                 </div>
                 <div class="quick-chat-transfer-form d-none" id="transferForm-${job.id}">
                     <div class="quick-chat-transfer-form-row">
-                        <select class="quick-chat-transfer-select" id="transferSelect-${job.id}">
+                        <label class="field-stack"><span class="field-caption">Chuyển cho</span><select class="quick-chat-transfer-select" id="transferSelect-${job.id}">
                             <option value="">Đang tải user...</option>
-                        </select>
+                        </select></label>
                     </div>
                     <div class="quick-chat-transfer-mode">
                         <label>
@@ -8726,10 +8811,10 @@ function renderQuickJobBubble(job) {
 
     const editFormHtml = `
         <div class="quick-chat-edit-form d-none" id="editForm-${job.id}">
-            <textarea id="editContent-${job.id}">${escapeHtml(job.content || '')}</textarea>
+            <label class="field-stack"><span class="field-caption">Nội dung task</span><textarea id="editContent-${job.id}">${escapeHtml(job.content || '')}</textarea></label>
             <div class="quick-chat-deadline-row">
                 <i class="bi bi-alarm"></i>
-                <span>Hạn chót:</span>
+                <label for="editDeadline-${job.id}">Hạn chót</label>
                 <input type="time" id="editDeadline-${job.id}" class="quick-chat-deadline-input" value="${job.deadline || ''}">
             </div>
             <div class="quick-chat-edit-form-actions">
@@ -12117,6 +12202,7 @@ function createAttendancePet3D(buttonId='attendancePetSwimmer',artId='attendance
         cancelAnimationFrame(s.raf);document.removeEventListener('visibilitychange',s.visibility);
         delete s.button.dataset.modelLoading;
         s.button.classList.remove('has-divine-glow');
+        s.button.querySelector('.pet-model-crown')?.remove();
         s.button.style.removeProperty('--divine-glow');
         const preview=document.getElementById(previewId);if(preview)delete preview.dataset.modelLoading;
         s.button.removeEventListener('mouseenter',s.enter);s.button.removeEventListener('mouseleave',s.leave);s.button.removeEventListener('focus',s.enter);s.button.removeEventListener('blur',s.leave);
@@ -12516,7 +12602,21 @@ function createAttendancePet3D(buttonId='attendancePetSwimmer',artId='attendance
             if(s.view)fallback(s.view);
         });
     }
-    function update(view){const s=state;if(!s)return;s.view=view;if(!staged)s.button.style.cursor=view.hungry&&!view.dead&&!view.egg?attendancePetFoodCursor(view):'pointer';resizePet(s);const key=`${view.egg?'egg':view.level}:${view.branch}:${view.form.name}:${view.dead}`;if(s.signature===key)return;s.signature=key;if(s.renderer)build(s,view);else if(s.loadFailed)fallback(view);}
+    function update(view){
+        const s=state;if(!s)return;
+        s.view=view;
+        if(!staged)s.button.style.cursor=view.hungry&&!view.dead&&!view.egg?attendancePetFoodCursor(view):'pointer';
+        resizePet(s);
+        const key=`${view.egg?'egg':view.level}:${view.branch}:${view.form.name}:${view.dead}`;
+        if(s.signature===key)return;
+        s.signature=key;
+        if(arena||presentation==='draft'){
+            s.button.querySelector('.pet-model-crown')?.remove();
+            const crown=createPetCrown(view,'pet-model-crown');
+            if(crown)s.button.append(crown);
+        }
+        if(s.renderer)build(s,view);else if(s.loadFailed)fallback(view);
+    }
     function preview(open){
         const s=state;if(!s)return;s.previewMode=open;
         const container=document.getElementById(open?previewId:artId);
@@ -12576,24 +12676,6 @@ function attendancePetFoodCursor(view){
 const canControlPets = () => auth.currentUser?.email?.toLowerCase() === 'chauchikil01@gmail.com';
 const canUseAdminControl = () => auth.currentUser?.uid === 'M5ZnmEC8JdYbSFHN6K5rjK5YMQw1'
     && auth.currentUser?.email?.toLowerCase() === 'chauchikil01@gmail.com';
-let workpicAdminControl;
-async function adminControlRequest(action, data = {}) {
-    if (!canUseAdminControl()) throw new Error('Bạn không có quyền sử dụng trung tâm điều khiển.');
-    if (!workpicAdminControl) {
-        const { getFunctions, httpsCallable } = await import('https://www.gstatic.com/firebasejs/10.7.1/firebase-functions.js');
-        workpicAdminControl = httpsCallable(getFunctions(app, 'us-central1'), 'workpicAdminControl');
-    }
-    try {
-        const response = await workpicAdminControl({ ...data, action });
-        return response.data;
-    } catch (error) {
-        if (['functions/internal','functions/unavailable'].includes(error.code)) {
-            throw new Error('Không kết nối được Cloud Function dùng cho đổi email hoặc xóa tài khoản. Các thao tác hồ sơ và task dùng Firestore trực tiếp.', { cause: error });
-        }
-        throw error;
-    }
-}
-
 let adminControlUsers = [], adminControlJobs = [], adminControlLoad = 0, adminControlReady = false, adminControlBusy = false;
 let adminControlTaskLoad = 0, adminControlTaskBusy = false, adminControlEditingJob = null, adminControlJobDraftStart = null;
 
@@ -12675,58 +12757,63 @@ async function saveAdminControlUser() {
     const values = {
         uid,
         displayName: document.getElementById('adminControlName').value.trim(),
-        email: document.getElementById('adminControlEmail').value.trim(),
         department: document.getElementById('adminControlDepartment').value.trim(),
         workShift: document.getElementById('adminControlShift').value
     };
-    if (!values.displayName || values.displayName.length > 120 || !values.email
-        || values.email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(values.email)
+    if (!values.displayName || values.displayName.length > 120
         || values.department.length > 80 || !['day', 'night'].includes(values.workShift)) {
-        status.textContent = 'Tên, email, bộ phận hoặc ca làm việc không hợp lệ.';
+        status.textContent = 'Tên, bộ phận hoặc ca làm việc không hợp lệ.';
         return;
     }
     adminControlBusy = true; button.disabled = true; status.textContent = 'Đang lưu thay đổi…';
     try {
-        const existing = adminControlUsers.find(user => user.uid === uid);
-        if (!existing) throw new Error('Không tìm thấy hồ sơ tài khoản cần cập nhật.');
-        if (values.email.trim().toLowerCase() !== existing.email.trim().toLowerCase()) {
-            await adminControlRequest('update-user', values);
-            status.textContent = 'Đã cập nhật email đăng nhập và hồ sơ.';
-        } else {
-            const profiles = await getDocs(query(collection(db, 'users'), where('uid', '==', uid)));
-            if (profiles.empty) throw new Error('Không tìm thấy hồ sơ Firestore cho tài khoản này.');
-            const actorUid = auth.currentUser?.uid;
-            if (!actorUid || !canUseAdminControl()) throw new Error('Phiên đăng nhập đã thay đổi.');
-            for (let offset = 0; offset < profiles.docs.length; offset += 400) {
-                if (auth.currentUser?.uid !== actorUid || !canUseAdminControl()) {
-                    throw new Error('Phiên đăng nhập đã thay đổi.');
-                }
-                const batch = writeBatch(db);
-                profiles.docs.slice(offset, offset + 400).forEach(profile => batch.update(profile.ref, {
-                    displayName: values.displayName,
-                    department: values.department,
-                    workShift: values.workShift,
-                    updatedAt: new Date().toISOString()
-                }));
-                await batch.commit();
+        const actorUid = auth.currentUser.uid;
+        const profiles = await getDocs(query(collection(db, 'users'), where('uid', '==', uid)));
+        if (profiles.empty) throw new Error('Không tìm thấy hồ sơ Firestore cho tài khoản này.');
+        for (let offset = 0; offset < profiles.docs.length; offset += 400) {
+            if (auth.currentUser?.uid !== actorUid || !canUseAdminControl()) {
+                throw new Error('Phiên đăng nhập đã thay đổi.');
             }
-            status.textContent = 'Đã cập nhật hồ sơ.';
+            const batch = writeBatch(db);
+            profiles.docs.slice(offset, offset + 400).forEach(profile => batch.update(profile.ref, {
+                displayName: values.displayName,
+                department: values.department,
+                workShift: values.workShift,
+                updatedAt: new Date().toISOString()
+            }));
+            await batch.commit();
         }
         adminControlBusy = false;
-        const successMessage = status.textContent;
         await loadAdminControlUsers();
-        if (selectedAdminControlUser()?.uid === uid) status.textContent = successMessage;
+        if (selectedAdminControlUser()?.uid === uid) status.textContent = 'Đã cập nhật hồ sơ.';
     } catch (error) {
         status.textContent = error.message || 'Không lưu được thay đổi tài khoản.';
     } finally {
         adminControlBusy = false; button.disabled = false;
     }
 }
-function confirmAdminControlDeleteUser() {
+function confirmAdminControlRemoval(title, message) {
+    const dialog = adminControlElement('Confirm');
+    if (dialog.open || !adminControlElement('Dialog').open) return Promise.resolve(false);
+    adminControlElement('ConfirmTitle').textContent = title;
+    adminControlElement('ConfirmMessage').textContent = message;
+    adminControlElement('ConfirmDelete').textContent = title;
+    dialog.returnValue = '';
+    return new Promise(resolve => {
+        dialog.addEventListener('close', () => {
+            resolve(dialog.returnValue === 'delete' && adminControlElement('Dialog').open && canUseAdminControl());
+        }, { once: true });
+        dialog.showModal();
+    });
+}
+
+async function confirmAdminControlDeleteUser() {
     if (!canUseAdminControl() || adminControlBusy || adminControlTaskBusy) return;
     const user = adminControlUsers.find(item => item.uid === document.getElementById('adminControlUser').value);
     if (!user || user.uid === auth.currentUser?.uid) return;
-    if (!window.confirm(`Xóa vĩnh viễn tài khoản “${user.displayName || user.email}” cùng hồ sơ, task và dữ liệu liên quan?`)) return;
+    const confirmed = await confirmAdminControlRemoval('Xóa hồ sơ',
+        `Xóa vĩnh viễn hồ sơ Workpic, task lịch thuộc về và task trong ngày do “${user.displayName || user.email}” tạo. Tài khoản đăng nhập vẫn còn trong Firebase Authentication.`);
+    if (!confirmed || selectedAdminControlUser()?.uid !== user.uid || adminControlBusy || adminControlTaskBusy) return;
     return deleteAdminControlUser(user);
 }
 
@@ -12735,14 +12822,36 @@ async function deleteAdminControlUser(user) {
     const status = adminControlElement('UserStatus');
     adminControlBusy = true;
     button.disabled = true;
-    status.textContent = 'Đang xóa tài khoản và dữ liệu…';
+    status.textContent = 'Đang xóa hồ sơ và task…';
+    let deleted = 0;
     try {
-        await adminControlRequest('delete-user', { uid: user.uid });
+        const actorUid = auth.currentUser.uid;
+        const sources = [['jobs', 'ownerId'], ['quickJobs', 'createdBy'], ['users', 'uid']];
+        const results = await Promise.all(sources.map(async ([name, field]) => {
+            const snapshot = await getDocsFromServer(query(collection(db, name), where(field, '==', user.uid)));
+            return snapshot.docs.map(item => ({ ref: item.ref, field }));
+        }));
+        const records = results.flat();
+        for (let offset = 0; offset < records.length; offset += 400) {
+            const entries = records.slice(offset, offset + 400);
+            deleted += await runTransaction(db, async tx => {
+                const latest = await Promise.all(entries.map(async entry => ({ ...entry, snapshot: await tx.get(entry.ref) })));
+                if (!canUseAdminControl() || auth.currentUser?.uid !== actorUid || actorUid === user.uid) {
+                    throw new Error('Phiên đăng nhập đã thay đổi.');
+                }
+                const owned = latest.filter(({ field, snapshot }) => snapshot.data()?.[field] === user.uid);
+                owned.forEach(({ ref }) => tx.delete(ref));
+                return owned.length;
+            });
+        }
         adminControlBusy = false;
         await loadAdminControlUsers();
-        status.textContent = 'Đã xóa tài khoản và dữ liệu liên quan.';
+        status.textContent = 'Đã xóa hồ sơ Workpic và task thuộc phạm vi xác nhận. Tài khoản đăng nhập vẫn còn.';
     } catch (error) {
-        status.textContent = error.message || 'Không xóa được tài khoản.';
+        const message = error.code === 'permission-denied'
+            ? 'Firestore Rules chưa cho phép quản trị viên xóa hồ sơ hoặc task này.'
+            : error.message || 'Không xóa được hồ sơ.';
+        status.textContent = deleted ? `Đã xóa ${deleted} mục trước khi gặp lỗi. ${message}` : message;
     } finally {
         adminControlBusy = false;
         const selected = selectedAdminControlUser();
@@ -13041,7 +13150,7 @@ function saveAdminControlJob(event) {
     return writeAdminControlTask({ user, name, job, fields });
 }
 
-function handleAdminControlJobAction(event) {
+async function handleAdminControlJobAction(event) {
     const button = event.target.closest('[data-task-action]');
     const user = selectedAdminControlUser();
     if (!button || !user || adminControlTaskBusy || adminControlBusy) return;
@@ -13049,8 +13158,8 @@ function handleAdminControlJobAction(event) {
     if (!job) return;
     if (button.dataset.taskAction === 'edit') {
         openAdminControlJobEditor(job);
-    } else if (window.confirm('Xóa vĩnh viễn task “' + job.title + '”?')) {
-        writeAdminControlTask({ user, name: job.collection, job });
+    } else if (await confirmAdminControlRemoval('Xóa task', `Task “${job.title}” sẽ bị xóa vĩnh viễn.`)) {
+        return writeAdminControlTask({ user, name: job.collection, job });
     }
 }
 
@@ -13072,6 +13181,10 @@ function initAdminControlPanel() {
         loadAdminControlUsers();
     });
     document.getElementById('adminControlClose').addEventListener('click', () => dialog.close());
+    dialog.addEventListener('close', () => {
+        const confirm = adminControlElement('Confirm');
+        if (confirm.open) confirm.close();
+    });
     dialog.addEventListener('click', event => { if (event.target === dialog) dialog.close(); });
     document.getElementById('adminControlUser').addEventListener('change', fillAdminControlUser);
     document.getElementById('adminControlRefresh').addEventListener('click', loadAdminControlUsers);
@@ -13092,23 +13205,85 @@ function renderPetAdminSummary(changedAction=null) {
     const preserveDrafts=typeof changedAction==='string';
     const item=petAdminProfiles.find(item=>item.id===document.getElementById('petAdminUser').value);
     const el=document.getElementById('petAdminSummary');
+    const aura=document.getElementById('petAdminAura');
+    if(aura){
+        aura.hidden=true;
+        const preview=document.getElementById('petAuraSample');
+        const button=document.getElementById('previewPetAura');
+        if(preview && button){
+            const setPreview=open=>{
+                preview.hidden=!open;
+                button.setAttribute('aria-expanded',String(open));
+                button.textContent=open?'Đóng xem thử':'Xem thử hiệu ứng Lv50';
+            };
+            setPreview(false);
+            button.onclick=()=>{
+                if(!preview.querySelector('.pet-regalia')){
+                    const art=document.querySelector('#petShowcase .pet-regalia');
+                    if(art)preview.append(art.cloneNode(true));
+                }
+                drawCrownTitle(preview,preview.dataset.rank);
+                setPreview(preview.hidden);
+            };
+        }
+    }
     if(!item){el.textContent='Chưa có hồ sơ thú cưng.';return;}
     const petSelect=document.getElementById('petAdminPet'),previous=petSelect.value,records=attendancePetRecords(item.pet);
     const petsKey=JSON.stringify(records.map(p=>{const v=attendancePetView(p);return [p.id,v.displayName,v.level,v.dead];}));
     if(petSelect.dataset.optionsKey!==petsKey){petSelect.dataset.optionsKey=petsKey;petSelect.replaceChildren(...records.map(p=>{const v=attendancePetView(p);return new Option(`${v.displayName} · Cấp ${v.level}${v.dead?' · Đã chết':''}`,p.id);}));}
     petSelect.value=records.some(p=>p.id===previous)?previous:records[0].id;
     const view=attendancePetView(attendancePetSelected(item.pet,petSelect.value));
+    if(aura){
+        const state=petAwakeningState(view);
+        aura.hidden=false;
+        aura.style.setProperty('--aura',state.color);
+        const sample=document.getElementById('petAuraSample');
+        if(sample){
+            drawCrownTitle(sample,state.rank);
+            sample.querySelector('strong').textContent='Lv50 · Thức Tỉnh '+state.rank;
+        }
+        document.getElementById('petAdminAuraStatus').textContent=state.eligible
+            ? state.label : view.dead || view.egg ? 'Ngoại hình đang tạm ẩn.' : 'Theo dõi tiến độ thức tỉnh từ cấp 40.';
+        const progress=document.getElementById('petAdminAuraProgress');
+        progress.hidden=!state.eligible;
+        progress.value=state.progress;
+        const apply=document.getElementById('applyPetAura');
+        const feedback=document.getElementById('petAuraFeedback');
+        if(apply && feedback){
+            apply.disabled=view.dead || view.egg;
+            apply.textContent=state.manual?'Trở về ngoại hình theo XP':'Áp dụng ngoại hình Lv50';
+            feedback.textContent='Chỉ lưu trên trình duyệt này. Không thay đổi XP hoặc cấp chỉ số.';
+            apply.onclick=()=>{
+                try {
+                    if(state.manual)localStorage.removeItem(state.key);
+                    else localStorage.setItem(state.key,'50');
+                } catch {
+                    feedback.textContent='Trình duyệt không cho phép lưu ngoại hình.';
+                    return;
+                }
+                renderPetAdminSummary('appearance');
+                feedback.textContent=state.manual?'Đã trở về ngoại hình theo XP.':'Đã lưu ngoại hình Lv50 trên trình duyệt này.';
+                if(attendancePetData){
+                    const current=selectedAttendancePetView();
+                    if(petAwakeningState(current).key===state.key){
+                        document.getElementById('petAuraToggle').dataset.off='false';
+                        renderPetAwakening(current);
+                    }
+                }
+            };
+        }
+    }
     document.getElementById('petAdminCurrentLevel').textContent=`Cấp ${view.level}`;
     document.querySelectorAll('[data-pet-admin-level]').forEach(button=>{
         const direction=Number(button.dataset.petAdminLevel);
-        button.disabled=direction<0?view.level<=1:view.level>=ATTENDANCE_PET_ASCENDED_LEVEL;
+        button.disabled=direction<0?view.level<=1:view.level>=PET_LEVEL_CAP;
         button.title=button.disabled?(direction<0?'Thú cưng đã ở cấp thấp nhất':'Đã đạt giới hạn cấp chính xác của hệ thống số'):'';
     });
     if(!preserveDrafts||changedAction.startsWith('branch:'))document.getElementById('petAdminBranch').value=view.branch||'fish';
     const levelInput=document.getElementById('petAdminLevel');
-    levelInput.max=String(ATTENDANCE_PET_ASCENDED_LEVEL);
-    if(!preserveDrafts||['level','evolve','egg','revive','hatch'].includes(changedAction))levelInput.value=Math.max(1,view.level);
-    el.textContent=`${view.name} · Cấp ${view.level} · ${petWeightLabel(view.weightGrams)} · ${view.checkins} ngày điểm danh · ${view.dead?'Đã chết':view.egg?'Đang ấp trứng':'Đang sống'}`;
+    levelInput.max=String(PET_LEVEL_CAP);
+    if(!preserveDrafts||['level','xp','evolve','egg','revive','hatch'].includes(changedAction))levelInput.value=Math.max(1,view.level);
+    el.textContent=`${view.name} · Cấp ${view.level} · ${petWeightLabel(view.weightGrams)} · ${view.xp} EXP · ${view.checkins} ngày điểm danh · ${view.dead?'Đã chết':view.egg?'Đang ấp trứng':'Đang sống'}`;
 }
 async function loadPetAdminProfiles() {
     if(!canControlPets() || petAdminBusy)return;
@@ -13147,7 +13322,7 @@ async function loadSelectedCloudPetAdminProfile(){
 }
 async function applyPetAdminAction(action,trigger=null) {
     if(!canControlPets()||petAdminBusy)return;
-    if(!['checkin','feed','hatch','evolve','revive','egg','level'].includes(action)&&!selectablePetBranches.some(([key])=>action==='branch:'+key)&&!/^weight:-?\d+$/.test(action))return;
+    if(!['checkin','feed','hatch','evolve','revive','egg','level','xp'].includes(action)&&!selectablePetBranches.some(([key])=>action==='branch:'+key)&&!/^weight:-?\d+$/.test(action))return;
     const item=petAdminProfiles.find(item=>item.id===document.getElementById('petAdminUser').value);
     if(!item||PET_CLOUD_ENABLED&&!item.pet)return;
     const targetId=document.getElementById('petAdminPet').value;
@@ -13158,7 +13333,12 @@ async function applyPetAdminAction(action,trigger=null) {
         document.getElementById('petAdminStatus').textContent='Chọn và áp dụng nhánh tiến hóa trước khi tăng quá cấp 9.';return;
     }
     if(action==='evolve'&&before.maxed){document.getElementById('petAdminStatus').textContent='Thú cưng đã đạt cấp cuối của nhánh.';return;}
-    const uid=auth.currentUser.uid,level=Number(document.getElementById('petAdminLevel').value);
+    const uid=auth.currentUser.uid,level=Number(document.getElementById(action==='xp'?'petAdminXp':'petAdminLevel').value);
+    if(action==='xp'){
+        const message=before.dead||before.egg?'Chỉ cộng EXP cho thú đã nở và đang sống.':before.xp>=PET_MAX_XP?'Đã đủ EXP cho cấp 50.':
+            !Number.isSafeInteger(level)||level<1||level>PET_MAX_XP?'Nhập số EXP nguyên từ 1 đến 490.':'';
+        if(message){document.getElementById('petAdminStatus').textContent=message;return;}
+    }
     const panel=document.getElementById('petAdminPanel'),status=document.getElementById('petAdminStatus');
     const selects=[...panel.querySelectorAll('select')].map(el=>({el,disabled:el.disabled}));
     const buttons=[...panel.querySelectorAll('button')].filter(el=>el!==trigger).map(el=>({el,ariaDisabled:el.getAttribute('aria-disabled')}));
@@ -13178,7 +13358,7 @@ async function applyPetAdminAction(action,trigger=null) {
         item.pet=result.pet;renderPetAdminSummary(action);
         if(item.uid===currentUser?.uid){attendancePetData=result.pet;renderAttendancePet();}
         const success=result.result==='fed'?`Đã cho thú cưng của ${item.name} ăn và tăng 0,2 kg.`:`Đã thực hiện ${trigger?.textContent.trim()||action} cho thú cưng của ${item.name}.`;
-        status.textContent=result.changed?success+(result.spawned?' Đạt cấp tối đa: nhận thêm trứng theo cơ chế tiến hóa.':'')
+        status.textContent=result.changed?success+(result.spawned?' Đạt cấp 30, nhận thêm trứng theo cơ chế tiến hóa.':'')
             :result.result==='dead'?'Thú cưng đã chết. Cần hồi sinh trước khi cho ăn.'
             :result.result==='egg'?'Trứng chưa nở, chưa thể cho ăn.'
             :'Trạng thái đã được cập nhật trước đó, không ghi thêm thay đổi.';
@@ -13244,7 +13424,7 @@ function initPetAdminPanel() {
             const petId=document.getElementById('petAdminPet').value;
             if(!item||!petId)return;
             const current=attendancePetView(attendancePetSelected(item.pet,petId)).level;
-            const target=Math.max(1,Math.min(ATTENDANCE_PET_ASCENDED_LEVEL,current+Number(button.dataset.petAdminLevel)));
+            const target=Math.max(1,Math.min(PET_LEVEL_CAP,current+Number(button.dataset.petAdminLevel)));
             if(target===current){renderPetAdminSummary();return;}
             document.getElementById('petAdminLevel').value=String(target);
             await applyPetAdminAction('level',event.currentTarget);
@@ -13429,12 +13609,15 @@ function renderPetComparison(force=false){
         const generation=petComparisonImageGeneration;
         petComparisonThumbnail(row.appearance).then(source=>{if(source&&generation===petComparisonImageGeneration&&image.isConnected){image.src=source;image.hidden=false;picture.classList.remove('is-loading');}});
         const level=cell(`Cấp ${row.level} · ${row.branchName}`);
-        const xp=document.createElement('small');
-        xp.className='pet-compare-xp';
-        xp.textContent=row.egg?'Đợi trứng nở':row.maxed
-            ?'Đã đạt cấp tối đa'
-            :`${10-row.xpToNextLevel}/10 EXP · ${row.xpToNextLevel?`Còn ${row.xpToNextLevel} EXP`:'Chọn nhánh để lên cấp'}`;
-        level.appendChild(xp);
+        const crown=createPetCrown(row.appearance,'pet-compare-crown');
+        if(crown)level.prepend(crown);
+        if(!row.maxed){
+            const xp=document.createElement('small');
+            xp.className='pet-compare-xp';
+            xp.textContent=row.egg?'Đợi trứng nở':
+                `${10-row.xpToNextLevel}/10 EXP · ${row.xpToNextLevel?`Còn ${row.xpToNextLevel} EXP`:'Chọn nhánh để lên cấp'}`;
+            level.appendChild(xp);
+        }
         const power=cell('');power.className='pet-compare-power';
         const powerBadge=document.createElement('span');powerBadge.className='pet-power-badge';powerBadge.textContent=petPowerLabel(row.battlePower);power.appendChild(powerBadge);
         cell(petWeightLabel(row.weightGrams)).className='pet-compare-weight';
@@ -13953,6 +14136,112 @@ function renderPetOwnSkill(view){
     art.style.color=custom?.color||color;
 }
 
+// Single-stroke capitals, with Vietnamese marks placed above the cap line.
+function createPetCrown(view,className){
+    const {unlocked,rank,color}=petAwakeningState(view);
+    if(!unlocked)return null;
+    const crown=document.querySelector('#petShowcase .pet-regalia svg').cloneNode(true);
+    crown.classList.add(className);
+    crown.style.setProperty('--aura',color);
+    crown.setAttribute('role','img');
+    crown.setAttribute('aria-label','Thức Tỉnh · '+rank);
+    drawCrownTitle(crown,rank);
+    return crown;
+}
+
+function drawCrownTitle(host,rank) {
+    host.dataset.rank=rank;
+    const script=host.querySelector('.crown-script');
+    if(!script || script.dataset.title===rank)return;
+    const glyphs={
+        T:'M0 2V0H10V2M5 0V14M3 14H7',
+        H:'M0 0V14M10 0V14M0 7H10',
+        N:'M0 14V0L10 14V0',
+        L:'M0 0V14H10V12',
+        O:'M0 3L3 0H7L10 3V11L7 14H3L0 11Z',
+        G:'M10 3L7 0H3L0 3V11L3 14H10V8H6',
+        Đ:'M1 0H6L10 4V10L6 14H1ZM-1 7H5',
+        D:'M0 0H6L10 4V10L6 14H0Z',
+        I:'M2 0H8M5 0V14M2 14H8',
+        M:'M0 14V0L5 8 10 0V14',
+        C:'M10 3L7 0H3L0 3V11L3 14H7L10 11',
+        U:'M0 0V11L3 14H7L10 11V0'
+    };
+    const a='M0 14L5 0 10 14M2 9H8',hat='M2 -3L5 -5 8 -3';
+    glyphs.Á=a+'M4 -3L7 -6';
+    glyphs.Â=a+hat;
+    glyphs.Ầ=a+hat+'M0 -7L2 -5.5';
+    glyphs.Ú=glyphs.U+'M4 -3L7 -6';
+    glyphs.Ị=glyphs.I+'M5 17.5v.4';
+    glyphs.Ộ=glyphs.O+hat+'M5 17.5v.4';
+    glyphs.Ể='M10 0H0V14H10M0 7H8'+hat+'M9 -7q4 -1 1 2';
+    glyphs.Q=glyphs.O+'M6 10L11 16';
+    const letters=Array.from(rank.toUpperCase());
+    const lean={'Long Thần':-11,'Thần Điểu':-7,'Quái Thú':-5,'Quái Nhân':6}[rank]||0;
+    const step=letters.length>8?15:16;
+    const width=step*(letters.length-1)+10;
+    script.setAttribute('transform','translate('+(110-width/2)+' 47) skewX('+lean+') translate(0 -7)');
+    script.replaceChildren();
+    letters.forEach((letter,index)=>{
+        if(letter===' ')return;
+        const path=document.createElementNS('http://www.w3.org/2000/svg','path');
+        path.setAttribute('d',glyphs[letter]);
+        path.setAttribute('transform','translate('+index*step+' 0)');
+        script.append(path);
+    });
+    script.dataset.title=rank;
+}
+
+// Both panels read the same cosmetic milestones without changing the pet record.
+function petAwakeningState(view) {
+    const key = view.pet?.id ? 'workpic:appearance:' + view.pet.bornAt + ':' + view.pet.id : null;
+    let manual = false;
+    try { manual = !!key && localStorage.getItem(key) === '50'; } catch { /* Use earned appearance. */ }
+    const eligible = !view.dead && !view.egg && (manual || (!!view.branch && view.level >= 40));
+    const unlocked = eligible && (manual || view.level >= PET_LEVEL_CAP);
+    const styles = {
+        fish:['Thần Thú','#38bdf8'], dino:['Long Thần','#2dd4bf'],
+        bird:['Thần Điểu','#ff8155'], beast:['Thần Thú','#dbeafe'],
+        arthropod:['Dị Thú','#d49aff'], arctic:['Linh Thú','#67e8f9'],
+        savanna:['Thần Thú','#facc15'], swamp:['Dị Thú','#a3e635'],
+        plant:['Mộc Linh','#34d399'], gorilla:['Quái Thú','#a5a0ff'],
+        titanape:['Quái Nhân','#ffae42']
+    };
+    const [rank,color]=styles[view.branch] || ['Thần Thú','#fbbf24'];
+    const label = unlocked ? 'Lv50 · Thức Tỉnh ' + rank
+        : 'Cấp ' + view.level + ' · Còn ' + (PET_MAX_XP - view.xp) + ' XP để thức tỉnh';
+    return {eligible, unlocked, key, manual, label:manual ? label + ' · Trên máy này' : label, color, rank,
+        progress:eligible ? Math.min(100,Math.max(0,view.xp-390)) : 0};
+}
+
+function renderPetAwakening(view) {
+    const showcase = document.getElementById('petShowcase');
+    if (!showcase) return;
+    const panel = document.getElementById('petAwakening');
+    const toggle = document.getElementById('petAuraToggle');
+    const {eligible,unlocked,label,color,rank}=petAwakeningState(view);
+    panel.hidden = !eligible;
+    toggle.hidden = !unlocked;
+    showcase.style.setProperty('--aura', color);
+    drawCrownTitle(showcase,rank);
+    const petName=document.getElementById('attendancePetName');
+    petName.style.setProperty('--aura',color);
+    const title = document.getElementById('petAwakeningTitle');
+    if (eligible && title.textContent !== label) title.textContent = label;
+    function update() {
+        const visible = !!unlocked && toggle.dataset.off !== 'true';
+        showcase.classList.toggle('awakened', visible);
+        petName.classList.toggle('awakened-name', visible);
+        toggle.setAttribute('aria-pressed', String(visible));
+        toggle.textContent = visible ? 'Ẩn hiệu ứng' : 'Hiện hiệu ứng';
+    }
+    toggle.onclick = () => {
+        toggle.dataset.off = String(toggle.dataset.off !== 'true');
+        update();
+    };
+    update();
+}
+
 function renderAttendancePet() {
     if (!currentUser) return;
     const view = selectedAttendancePetView();
@@ -13962,6 +14251,7 @@ function renderAttendancePet() {
         return `${Math.floor(seconds/3600)}h ${Math.floor(seconds%3600/60)}m ${seconds%60}s`;
     };
     document.getElementById('attendancePetName').textContent = view.dead ? `${view.displayName} · Đã chết` : view.displayName;
+    renderPetAwakening(view);
     const ownSkill=document.getElementById('attendancePetOwnSkill');
     if(ownSkill){
         ownSkill.hidden=view.egg||view.dead;
@@ -13998,8 +14288,8 @@ function renderAttendancePet() {
     eggTimer.textContent = `Nở sau ${duration(view.untilHatch)}`;
     eggTimer.title = `Dự kiến nở lúc ${hatchTime}`;
     document.getElementById('attendancePetProgress').style.width = `${view.maxed?100:view.xp%10*10}%`;
-    const levelProgress=view.maxed?'Đã đạt cấp tối đa 40.':view.needsBranch?`Đã mở ${selectablePetBranches.length} nhánh tiến hóa! Chọn nhánh bên dưới để tiếp tục.`:`Còn ${view.nextEvolutionIn} XP để lên cấp.`;
-    document.getElementById('attendancePetProgressText').textContent = `${view.checkins} lần điểm danh + ${view.feedingXp} XP cho ăn${view.battleXp?` ${view.battleXp>0?'+':'−'} ${Math.abs(view.battleXp)} EXP thi đấu`:''} · ${levelProgress}`;
+    const levelProgress=view.maxed?'Đã đạt cấp tối đa 50.':view.needsBranch?`Đã mở ${selectablePetBranches.length} nhánh tiến hóa! Chọn nhánh bên dưới để tiếp tục.`:`Còn ${view.nextEvolutionIn} XP để lên cấp.`;
+    document.getElementById('attendancePetProgressText').textContent = `${view.checkins} lần điểm danh + ${view.feedingXp} XP cho ăn${view.adminXp?` · Điều chỉnh ${view.adminXp>0?'+':''}${view.adminXp} XP`:''}${view.battleXp?` ${view.battleXp>0?'+':'−'} ${Math.abs(view.battleXp)} EXP thi đấu`:''} · ${levelProgress}`;
     renderAttendancePetBranches(view);
     const checkin = document.getElementById('attendancePetCheckin');
     const checkedToday=attendancePetHouseholdDay(attendancePetData)===attendancePetDay(Date.now());
@@ -14065,8 +14355,8 @@ function renderAttendancePetBranches(view){
             }).join('');
             return `<details name="pet-road-branch" class="pet-road-branch" data-branch="${branchKey}" ${branchKey===expanded?'open':''}>
                 <summary>${attendancePetRoadArt(ATTENDANCE_PET_MAX_LEVEL,branchKey)}<span><strong><i class="bi ${branch.icon}" aria-hidden="true"></i> ${escapeHtml(branch.name)}</strong><small>${branch.forms.at(-1).name}${branchKey===view.branch?' · Đang nuôi':''}</small></span></summary>
-                <ol>${steps}<li class="pet-road-node pet-road-divine${branchKey===view.branch&&view.maxed?' is-current':''}" ${branchKey===view.branch&&view.maxed?'aria-current="step"':''}>
-                    ${attendancePetRoadArt(ATTENDANCE_PET_ASCENDED_LEVEL,branchKey)}<small>Cấp 40</small><strong>${PET_ASCENDED_NAMES[branchKey]}</strong>
+                <ol>${steps}<li class="pet-road-node pet-road-divine${branchKey===view.branch&&view.level>=ATTENDANCE_PET_ASCENDED_LEVEL?' is-current':''}" ${branchKey===view.branch&&view.level>=ATTENDANCE_PET_ASCENDED_LEVEL?'aria-current="step"':''}>
+                    ${attendancePetRoadArt(ATTENDANCE_PET_ASCENDED_LEVEL,branchKey)}<small>Cấp 40–50</small><strong>${PET_ASCENDED_NAMES[branchKey]}</strong>
                 </li></ol>
             </details>`;
         }).join('');
@@ -21844,16 +22134,13 @@ function renderAIParsedJobs() {
                     </button>
                 </div>
                 <div class="ai-job-card-body">
-                    <input type="text" class="form-control form-control-sm" value="${escapeHtml(j.title)}"
-                           data-idx="${idx}" data-field="title" placeholder="Tiêu đề task">
+                    <label class="field-stack"><span class="field-caption">Tiêu đề task</span><input type="text" class="form-control form-control-sm" value="${escapeHtml(j.title)}"
+                           data-idx="${idx}" data-field="title" placeholder="Tiêu đề task"></label>
                     <div class="ai-job-card-meta">
-                        <select class="form-select form-select-sm" data-idx="${idx}" data-field="type">${typeOpts}</select>
-                        <input type="date" class="form-control form-control-sm" value="${j.date}" data-idx="${idx}" data-field="date">
-                        <input type="time" class="form-control form-control-sm" value="${j.time}" data-idx="${idx}" data-field="time">
-                        <div class="ai-job-card-duration">
-                            <input type="number" class="form-control form-control-sm" value="${j.duration}" min="1" max="1440" data-idx="${idx}" data-field="duration">
-                            <span>phút</span>
-                        </div>
+                        <label class="field-stack"><span class="field-caption">Loại task</span><select class="form-select form-select-sm" data-idx="${idx}" data-field="type">${typeOpts}</select></label>
+                        <label class="field-stack"><span class="field-caption">Ngày</span><input type="date" class="form-control form-control-sm" value="${j.date}" data-idx="${idx}" data-field="date"></label>
+                        <label class="field-stack"><span class="field-caption">Giờ</span><input type="time" class="form-control form-control-sm" value="${j.time}" data-idx="${idx}" data-field="time"></label>
+                        <label class="field-stack"><span class="field-caption">Số phút</span><input type="number" class="form-control form-control-sm" value="${j.duration}" min="1" max="1440" data-idx="${idx}" data-field="duration"></label>
                     </div>
                     ${j.description ? `<div class="ai-job-card-desc">${escapeHtml(j.description)}</div>` : ''}
                 </div>
