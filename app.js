@@ -12474,6 +12474,12 @@ function createAttendancePet3D(buttonId='attendancePetSwimmer',artId='attendance
                         }
                     }
                     s.model.position.set(reduced?0:advance-direction*hurt*.18,reduced?0:lift+Math.sin(s.t*2)*.025,0);
+                    if(arena&&s.crown){
+                        // Follow the model's displacement before the fixed floor adjustment.
+                        const px=s.renderer.domElement.clientHeight*s.camera.zoom/(s.camera.top-s.camera.bottom);
+                        const {x,y}=s.model.position;
+                        s.crown.style.translate=`calc(-50% + ${x*px}px) ${-y*px}px`;
+                    }
                     s.model.rotation.z=pose.defeated?Math.PI*.65:reduced?0:direction*hurt*.22+(pose.meleeOffset?0:aerial?-direction*lunge*.60:claw?direction*lunge*.32:-direction*lunge*.12);
                     if(tusk&&!reduced&&!pose.defeated)s.model.rotation.z+=direction*lunge*(attackAge<.54?-.27:.21);
                     if(pose.meleeOffset||pose.previewMelee)disposeBattleBurst(s);
@@ -12611,9 +12617,9 @@ function createAttendancePet3D(buttonId='attendancePetSwimmer',artId='attendance
         if(s.signature===key)return;
         s.signature=key;
         if(arena||presentation==='draft'){
-            s.button.querySelector('.pet-model-crown')?.remove();
-            const crown=createPetCrown(view,'pet-model-crown');
-            if(crown)s.button.append(crown);
+            s.crown?.remove();
+            s.crown=createPetCrown(view,'pet-model-crown');
+            if(s.crown)s.button.append(s.crown);
         }
         if(s.renderer)build(s,view);else if(s.loadFailed)fallback(view);
     }

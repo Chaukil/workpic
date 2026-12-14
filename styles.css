@@ -16496,6 +16496,11 @@ body.theme-dark .pet-power-badge { border-color:#fbbf2480; background:linear-gra
     background:#151f2d; letter-spacing:.04em;
 }
 .pet-battle-arena .pet-battle-model { background:none; pointer-events:none; }
+.pet-battle-side > .pet-battle-model {
+    margin-block-start:clamp(22px,3vw,34px);
+}
+.pet-battle-side > .pet-battle-model > svg.pet-model-crown { top:-5%; }
+.pet-battle-side > :is(h6,small,.pet-power-badge) { position:relative; z-index:4; }
 .pet-battle-arena .pet-battle-ready-under-power { position:relative; z-index:2; }
 #petBattleReadyStatus { color:#ffdf9a; font-size:.72rem; margin:0 0 8px; overflow-wrap:anywhere; }
 :is(#petBattleDialog,#petTeamDialog) { overflow-x:hidden; }
