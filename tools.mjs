@@ -921,7 +921,8 @@ test('job catalog keeps paused jobs last and statistics sort types and weekdays'
 
 test('pet startup reuses login profile, creates only missing pets and never writes on timer ticks', async () => {
  const source=fs.readFileSync('app.js','utf8');
- const code=source.slice(source.indexOf('async function startAttendancePet()'),source.indexOf('function stopAttendancePet()'));
+ const code=source.slice(source.indexOf('const petHatchDate='),source.indexOf('function renderAttendancePet()'))+
+     source.slice(source.indexOf('async function startAttendancePet()'),source.indexOf('function stopAttendancePet()'));
  const now=Date.now(),elements=new Map();let state={uid:'me',attendancePet:newAttendancePet(now)},transactions=0,writes=0,tick,extraListeners=0;
  const context={PET_CLOUD_ENABLED:false,currentUser:{uid:'me'},attendancePetStarting:false,attendancePetGeneration:0,attendancePetReady:false,
   authenticatedProfileSnapshot:{id:'me',ref:{id:'me'},data:()=>state},usersDirectorySnapshot:null,db:{},Date,transitionAttendancePet,transitionPetHousehold,
@@ -934,11 +935,38 @@ test('pet startup reuses login profile, creates only missing pets and never writ
  };
  vm.createContext(context);vm.runInContext(code,context);await context.startAttendancePet();
  assert.equal(transactions,0);assert.equal(writes,0);
- for(let i=0;i<10;i++)tick();assert.equal(writes,0);
+ let renders=0;
+ context.renderAttendancePet=()=>{renders++;};
+ context.selectedAttendancePetView=()=>attendancePetView(state.attendancePet);
+ context.document.getElementById('attendancePetSwimmer').setAttribute=()=>{};
+ context.refreshPetClock.next=now+3600000;
+ for(let i=0;i<10;i++)tick();
+ assert.equal(writes,0);assert.equal(renders,0);
+ assert.ok(context.document.getElementById('attendancePetEggTimer').textContent.includes('Nở sau'));
+ context.refreshPetClock.next=now-1;
+ tick();assert.equal(renders,1);
+ context.document.hidden=true;
+ tick();assert.equal(renders,1);
+ context.document.hidden=false;
  state={uid:'me'};await context.startAttendancePet();assert.equal(transactions,1);assert.equal(writes,1);
  context.usersDirectorySnapshot={docs:[context.authenticatedProfileSnapshot]};
  const before=extraListeners;
  await context.startAttendancePet();assert.equal(transactions,1);assert.equal(writes,1);assert.equal(extraListeners,before+1);
+});
+
+test('lobby effects yield to input and pause while a dialog is open',()=>{
+ const source=fs.readFileSync('app.js','utf8');
+ const dialogs=[{open:false}];
+ const ctx=vm.createContext({performance:{now:()=>100},document:{
+   hidden:false,body:{classList:{contains:()=>false}},getElementsByTagName:()=>dialogs
+ }});
+ vm.runInContext(source.slice(source.indexOf('let lobbyFrameTime='),source.indexOf('function createAttendancePet3D(')),ctx);
+ assert.equal(ctx.lobbyEffectsPaused(99),false);
+ ctx.prioritizeLobbyInput();
+ assert.equal(ctx.lobbyEffectsPaused(130),true);
+ assert.equal(ctx.lobbyEffectsPaused(201),false);
+ dialogs[0].open=true;assert.equal(ctx.lobbyEffectsPaused(220),true);
+ dialogs[0].open=false;assert.equal(ctx.lobbyEffectsPaused(240),false);
 });
 
 test('cloud startup reuses the profile listener and migrates only after a server-confirmed miss', async()=>{
@@ -2333,7 +2361,7 @@ test('rain mode routes to header or fullscreen without starting a second WebGL e
     const code = source.slice(source.indexOf('function commitFullscreenFx('), source.indexOf('function setFxFullscreen('));
     const calls = []; let layer = null;
     const ctx = vm.createContext({
-        currentTopbarTheme: 'rain', FX_CONFIG: { rain: { rain: true } }, fxFullscreen: false,
+        currentTopbarTheme: 'rain', FX_CONFIG: { rain: { rain: true } }, fxFullscreen: false, lobbyEffectsPaused:()=>false,
         fullscreenFxSignature: '', fullscreenFxGeneration: 0, getFxLevelIndex: () => 1,
         window: { matchMedia: () => ({ matches: false }) },
         document: { getElementById: () => layer, querySelector: () => 'header', querySelectorAll: () => [],
@@ -3661,30 +3689,46 @@ const getJobDuration=j=>j.duration||30, getOverrideFor=(id,day)=>jobDayOverrides
 let opened;
 let openViewJobModal=j=>{opened=j;}, openEditJobModal=j=>{opened=j;}, openJobFromToday=j=>{opened=j;};
 const openDayOverridePopover=()=>{}, setJobOccurrenceCompleted=()=>{}, openPersonalEventEditor=()=>{};
-${['escapeHtml','personalEventCardContent','repeatLabel','setupDayOffDetailsToggle','getTodayShift','getJobOccurrences','resolveShiftedDate','computeScheduleEntries','buildScheduleEntries','renderJobList','renderOutOfScheduleJobs','fixedScheduleMonday','renderSchedule','renderTodayJobs','renderTimeline','clockScope','refreshRenderedClock'].map(fn).join('\n')}
+${['startActionButton','escapeHtml','personalEventCardContent','repeatLabel','setupDayOffDetailsToggle','getTodayShift','getJobOccurrences','resolveShiftedDate','computeScheduleEntries','buildScheduleEntries','renderJobList','renderOutOfScheduleJobs','fixedScheduleMonday','renderSchedule','renderTodayJobs','renderTimeline','clockScope','refreshRenderedClock'].map(fn).join('\n')}
 const cachedScheduleEntries=createScheduleCache();
 const originalOccurrences=getJobOccurrences;
 getJobOccurrences=(...args)=>{occurrenceCalls++;return originalOccurrences(...args);};
 try {
+    const action=document.createElement('button');
+    action.textContent='Save'; document.body.append(action);
+    const finish=startActionButton(action);
+    check(action.disabled&&action.getAttribute('aria-busy')==='true','save button locks while pending');
+    finish(true);
+    check(!action.disabled&&!action.hasAttribute('aria-busy')&&action.dataset.u438State==='ok','success feedback does not delay controls');
+    const retry=startActionButton(action);
+    check(action.querySelectorAll('.u438-feedback').length===1,'rapid reuse keeps a single feedback layer');
+    retry(false);
+    check(!action.disabled&&action.textContent==='Save'&&!action.querySelector('.u438-feedback'),'failure restores the original button immediately');
+    action.remove();
     renderSchedule(); renderJobList();
     const calls=occurrenceCalls;
-    const first=document.querySelector('.schedule-item[data-render-key="job:j0:2026-11-16"]');
-    const unaffected=document.querySelector('.schedule-item[data-render-key="job:j1:2026-11-16"]');
-    const sidebar=document.querySelector('#jobList [data-render-key="job:j1"]');
+    const createElement=document.createElement;
+    let created=0;
+    document.createElement=function(...args){created++;return createElement.apply(this,args);};
+    try{renderJobList();}finally{document.createElement=createElement;}
+    check(created===0,'unchanged sidebar must not rebuild cards');
+    const first=document.querySelector('.schedule-item[data-render-key="task:j0:2026-11-16"]');
+    const unaffected=document.querySelector('.schedule-item[data-render-key="task:j1:2026-11-16"]');
+    const sidebar=document.querySelector('#jobList [data-render-key="task:j1"]');
     check(first&&unaffected&&sidebar,'initial calendar cards');
     document.getElementById('viewDataModal').classList.add('show');
     renderTodayJobs();
     check(occurrenceCalls===calls,'today must reuse main schedule calculations');
-    const today=document.querySelector('#todayJobsList [data-render-key="job:j1:2026-11-16"]');
-    const timeline=document.querySelector('#todayTimelineView [data-render-key="job:j1:2026-11-16"]');
+    const today=document.querySelector('#todayJobsList [data-render-key="task:j1:2026-11-16"]');
+    const timeline=document.querySelector('#todayTimelineView [data-render-key="task:j1:2026-11-16"]');
     jobs=jobs.map(j=>j.id==='j0'?{...j,title:'Edited title',duration:45}:({...j})); filteredJobs=jobs;
     renderSchedule(); renderJobList();
     check(occurrenceCalls===calls+1,'one edited job recalculates only once across views');
-    check(document.querySelector('.schedule-item[data-render-key="job:j1:2026-11-16"]')===unaffected,'keep unchanged calendar node');
-    check(document.querySelector('#jobList [data-render-key="job:j1"]')===sidebar,'keep unchanged sidebar node');
-    check(document.querySelector('#todayJobsList [data-render-key="job:j1:2026-11-16"]')===today,'keep unchanged today node');
-    check(document.querySelector('#todayTimelineView [data-render-key="job:j1:2026-11-16"]')===timeline,'keep unchanged timeline node');
-    const edited=document.querySelector('.schedule-item[data-render-key="job:j0:2026-11-16"]');
+    check(document.querySelector('.schedule-item[data-render-key="task:j1:2026-11-16"]')===unaffected,'keep unchanged calendar node');
+    check(document.querySelector('#jobList [data-render-key="task:j1"]')===sidebar,'keep unchanged sidebar node');
+    check(document.querySelector('#todayJobsList [data-render-key="task:j1:2026-11-16"]')===today,'keep unchanged today node');
+    check(document.querySelector('#todayTimelineView [data-render-key="task:j1:2026-11-16"]')===timeline,'keep unchanged timeline node');
+    const edited=document.querySelector('.schedule-item[data-render-key="task:j0:2026-11-16"]');
     check(edited!==first&&edited.textContent.includes('Edited title'),'replace changed card');
     edited.click(); check(opened.title==='Edited title','changed card listener uses current data');
     let mutations=0; const observer=new MutationObserver(records=>{mutations+=records.filter(r=>r.type==='childList').length;});
@@ -3695,7 +3739,7 @@ try {
     check(!edited.classList.contains('past'),'duration respected');
     check(today.classList.contains('past')&&timeline.classList.contains('past'),'today and timeline states updated');
     check(occurrenceCalls===calls+1,'minute does not calculate schedules');
-    check(document.querySelector('.schedule-item[data-render-key="job:j1:2026-11-16"]')===unaffected,'minute keeps card identity');
+    check(document.querySelector('.schedule-item[data-render-key="task:j1:2026-11-16"]')===unaffected,'minute keeps card identity');
     check(observer.takeRecords().filter(r=>r.type==='childList').length===0,'minute does not rebuild table'); observer.disconnect();
     // Repeated updates must not add duplicate listeners.
     let clicks=0; opened=null;
@@ -3709,10 +3753,10 @@ try {
     jobDayOverridesList=[{jobId:'j1',occurrenceDate:'2026-11-17',overrideTime:'11:00',completed:true}];
     renderSchedule();
     check(occurrenceCalls===beforeOverride+1,'override recalculates only the affected job');
-    const overridden=document.querySelector('.schedule-item[data-render-key="job:j1:2026-11-17"]');
+    const overridden=document.querySelector('.schedule-item[data-render-key="task:j1:2026-11-17"]');
     check(overridden.classList.contains('completed')&&overridden.textContent.includes('11:00'),'override invalidates cache and updates card');
     jobs=jobs.filter(j=>j.id!=='j1'); filteredJobs=jobs; renderSchedule(); renderJobList();
-    check(!document.querySelector('#scheduleBody [data-job-id="j1"], #todayTimelineView [data-job-id="j1"], #todayJobsList [data-today-job-id="j1"]')&&!document.querySelector('[data-render-key="job:j1"]'),'deleted job removed from views');
+    check(!document.querySelector('#scheduleBody [data-job-id="j1"], #todayTimelineView [data-job-id="j1"], #todayJobsList [data-today-job-id="j1"]')&&!document.querySelector('[data-render-key="task:j1"]'),'deleted job removed from views');
     currentUser.workShift='night';
     jobs=[{id:'night',title:'Night',type:'daily',date:'2026-11-16',time:'23:30',duration:120},{id:'morning',title:'Morning',type:'daily',date:'2026-11-16',time:'02:00',duration:60}]; filteredJobs=jobs;
     instant=new NativeDate(2026,10,17,23,45); renderSchedule();
@@ -3756,7 +3800,7 @@ try {
         check(getComputedStyle(sample.children[0]).backgroundImage!==getComputedStyle(sample.children[1]).backgroundImage,'once and monthly colors differ'); sample.remove();
     }
     const frame=document.createElement('iframe'); frame.style.width='550px'; frame.style.height='300px'; document.body.appendChild(frame);
-    await new Promise(resolve=>{frame.onload=resolve;frame.srcdoc='<style>'+document.querySelector('style').textContent+'</style><body class="theme-dark"><button id="toggle" class="dayoff-details-toggle" aria-expanded="false" aria-controls="dayOffDetailList">Toggle</button><div id="dayOffDetailList">Upcoming leave</div></body>';});
+    await new Promise(resolve=>{frame.onload=resolve;frame.srcdoc='<!doctype html>'+Array.from(document.querySelectorAll('style'),style=>style.outerHTML).join('')+'<body class="theme-dark"><button id="toggle" class="dayoff-details-toggle" aria-expanded="false" aria-controls="dayOffDetailList">Toggle</button><div id="dayOffDetailList">Upcoming leave</div></body>';});
     const toggle=frame.contentDocument.getElementById('toggle'),detail=frame.contentDocument.getElementById('dayOffDetailList'); setupDayOffDetailsToggle(toggle);
     check(frame.contentWindow.getComputedStyle(detail).display==='none','mobile leave list starts collapsed');
     toggle.click(); check(toggle.getAttribute('aria-expanded')==='true'&&frame.contentWindow.getComputedStyle(detail).display!=='none','mobile leave list expands');
@@ -3764,11 +3808,11 @@ try {
     frame.style.width='1300px'; await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
     check(frame.contentWindow.getComputedStyle(detail).display!=='none','desktop always shows upcoming leave');
     frame.remove();
-    document.body.innerHTML='<pre id="result">PASS: 200 jobs; shared cache, one-job invalidation, DOM identity, current listeners, clock states, overrides, deletion and day/night rollover, event content, theme contrast and mobile collapse</pre>';
+    document.body.innerHTML='<pre id="result">PASS: button feedback and rapid reuse; 200 jobs; shared cache, one-job invalidation, DOM identity, current listeners, clock states, overrides, deletion and day/night rollover, event content, theme contrast and mobile collapse</pre>';
 } catch(error) { document.body.innerHTML='<pre id="result">FAIL: '+error.stack+'</pre>'; }
 `;
 try {
-    let markup = fs.readFileSync('index.html','utf8').replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi,'').replace(/<link\b[^>]*>/gi,'');
+    let markup = fs.readFileSync('index.html','utf8').replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi,'').replace(/<link\b(?:[^>"']|"[^"]*"|'[^']*')*>/gi,'');
     markup=markup.replace('</head>', '<style>'+fs.readFileSync('styles.css','utf8')+'\n*,*::before,*::after{animation:none!important;transition:none!important}</style></head>');
     const target=path.join(temp,'check.html');
     fs.writeFileSync(target,markup.replace('</body>',`<script type="module">${script}</script></body>`));

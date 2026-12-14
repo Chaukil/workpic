@@ -217,6 +217,25 @@ function compareScheduleEntries(before, after) {
 
 
 // Keep unchanged DOM nodes (and their focus/listeners) while patching rendered views.
+// Keep existing card listeners when a snapshot contains the same job.
+function syncJobCards(container,list,create){
+    const existing=new Map(Array.from(container.children,node=>[node.dataset.renderKey,node]));
+    let cursor=container.firstChild;
+    for(const job of list){
+        const key='task:'+job.id,signature=JSON.stringify(job);
+        let card=existing.get(key);
+        if(!card||card.dataset.renderSignature!==signature){
+            card=create(job);
+            card.dataset.renderKey=key;
+            card.dataset.renderSignature=signature;
+        }
+        if(card!==cursor)container.insertBefore(card,cursor);
+        cursor=card.nextSibling;
+        existing.delete(key);
+    }
+    while(cursor){const next=cursor.nextSibling;cursor.remove();cursor=next;}
+}
+
 function reconcileChildren(target, incoming) {
     const key = node => node.nodeType === 1 && (node.getAttribute('data-render-key') || null);
     const previous = [...target.childNodes];
@@ -229,7 +248,7 @@ function reconcileChildren(target, incoming) {
         if (!node) node = fresh;
         else if (node.nodeType !== 1) {
             if (node.nodeValue !== fresh.nodeValue) node.nodeValue = fresh.nodeValue;
-        } else if (node.outerHTML !== fresh.outerHTML) {
+        } else if (!node.isEqualNode(fresh)) {
             // Job cards have closures over their rendered data; replace changed cards.
             if (id && id.startsWith('task:')) node = fresh;
             else {
@@ -496,8 +515,9 @@ function attendancePetTravelBounds(view,width,height) {
     return {mode,minX:8,maxX,minY,maxY};
 }
 
+const petDayFormatter=new Intl.DateTimeFormat('en-US',{timeZone:'Asia/Bangkok',year:'numeric',month:'2-digit',day:'2-digit'});
 function attendancePetDay(now) {
-    const parts = new Intl.DateTimeFormat('en-US',{timeZone:'Asia/Bangkok',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date(now));
+    const parts = petDayFormatter.formatToParts(new Date(now));
     const part = type => parts.find(item=>item.type===type).value;
     return `${part('year')}-${part('month')}-${part('day')}`;
 }
@@ -527,6 +547,7 @@ function attendancePetView(raw, now = Date.now()) {
     const adminXp=Number.isSafeInteger(pet.adminXp)?pet.adminXp:0;
     const xp=Math.max(0,checkins+feedingXp+battleXp+adminXp);
     const earnedLevel=1+Math.floor(xp/10);
+    const today=attendancePetDay(now);
     const branch=!egg&&earnedLevel>=9&&Object.hasOwn(ATTENDANCE_PET_BRANCHES,pet.branch)?pet.branch:null;
     const level = egg ? 0 : Math.min(earnedLevel,branch?PET_LEVEL_CAP:9);
     const catalog=attendancePetCatalog(branch);
@@ -536,8 +557,8 @@ function attendancePetView(raw, now = Date.now()) {
     const name=egg?'Trứng đại dương':form.name,nickname=normalizePetNickname(pet.nickname);
     const lastFedAt=Number(pet.lastFedAt)||(/^[\d]{4}-[\d]{2}-[\d]{2}$/.test(pet.fedOn||'')?Date.parse(pet.fedOn+'T00:00:00+07:00'):0);
     const nextFeedAt=lastFedAt?lastFedAt+7200000:pet.hatchAt;
-    return {pet,dead,egg,level,diesAt,checkins,xp,feedingXp,battleXp,adminXp,nextFeedAt,hungry:!dead&&!egg&&now>=nextFeedAt,untilHungry:Math.max(0,nextFeedAt-now),branch,branchUnlocked,maxed,branchLevel:Math.min(ATTENDANCE_PET_MAX_LEVEL-9,Math.max(0,level-9)),needsBranch:branchUnlocked&&!branch,today:attendancePetDay(now),name,nickname,displayName:nickname||name,form,
-        weightGrams:attendancePetWeight(pet),checkedToday:pet.lastCheckinDay===attendancePetDay(now),fedToday:pet.fedOn===attendancePetDay(now),untilHatch:Math.max(0,pet.hatchAt-now),nextEvolutionIn:maxed?0:10-xp%10};
+    return {pet,dead,egg,level,diesAt,checkins,xp,feedingXp,battleXp,adminXp,nextFeedAt,hungry:!dead&&!egg&&now>=nextFeedAt,untilHungry:Math.max(0,nextFeedAt-now),branch,branchUnlocked,maxed,branchLevel:Math.min(ATTENDANCE_PET_MAX_LEVEL-9,Math.max(0,level-9)),needsBranch:branchUnlocked&&!branch,today,name,nickname,displayName:nickname||name,form,
+        weightGrams:attendancePetWeight(pet),checkedToday:pet.lastCheckinDay===today,fedToday:pet.fedOn===today,untilHatch:Math.max(0,pet.hatchAt-now),nextEvolutionIn:maxed?0:10-xp%10};
 }
 
 function transitionAttendancePet(raw, action, now = Date.now(), { ignoreFeedingCooldown = false } = {}) {
@@ -1931,7 +1952,7 @@ const RainFx = (() => {
         s.audio?.close().catch(() => {});
         s.canvas.remove();
     }
-    function start(host, level) {
+    function start(host, level, paused=()=>false) {
         stop();
         if (!host || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return false;
         const canvas = document.createElement('canvas');
@@ -2064,7 +2085,7 @@ const RainFx = (() => {
             s.raf = 0;
             if (document.hidden || document.body.classList.contains('modal-open')) return;
             s.raf = requestAnimationFrame(frame);
-            if (s.last && now - s.last < 32) return;
+            if ((s.last && now - s.last < 32)||paused(now)) return;
             const dt = s.last ? Math.min(0.05, (now - s.last) / 1000) : 0.033;
             s.last = now; s.time += dt;
             const light = document.body.classList.contains('theme-light');
@@ -3529,7 +3550,7 @@ const ThreeFx = (() => {
 
     const BUILDERS = { space: buildSpace, noel: buildNoel, tet: buildTet, trungthu: buildTrungThu, halloween: buildHalloween };
     // ---------------------------------------------------------- khung chung
-    function build(THREE, layer, theme, lvl) {
+    function build(THREE, layer, theme, lvl, paused) {
         const lowEnd = (navigator.hardwareConcurrency || 4) <= 4 || window.innerWidth < 700;
         const pixel = Math.min(window.devicePixelRatio || 1, lowEnd ? 1 : 1.25,
             Math.sqrt(1500000 / Math.max(1, window.innerWidth * window.innerHeight)));
@@ -3589,7 +3610,7 @@ const ThreeFx = (() => {
         s.applyMode = (light) => { s.light = light; s.lightFns.forEach(fn => fn(light)); };
         s.loop = (now) => {
             s.raf = requestAnimationFrame(s.loop);
-            if (now - s.last < 32) return;                                  // ~30fps
+            if (now - s.last < 32||paused(now)) return;                                  // ~30fps
             const dt = s.last ? Math.min(0.1, (now - s.last) / 1000) : 0.033;
             s.last = now;
             if (document.body.classList.contains('modal-open')) return;     // mở hộp thoại → không vẽ
@@ -3628,7 +3649,7 @@ const ThreeFx = (() => {
     }
 
     // true: đã chạy · false: lỗi (dùng bản CSS dự phòng) · null: bị thay thế/đóng (không phải lỗi)
-    async function start(layer, theme, lvl) {
+    async function start(layer, theme, lvl, paused=()=>false) {
         stop();
         const my = ++token;
         if (!BUILDERS[theme]) return false;
@@ -3638,7 +3659,7 @@ const ThreeFx = (() => {
             await new Promise(resolve => setTimeout(resolve, 150));
         }
         if (my !== token || !layer.isConnected || layer.dataset.fx !== theme) return null;
-        try { build(THREE, layer, theme, lvl); return true; }
+        try { build(THREE, layer, theme, lvl, paused); return true; }
         catch (e) {
             console.warn('WebGL không khả dụng — dùng hiệu ứng CSS:', e);
             stop();
@@ -4374,7 +4395,7 @@ function commitFullscreenFx() {
     renderBackdropScene(active && (theme === 'trungthu' || theme === 'tet'), theme);
     if (!active) {
         if (layer) layer.remove();
-        if (theme === 'rain' && !reduced) RainFx.start(document.querySelector('.theme-deco-rain'), lvl);
+        if (theme === 'rain' && !reduced) RainFx.start(document.querySelector('.theme-deco-rain'), lvl, lobbyEffectsPaused);
         return;
     }
     if (!layer) {
@@ -4402,11 +4423,11 @@ function commitFullscreenFx() {
         }
     }
     layer.innerHTML = html;
-    if (theme === 'rain') { RainFx.start(layer, lvl); return; }
+    if (theme === 'rain') { RainFx.start(layer, lvl, lobbyEffectsPaused); return; }
 
     if (theme === 'noel' && lvl === 2) SnowPile.start(layer);                  // tuyết lớn: có đống tuyết
 
-    ThreeFx.start(layer, theme, lvl).then(ok => {
+    ThreeFx.start(layer, theme, lvl, lobbyEffectsPaused).then(ok => {
         if (generation === fullscreenFxGeneration && ok === false && layer.isConnected && layer.dataset.fx === theme && !layer.querySelector('canvas:not(.fx-snow-pile)')) {
             layer.insertAdjacentHTML('afterbegin', cssFxFallbackHtml(theme, cfg, lvl));
         }
@@ -4697,6 +4718,7 @@ function initAuthExtras() {
     const screen = document.getElementById('authScreen');
     document.getElementById('authThemeBtn').addEventListener('click', () => {
         applyTheme(currentTheme === 'dark' ? 'light' : 'dark');
+        if (currentTheme !== 'dark' && screen.classList.contains('torch-on')) setTorch(false);
     });
 
     const pwInput = document.getElementById('authPassword');
@@ -4731,10 +4753,6 @@ function initAuthExtras() {
     });
     document.getElementById('authTorchBtn').addEventListener('click', () => {
         if (currentTheme === 'dark') setTorch(!screen.classList.contains('torch-on'));
-    });
-    // Đổi sang chế độ sáng => tắt đèn (cú biến mất)
-    document.getElementById('authThemeBtn').addEventListener('click', () => {
-        if (currentTheme !== 'dark' && screen.classList.contains('torch-on')) setTorch(false);
     });
     // Troll: gõ email ở "Quên mật khẩu" => cú nói chuyện (chỉ khi được chiếu đèn)
     document.getElementById('authEmail').addEventListener('input', () => AuthOwl.onEmailChange());
@@ -5041,11 +5059,11 @@ async function saveUserProfile() {
         updateUserProfileUI();
         showNotification('Thành công', 'Đã cập nhật tên hiển thị!', false, 'success');
         status.textContent = 'Đã lưu tên hiển thị. Bạn có thể tiếp tục chỉnh thông tin khác.';
-        await finishButton(true);
+        finishButton(true);
     } catch (error) {
         showNotification('Lỗi', 'Không thể cập nhật tên hiển thị.', false, 'danger');
         status.textContent = 'Chưa lưu được. Vui lòng thử lại.'; status.classList.add('text-danger');
-    } finally { await finishButton(false); }
+    } finally { finishButton(false); }
 }
 
 function handleChangePassword() {
@@ -5268,6 +5286,9 @@ function initializeAuthenticatedApp() {
 
 // Trong DOMContentLoaded event listener, THÊM CHECK NULL
 document.addEventListener('DOMContentLoaded', function () {
+    for(const event of ['pointerdown','keydown','wheel']){
+        document.addEventListener(event,prioritizeLobbyInput,{capture:true,passive:true});
+    }
 
     jobModal = new bootstrap.Modal(document.getElementById('jobModal'), {
         backdrop: true,
@@ -5381,8 +5402,7 @@ document.addEventListener('DOMContentLoaded', function () {
         });
     }
 
-    document.addEventListener('DOMContentLoaded', stripAutofillFromSearchInputs);
-    window.addEventListener('pageshow', stripAutofillFromSearchInputs);
+    stripAutofillFromSearchInputs();
 
     document.getElementById('salaryCalcModal').addEventListener('input', (e) => {
         if (MONEY_INPUT_IDS.includes(e.target.id)) {
@@ -5467,16 +5487,7 @@ document.addEventListener('DOMContentLoaded', function () {
         }
     });
     document.getElementById('viewDataBtn').addEventListener('click', openViewDataModal);
-    let todayTimelineTimer;
-    const todayModal = document.getElementById('viewDataModal');
-    todayModal.addEventListener('shown.bs.modal', () => {
-        renderTodayJobs();
-        clearInterval(todayTimelineTimer);
-        todayTimelineTimer = setInterval(() => {
-            if (!document.hidden) refreshRenderedClock();
-        }, 15000);
-    });
-    todayModal.addEventListener('hidden.bs.modal', () => clearInterval(todayTimelineTimer));
+    document.getElementById('viewDataModal').addEventListener('shown.bs.modal', renderTodayJobs);
     document.getElementById('checkDueBtn').addEventListener('click', openCheckDueModal);
     document.getElementById('presenterSpinBtn').addEventListener('click', openPresenterSpinModal);
     document.getElementById('spinNowBtn').addEventListener('click', spinPresenterWheel);
@@ -5856,7 +5867,11 @@ function toggleSunday(e) {
 
 // Handle Search
 function handleSearch(e) {
-    const searchTerm = e.target.value.toLowerCase().trim();
+    filterJobList(e.target.value);
+}
+
+function filterJobList(value) {
+    const searchTerm = value.toLowerCase().trim();
 
     if (searchTerm === '') {
         filteredJobs = jobs;
@@ -5989,8 +6004,7 @@ function loadJobs() {
                 return dateB - dateA;
             });
 
-            filteredJobs = jobs;
-            renderJobList();
+            filterJobList(document.getElementById('searchJob')?.value || '');
             renderSchedule();
             renderOutOfScheduleJobs();
             jobsLoadedOnce = true;
@@ -6083,20 +6097,15 @@ function getJobOccurrences(job, startDate, endDate) {
 // Render Job List (Với trạng thái tạm dừng)
 function renderJobList() {
     const liveList = document.getElementById('jobList');
-    const jobListContainer = document.createElement('div');
-    jobListContainer.innerHTML = '';
-
     if (filteredJobs.length === 0) {
+        const jobListContainer = document.createElement('div');
         jobListContainer.innerHTML = '<div class="empty-state"><i class="bi bi-inbox"></i><br>Không tìm thấy task nào</div>';
         reconcileChildren(liveList, jobListContainer);
         return;
     }
 
-    filteredJobs.forEach(job => {
-        if (job.type === 'once') return;
+    syncJobCards(liveList,filteredJobs.filter(job=>job.type!=='once'),job=>{
         const jobItem = document.createElement('div');
-        jobItem.dataset.renderKey = `task:${job.id}`;
-        jobItem.dataset.renderSignature = JSON.stringify(job);
         jobItem.className = `job-item ${job.type}${job.isPaused ? ' paused' : ''}`;
         jobItem.style.cssText = jobColorStyle(job);
         jobItem.innerHTML = `
@@ -6121,9 +6130,8 @@ function renderJobList() {
             openEditJobModal(job);
         });
 
-        jobListContainer.appendChild(jobItem);
+        return jobItem;
     });
-    reconcileChildren(liveList, jobListContainer);
 }
 
 function renderOutOfScheduleJobs() {
@@ -6131,22 +6139,17 @@ function renderOutOfScheduleJobs() {
     if (offCard) offCard.hidden = currentUser?.hideOutOfSchedule === true;
     const liveContainer = document.getElementById('outOfScheduleList');
     if (!liveContainer) return;
-    const container = document.createElement('div');
-
     const outOfScheduleJobs = jobs.filter(job => job.isOutOfSchedule === true);
 
     if (outOfScheduleJobs.length === 0) {
+        const container=document.createElement('div');
         container.innerHTML = '<div class="empty-state empty-state-sm"><i class="bi bi-lightning-charge"></i><br>Chưa có task ngoài lịch nào</div>';
         reconcileChildren(liveContainer, container);
         return;
     }
 
-    container.innerHTML = '';
-
-    outOfScheduleJobs.forEach(job => {
+    syncJobCards(liveContainer,outOfScheduleJobs,job=>{
         const card = document.createElement('div');
-        card.dataset.renderKey = `task:${job.id}`;
-        card.dataset.renderSignature = JSON.stringify(job);
         card.className = `out-of-schedule-card ${job.isPaused ? 'paused' : ''}`;
         card.style.cssText = jobColorStyle(job);
         card.innerHTML = `
@@ -6154,9 +6157,8 @@ function renderOutOfScheduleJobs() {
         `;
 
         card.addEventListener('click', () => openViewJobModal(job));
-        container.appendChild(card);
+        return card;
     });
-    reconcileChildren(liveContainer, container);
 }
 
 // Render Schedule Calendar (2 tuần tới) - FIXED PAST/TODAY/FUTURE LOGIC
@@ -6696,11 +6698,11 @@ async function saveDayOverrideFromPopover() {
 
         await recordChange('job', 'Sửa lịch riêng một ngày', job.title, `${occurrenceDate} → ${overrideDate || occurrenceDate} · giờ ${overrideTime || job.time} · ${note || ''}`);
         showNotification('Đã lưu', 'Tùy chỉnh chỉ áp dụng cho ngày này.', false, 'success');
-        await finishButton(true);
+        finishButton(true);
         if (currentOverrideJob?.job === job && currentOverrideJob.occurrenceDate === occurrenceDate) closeDayOverridePopover();
     } catch (error) {
         showNotification('Lỗi', 'Không thể lưu tùy chỉnh. Vui lòng thử lại.', false, 'danger');
-    } finally { await finishButton(false); }
+    } finally { finishButton(false); }
 }
 
 async function deleteDayOverrideFromPopover() {
@@ -6918,7 +6920,6 @@ function openViewDataModal() {
     if (!accessControl.requireAccess('jobs', 'view')) return;
     if (!currentUser) return;
     viewDataModal.show();
-    renderTodayJobs();
 }
 
 function openJobFromToday(job, occurrenceDate = null) {
@@ -8246,12 +8247,12 @@ async function saveJob() {
             showNotification('Thành công', `Task "${title}" đã được thêm!`);
         }
 
-        await finishButton(true);
+        finishButton(true);
         jobModal.hide();
     } catch (error) {
         showNotification('Lỗi', 'Có lỗi xảy ra khi lưu task. Vui lòng thử lại.', false, 'danger');
     } finally {
-        await finishButton(false);
+        finishButton(false);
     }
 }
 
@@ -9177,11 +9178,11 @@ async function sendQuickJob() {
         input.value = '';
         input.style.height = 'auto';
         if (deadlineInput) deadlineInput.value = '';
-        await finishButton(true);
+        finishButton(true);
     } catch (error) {
         showNotification('Lỗi', 'Không thể gửi task. Vui lòng thử lại.', false, 'danger');
     } finally {
-        await finishButton(false);
+        finishButton(false);
     }
 }
 
@@ -9673,6 +9674,21 @@ function attendancePetSvg(view){
             :`<svg viewBox="0 0 140 100" aria-hidden="true"><defs><radialGradient id="pet-fish-light"><stop stop-color="#ecfeff"/><stop offset="1" stop-color="${color}"/></radialGradient></defs><path class="pet-fallback-tail" d="m42 50-28-24 4 24-4 24Z" fill="${color}"/><ellipse cx="76" cy="50" rx="42" ry="${view.form.kind==='whale'?25:29}" fill="url(#pet-fish-light)"/><path d="m61 26 19-16 12 21M61 73l22 13 7-15" fill="${color}"/><circle cx="101" cy="41" r="7" fill="white"/><circle cx="104" cy="42" r="4" fill="#0f172a"/><path d="M113 58q-8 4-12 0" fill="none" stroke="#0f172a" stroke-width="2"/></svg>`;
 }
 
+// One visibility check for all decorative layers in the same animation frame.
+let lobbyFrameTime=-1,lobbyCovered=false,lobbyInputUntil=0;
+const lobbyDialogs=document.getElementsByTagName('dialog');
+function lobbyEffectsPaused(now){
+    if(now<lobbyInputUntil)return true;
+    if(now!==lobbyFrameTime){
+        lobbyFrameTime=now;
+        lobbyCovered=document.hidden||document.body.classList.contains('modal-open')||
+            Array.prototype.some.call(lobbyDialogs,dialog=>dialog.open);
+    }
+    return lobbyCovered;
+}
+function prioritizeLobbyInput(){
+    lobbyInputUntil=performance.now()+100;
+}
 function createAttendancePet3D(buttonId='attendancePetSwimmer',artId='attendancePetArt',previewId='attendancePetPreview',presentation='roam',fitArena=false){
     let state=null,generation=0;
     const staged=presentation!=='roam';
@@ -9774,7 +9790,7 @@ function createAttendancePet3D(buttonId='attendancePetSwimmer',artId='attendance
         s.model.visible=false;s.scene.add(s.resultGroup);
     }
     // Batch rigid siblings only. Their parent can still move with the pet's rig.
-    function batchRankingParts(s){
+    function batchPetParts(s){
         const moving=new Set([s.mouth,...s.rig.map(part=>part.mesh)]);
         for(const part of s.dragonCrests||[])moving.add(part.mesh);
         for(const part of s.dragonWave||[])moving.add(part.mesh);
@@ -9818,7 +9834,7 @@ function createAttendancePet3D(buttonId='attendancePetSwimmer',artId='attendance
         s.model.userData.frameBounds={size,center:bounds.getCenter(new T.Vector3())};
         const span=Math.max(size.x,size.z,size.y*1.3,.5);
         s.model.userData.visualScale=2.65/span;
-        if(presentation==='showcase')batchRankingParts(s);
+        if(presentation==='showcase'||(presentation==='roam'&&buttonId!=='petComparisonRenderWorker'))batchPetParts(s);
         if(presentation==='showcase')fitRankingCamera(s,s.model.userData.visualScale*attendancePetScale(view));
     }
     function fitRankingCamera(s,scale,rotating=true){
@@ -9891,7 +9907,7 @@ function createAttendancePet3D(buttonId='attendancePetSwimmer',artId='attendance
         if(view.form.kind==='beast'){bodyMat.roughness=.9;bodyMat.clearcoat=0;finMat.roughness=.85;}
         // Painted color and relief share a UV layout: mottled reptile scales / overlapping fish scales.
         const skinCanvas=document.createElement('canvas');
-        const rankingModel=presentation==='showcase'||buttonId==='petComparisonRenderWorker';
+        const optimizedMesh=presentation==='showcase'||presentation==='roam';
         const compactArena=s.mobile3D||presentation==='portrait';
         skinCanvas.width=compactArena?256:512;skinCanvas.height=skinCanvas.width/2;
         const ctx=skinCanvas.getContext('2d');
@@ -9946,17 +9962,17 @@ function createAttendancePet3D(buttonId='attendancePetSwimmer',artId='attendance
                 finMat.bumpMap=relief;finMat.bumpScale=.018;
             }
         }else{skin.dispose();relief.dispose();}
-        const sphereGeometry=new T.SphereGeometry(1,compactArena?20:rankingModel?28:arena?32:48,compactArena?12:rankingModel?18:arena?20:32);
-        const detailSphere=rankingModel?new T.SphereGeometry(1,12,8):sphereGeometry;
-        const coneGeometry=new T.ConeGeometry(1,1,rankingModel?16:battlePresentation?12:32,rankingModel||battlePresentation?1:4);
+        const sphereGeometry=new T.SphereGeometry(1,compactArena?20:optimizedMesh?28:arena?32:48,compactArena?12:optimizedMesh?18:arena?20:32);
+        const detailSphere=optimizedMesh?new T.SphereGeometry(1,12,8):sphereGeometry;
+        const coneGeometry=new T.ConeGeometry(1,1,optimizedMesh?16:battlePresentation?12:32,optimizedMesh||battlePresentation?1:4);
         const sphere=(parent,x,y,z,sx,sy,sz,mat)=>{
-            const geometry=rankingModel&&Math.max(sx,sy,sz)<=.16?detailSphere:sphereGeometry;
+            const geometry=optimizedMesh&&Math.max(sx,sy,sz)<=.16?detailSphere:sphereGeometry;
             const mesh=new T.Mesh(geometry,mat);mesh.position.set(x,y,z);mesh.scale.set(sx,sy,sz);parent.add(mesh);return mesh;
         };
         const cone=(parent,x,y,z,radius,length,mat,angle=0)=>{const juvenile=view.form.juvenile,mesh=new T.Mesh(coneGeometry,mat);mesh.position.set(x,y,z);mesh.scale.set(radius*(juvenile?.8:1),length*(juvenile?.7:1),radius*(juvenile?.8:1));mesh.rotation.z=angle;parent.add(mesh);return mesh;};
         const tube=(parent,points,radii,mat)=>{
             const curve=new T.CatmullRomCurve3(points.map(point=>new T.Vector3(...point)));
-            const smallTube=rankingModel&&Math.max(...radii)<=.08;
+            const smallTube=optimizedMesh&&Math.max(...radii)<=.08;
             const segments=compactArena||smallTube?Math.max(6,points.length*3):points.length>5?36:Math.max(8,points.length*5);
             const sides=compactArena||smallTube?7:10,frames=curve.computeFrenetFrames(segments,false),positions=[],indices=[],uv=[];
             for(let i=0;i<=segments;i++){
@@ -12175,7 +12191,7 @@ function createAttendancePet3D(buttonId='attendancePetSwimmer',artId='attendance
     }
     function buildArenaPlatform(s,opponent,sharedFloor){
         const T=s.THREE,platform=new T.Group();
-        const floorY=-1.25,accent=opponent?'#ed9e66':'#68d3e7';
+        const floorY=sharedFloor?-1.15:-1.25,accent=opponent?'#ed9e66':'#68d3e7';
         if(!sharedFloor){
             const tier=(top,bottom,height,offset,color)=>{
                 const mesh=new T.Mesh(new T.CylinderGeometry(top,bottom,height,8),
@@ -12340,10 +12356,11 @@ function createAttendancePet3D(buttonId='attendancePetSwimmer',artId='attendance
     function start(){
         stop();const token=generation,button=document.getElementById(buttonId);
         if(!button)return;
-        const s={button,raf:0,renderer:null,view:null,signature:'',x:12+Math.random()*Math.max(1,window.innerWidth-180),y:80+Math.random()*Math.max(1,window.innerHeight-240),targetX:80,targetY:150,last:0,t:0,hover:false,fedAt:-100,nextTarget:0,facingAngle:0};state=s;
+        const s={button,raf:0,roamTick:0,renderer:null,view:null,signature:'',x:12+Math.random()*Math.max(1,window.innerWidth-180),y:80+Math.random()*Math.max(1,window.innerHeight-240),targetX:80,targetY:150,last:0,t:0,hover:false,fedAt:-100,nextTarget:0,facingAngle:0};state=s;
         s.mobile3D=presentation!=='portrait'&&matchMedia('(max-width: 700px), (pointer: coarse)').matches;
         const rankingDialog=document.getElementById('petRankingPreviewDialog');
         const rankingView=presentation==='showcase';
+        const reducedMotion=window.matchMedia('(prefers-reduced-motion: reduce)');
         if(rankingView&&typeof ResizeObserver!=='undefined'){
             s.previewResize=new ResizeObserver(()=>{if(state===s&&rankingDialog.open)resizePet(s);});
             s.previewResize.observe(button);
@@ -12355,7 +12372,11 @@ function createAttendancePet3D(buttonId='attendancePetSwimmer',artId='attendance
             if(rankingView&&!rankingDialog.open){s.raf=0;return;}
             s.raf=requestAnimationFrame(frame);
             if(!rankingView&&rankingDialog?.open)return;
-            if(!staged&&document.getElementById('petCompareDialog')?.open)return;
+            if(!staged){
+                if(button.hidden&&!s.previewMode)return;
+                if(!s.previewMode&&lobbyEffectsPaused(now))return;
+                if(s.previewMode&&(document.body.classList.contains('modal-open')||document.getElementById('petCompareDialog')?.open))return;
+            }
             const nowMs=Date.now();
             const arenaAction=arena&&(s.duel?.result||nowMs-(s.duel?.attackAt||0)<1200||nowMs-(s.duel?.hitAt||0)<550);
             const interval=rankingView?32:fitArena?(arenaAction?42:66):s.mobile3D?(arenaAction?48:66):(arena?33:50);
@@ -12363,10 +12384,12 @@ function createAttendancePet3D(buttonId='attendancePetSwimmer',artId='attendance
             if(rankingView)tuneRankingResolution(s,now);
             const dt=s.last?Math.min(.10,(now-s.last)/1000):.05;s.last=now;s.t+=dt;
             const petDialogOpen=document.getElementById('attendancePetDialog')?.open;
-            if(!staged&&(document.body.classList.contains('modal-open')||(document.querySelector('dialog[open]')&&!s.previewMode)))return;
-            if(button.hidden&&!s.previewMode)return;
-            const reduced=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-            if(!s.previewResize)resizePet(s);
+            if(staged&&button.hidden)return;
+            const reduced=reducedMotion.matches;
+            if(!s.previewResize&&(staged||s.previewMode||s.viewportWidth!==window.innerWidth||s.viewportHeight!==window.innerHeight)){
+                s.viewportWidth=window.innerWidth;s.viewportHeight=window.innerHeight;
+                resizePet(s);
+            }
             const boundsKey=`${window.innerWidth}:${window.innerHeight}:${s.signature}`;
             if(s.boundsKey!==boundsKey){
                 s.boundsKey=boundsKey;
@@ -12391,7 +12414,20 @@ function createAttendancePet3D(buttonId='attendancePetSwimmer',artId='attendance
             if(!staged){
                 button.style.transform=`translate3d(${s.x}px,${Math.max(minY,Math.min(maxY,s.y+bob))}px,0)`;
                 const bubbleHalf=Math.min(190,window.innerWidth-16)/2;
-                button.style.setProperty('--pet-hunger-center',`${Math.max(bubbleHalf+8,Math.min(window.innerWidth-bubbleHalf-8,s.x+s.width/2))-s.x}px`);
+                const bubbleX=Math.round(Math.max(bubbleHalf+8,Math.min(window.innerWidth-bubbleHalf-8,s.x+s.width/2))-s.x);
+                if(bubbleX!==s.bubbleX){
+                    s.bubbleX=bubbleX;
+                    button.style.setProperty('--pet-hunger-center',bubbleX+'px');
+                }
+            }
+            // Keep movement smooth while sharing GPU time across a large collection.
+            if(!staged&&!s.previewMode&&s.renderer&&s.model){
+                const count=Number(button.dataset.petCount)||1;
+                const cadence=Math.min(4,Math.ceil(count/3));
+                if(cadence>1&&s.t-s.fedAt>1.4&&!s.hover){
+                    const slot=Number(button.dataset.petSlot)||0;
+                    if((s.roamTick++ + slot)%cadence!==0)return;
+                }
             }
             if(s.renderer&&s.model){
                 const alive=!s.view?.dead;
@@ -12454,6 +12490,7 @@ function createAttendancePet3D(buttonId='attendancePetSwimmer',artId='attendance
                         Math.tan(camera.fov*Math.PI/360)*camera.position.z/camera.zoom;
                     const aspect=camera.isOrthographicCamera?camera.aspect/2.8:camera.aspect;
                     modelScale=Math.min(modelScale,halfHeight*1.24/(dimensions.y+width*.18),halfHeight*aspect*1.40/width);
+                    if(s.sharedFloor)modelScale*=.84;
                 }
                 s.model.scale.setScalar(modelScale);
                 if(s.divineGlow){
@@ -12640,13 +12677,15 @@ function createAttendancePet3D(buttonId='attendancePetSwimmer',artId='attendance
                     if(preview&&position!==s.previewFootCss){
                         s.previewFootCss=position;
                         preview.style.setProperty('--pet-preview-foot',position);
-                        preview.parentElement.style.setProperty('--orbit-foot',Math.min(93,parseFloat(position)-4)+'%');
+                        // Include the canvas's 10% vertical offset and a small gap below the feet.
+                        const orbitFoot=Math.min(90,Math.max(55,(1-foot.y)*50+11));
+                        preview.parentElement.style.setProperty('--orbit-foot',orbitFoot.toFixed(1)+'%');
                     }
                 }
             }
         };
         s.frame=frame;
-        s.visibility=()=>{cancelAnimationFrame(s.raf);if(!document.hidden){s.last=0;s.raf=requestAnimationFrame(frame);if(staged||previewId)renderAttendancePet();}};
+        s.visibility=()=>{cancelAnimationFrame(s.raf);if(!document.hidden){s.last=0;s.raf=requestAnimationFrame(frame);if(buttonId==='attendancePetSwimmer')renderAttendancePet();}};
         document.addEventListener('visibilitychange',s.visibility);s.raf=requestAnimationFrame(frame);
         const endLoading=()=>{
             delete button.dataset.modelLoading;
@@ -14382,14 +14421,53 @@ function renderPetAwakening(view) {
     update();
 }
 
+const petHatchDate=new Intl.DateTimeFormat('vi-VN',{timeZone:'Asia/Bangkok',dateStyle:'short',timeStyle:'medium'});
+function petDuration(value){
+    const seconds=Math.max(0,Math.ceil(value/1000));
+    return Math.floor(seconds/3600)+'h '+Math.floor(seconds%3600/60)+'m '+seconds%60+'s';
+}
+
+function updatePetTitle(swimmer,view,hatchTime=view.egg?petHatchDate.format(view.pet.hatchAt):''){
+    const duration=petDuration;
+    const petTitle=`${view.displayName}${view.nickname?` · ${view.name}`:''} · Cấp ${view.level} · ${view.dead?'Bấm để hồi sinh':view.egg?`Nở sau ${duration(view.untilHatch)} · ${hatchTime}`:view.hungry?'Bấm để cho ăn':`Đói lại sau ${duration(view.untilHungry)}`}`;
+    if (swimmer.title!==petTitle) {swimmer.title=petTitle;swimmer.setAttribute('aria-label',petTitle);}
+
+}
+
+function refreshPetClock(){
+    const now=Date.now();
+    const dialog=document.getElementById('attendancePetDialog');
+    if(document.hidden||document.getElementById('petRankingPreviewDialog').open)return;
+    if(dialog.open||now>=refreshPetClock.next||!refreshPetClock.next){
+        renderAttendancePet();
+        return;
+    }
+    const swimmer=document.getElementById('attendancePetSwimmer');
+    if(swimmer.hidden)return;
+    const view=selectedAttendancePetView();
+    if(view.egg&&!view.dead){
+        document.getElementById('attendancePetEggTimer').textContent='Nở sau '+petDuration(view.untilHatch);
+    }
+    if(!view.dead&&(view.egg||!view.hungry)){
+        updatePetTitle(swimmer,view);
+    }
+}
+
 function renderAttendancePet() {
     if (!currentUser) return;
     const view = selectedAttendancePetView();
     renderAttendancePetRoster();
-    const duration = value => {
-        const seconds = Math.max(0,Math.ceil(value/1000));
-        return `${Math.floor(seconds/3600)}h ${Math.floor(seconds%3600/60)}m ${seconds%60}s`;
-    };
+    const duration=petDuration;
+    const now=Date.now();
+    // Rebuild the lobby on time-based state changes, not on every countdown tick.
+    let next=Date.parse(view.today+'T00:00:00+07:00')+86400000;
+    for(const record of attendancePetRecords(attendancePetData,now)){
+        const pet=attendancePetView(record,now);
+        for(const time of [record.hatchAt,pet.diesAt,pet.nextFeedAt,record.victoryAuraUntil,record.defeatAuraUntil]){
+            if(time>now)next=Math.min(next,time);
+        }
+    }
+    refreshPetClock.next=next;
     document.getElementById('attendancePetName').textContent = view.dead ? `${view.displayName} · Đã chết` : view.displayName;
     renderPetAwakening(view);
     const ownSkill=document.getElementById('attendancePetOwnSkill');
@@ -14419,7 +14497,7 @@ function renderAttendancePet() {
     document.getElementById('petGameFullness').value=view.dead?0:view.egg?100:Math.min(100,view.untilHungry/7200000*100);
     document.getElementById('petGameSurvival').textContent=view.dead?'Cần hồi sinh':duration(view.diesAt-Date.now());
     document.getElementById('petGameSurvival').dataset.state=view.diesAt-Date.now()<86400000?'danger':'full';
-    const hatchTime = new Date(view.pet.hatchAt).toLocaleString('vi-VN',{timeZone:'Asia/Bangkok'});
+    const hatchTime=view.egg?petHatchDate.format(view.pet.hatchAt):'';
     const countdown=document.getElementById('attendancePetCountdown');
     countdown.textContent=view.dead?'Hồi sinh: trở về trứng, nở sau 1 giờ.':view.egg?`Nở sau ${duration(view.untilHatch)} · Dự kiến nở lúc ${hatchTime}. Thời gian vẫn tính khi đóng web.`:'';
     countdown.hidden=!countdown.textContent;
@@ -14440,8 +14518,7 @@ function renderAttendancePet() {
     feed.disabled = !attendancePetReady || attendancePetBusy || (!view.dead && !view.hungry);
     document.getElementById('attendancePetDot').hidden = checkedToday && !view.dead;
     const swimmer = document.getElementById('attendancePetSwimmer');
-    const petTitle = `${view.displayName}${view.nickname?` · ${view.name}`:''} · Cấp ${view.level} · ${view.dead?'Bấm để hồi sinh':view.egg?`Nở sau ${duration(view.untilHatch)} · ${hatchTime}`:view.hungry?'Bấm để cho ăn':`Đói lại sau ${duration(view.untilHungry)}`}`;
-    if (swimmer.title!==petTitle) {swimmer.title=petTitle;swimmer.setAttribute('aria-label',petTitle);}
+    updatePetTitle(swimmer,view,hatchTime);
     swimmer.disabled = !attendancePetReady || attendancePetBusy;
     swimmer.classList.toggle('pet-is-dead',view.dead);
     renderPetHungerBubble(swimmer,view);
@@ -14656,7 +14733,7 @@ async function startAttendancePet() {
         PetBattleGame.start();
         checkPetHungerNotifications();
         attendancePetInterval=setInterval(()=>{
-            if(!document.getElementById('petRankingPreviewDialog').open)renderAttendancePet();
+            refreshPetClock();
             checkPetHungerNotifications();
         },1000);
         if(!PET_CLOUD_ENABLED)watchAttendancePetProfile();
@@ -17733,12 +17810,12 @@ async function deleteJob() {
                 console.log('✅ Task đã được xóa:', currentEditingJobId);
                 showNotification('Đã xóa', `Task "${jobTitle}" đã được xóa!`, false, 'success');
 
-                await finishButton(true);
+                finishButton(true);
                 jobModal.hide();
             } catch (error) {
                 showNotification('Lỗi', 'Có lỗi xảy ra khi xóa task. Vui lòng thử lại.', false, 'danger');
             } finally {
-                await finishButton(false);
+                finishButton(false);
             }
         }
     });
@@ -17853,13 +17930,12 @@ function hideConfirmModal() {
 // Show Notification
 // Lucian UX/UI Prompt #438 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#438
 function startActionButton(button) {
-    if (!button) return async () => {};
-    const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
-    const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (!button) return () => {};
+    // A new action can begin while the previous confirmation is fading out.
+    button.clearActionFeedback?.();
     const wasDisabled = button.disabled;
     const hadFocus = document.activeElement === button;
     const originalBusy = button.getAttribute('aria-busy');
-    const fullWidth = Math.ceil(button.offsetWidth);
     const label = document.createElement('span');
     label.className = 'u438-label';
     label.append(...button.childNodes);
@@ -17869,42 +17945,34 @@ function startActionButton(button) {
     feedback.innerHTML = '<i class="u438-spinner"></i><svg class="u438-check" viewBox="0 0 24 24"><path d="m5.5 12.5 4.5 4.5 8.5-9.5"/></svg><i class="u438-ring"></i>';
     button.append(label, feedback);
     button.classList.add('u438-action');
-    button.style.setProperty('--u438-width', `${fullWidth}px`);
     button.disabled = true;
     button.setAttribute('aria-busy', 'true');
-    button.dataset.u438State = 'idle';
-    button.getBoundingClientRect();
     button.dataset.u438State = 'busy';
-    const startedAt = performance.now();
-    let finished = false;
-    return async success => {
-        if (finished) return;
-        finished = true;
-        if (success) {
-            await wait(Math.max(0, (reduced ? 0 : 460) - (performance.now() - startedAt)));
-            if (button.isConnected) {
-                button.dataset.u438State = 'ok';
-                if (originalBusy === null) button.removeAttribute('aria-busy');
-                else button.setAttribute('aria-busy', originalBusy);
-                await wait(reduced ? 600 : 1000);
-            }
-        }
-        if (originalBusy === null) button.removeAttribute('aria-busy');
-        else button.setAttribute('aria-busy', originalBusy);
-        button.dataset.u438State = 'idle';
-        if (!reduced && button.isConnected) {
-            button.classList.add('u438-grow');
-            await wait(620);
-        }
+    let finished = false, timer;
+    function clearFeedback() {
+        clearTimeout(timer);
         label.replaceWith(...label.childNodes);
         feedback.remove();
-        button.classList.remove('u438-action', 'u438-grow');
-        button.style.removeProperty('--u438-width');
+        button.classList.remove('u438-action');
         delete button.dataset.u438State;
+        delete button.clearActionFeedback;
+    }
+    return success => {
+        if (finished) return;
+        finished = true;
+        if (originalBusy === null) button.removeAttribute('aria-busy');
+        else button.setAttribute('aria-busy', originalBusy);
         button.disabled = wasDisabled;
         if (hadFocus && button.isConnected && document.activeElement === document.body) {
             button.focus({ preventScroll: true });
         }
+        if (!success || !button.isConnected) {
+            clearFeedback();
+            return;
+        }
+        button.dataset.u438State = 'ok';
+        button.clearActionFeedback = clearFeedback;
+        timer = setTimeout(clearFeedback, 420);
     };
 }
 
@@ -18491,7 +18559,10 @@ function refreshRenderedClock() {
         }
     });
     const summary = document.getElementById('todayJobsSummary');
-    if (summary) summary.textContent = summary.textContent.replace(/d+ Đang chạy$/, activeCount + ' đang chạy');
+    if (summary) {
+        const label=summary.textContent.replace(/\d+ đang chạy$/, activeCount+' đang chạy');
+        if(label!==summary.textContent)summary.textContent=label;
+    }
     document.querySelectorAll('[data-clock-axis-start]').forEach(container => {
         const start = Number(container.dataset.clockAxisStart), end = Number(container.dataset.clockAxisEnd);
         let hour = now.getHours() + now.getMinutes() / 60 + now.getSeconds() / 3600;
@@ -18523,13 +18594,13 @@ function refreshUiForCurrentTime() {
     const minuteKey = `${now.getFullYear()}-${now.getMonth() + 1}-${now.getDate()}-${now.getHours()}-${now.getMinutes()}`;
 
     if (lastUiRefreshMinute === minuteKey) {
+        if(document.getElementById('viewDataModal')?.classList.contains('show'))refreshRenderedClock();
         return;
     }
 
     lastUiRefreshMinute = minuteKey;
     listenFixedDayOffs(now);
     refreshRenderedClock();
-    checkNotifications();
 }
 
 function startNotificationCheck() {
@@ -19630,15 +19701,17 @@ const OwlFx = (() => {
         }
 
         function stepPerch(now, dt) {
-            const E = perchPoint();
+            if(!A.lastE||now-A.measuredAt>=150){
+                A.lastE=perchPoint();A.measuredAt=now;
+            }
+            const E=A.lastE;
             if (!E) { despawn(); return; }
-            A.lastE = E;
             if (now > A.nextLook) {
                 A.headTo = (Math.random() < 0.5 ? -1 : 1) * (10 + Math.random() * 16);
                 A.nextLook = now + 2200 + Math.random() * 5000;
                 setTimeout(() => { A.headTo = 0; }, 1100);
             }
-            A.head = lerp(A.head, A.headTo, 0.07);
+            A.head = lerp(A.head, A.headTo, 1-Math.pow(.93,dt*60));
             const br = Math.sin(now / 900) * 0.012;
             const ti = themeIdle(now);
 
@@ -19903,6 +19976,7 @@ const OwlFx = (() => {
         function loop(now) {
             if (mode === 'none') { raf = 0; return; }
             raf = requestAnimationFrame(loop);
+            if(mode==='perch'&&(now-last<40||lobbyEffectsPaused(now)))return;
             const dt = Math.min(0.05, (now - (last || now)) / 1000);
             last = now;
             if (mode === 'fly') stepFly(now, dt);
@@ -22383,14 +22457,14 @@ async function createSelectedJobs() {
 
         if (ok > 0) {
             showNotification('Thành công', `Đã tạo ${ok} task${fail ? ` · ${fail} lỗi` : ''}.`, false, 'success');
-            await finishButton(fail === 0);
+            finishButton(fail === 0);
             aiJobParserModal.hide();
             resetAIParserState();
         } else {
             showNotification('Lỗi', 'Không tạo được task nào.', false, 'danger');
         }
     } finally {
-        await finishButton(false);
+        finishButton(false);
     }
 }
 
@@ -22860,14 +22934,14 @@ async function saveDayOffs(previewAccepted = false) {
         if (added.length) parts.push(`đăng ký ${added.length} ngày off`);
         if (removed.length) parts.push(`hủy ${removed.length} ngày off`);
         showNotification('Đã lưu lịch off', `Bạn đã ${parts.join(' và ')}. Task trong ngày off đã được dời lên ngày làm việc liền trước.`, false, 'success');
-        await finishButton(true);
+        finishButton(true);
     } catch (error) {
         console.error('Lỗi lưu lịch off:',error);
         showNotification('Lỗi', error.code==='permission-denied'
             ? 'Firestore từ chối quyền ghi lịch off. Kiểm tra Rules của dayOffs.'
             : 'Không thể lưu lịch off. Vui lòng thử lại.', false, 'danger');
     } finally {
-        await finishButton(false);
+        finishButton(false);
         renderDayOffSummary();
     }
 }
