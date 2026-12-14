@@ -2835,7 +2835,11 @@ try {
     document.querySelector('#petCompareRows .pet-compare-picture').click();
     check(document.getElementById('petRankingPreviewDialog').open&&modelViews.get('petRankingPreviewModel')?.mode==='showcase','the ranked pet opens a rotating model');
     document.getElementById('petRankingPreviewClose').click();
-    check(!modelViews.has('petRankingPreviewModel'),'closing the ranking preview releases the renderer');
+    const cachedRankingRenderer=petRankingPreview;
+    check(!document.getElementById('petRankingPreviewDialog').open&&cachedRankingRenderer,'closing the preview keeps the renderer available');
+    rivalRanking.querySelector('.pet-compare-picture').click();
+    check(petRankingPreview===cachedRankingRenderer&&document.getElementById('petRankingPreviewDialog').open,'another ranked pet reuses the renderer');
+    document.getElementById('petRankingPreviewClose').click();
     rivalRanking.querySelector('.pet-compare-history-button').click();
     await Promise.resolve();
     const historyText=document.getElementById('petBattleHistoryList').textContent;
@@ -2851,6 +2855,7 @@ try {
     };
     document.getElementById('petCompareClose').click();
     document.getElementById('petCompareDialog').dispatchEvent(new Event('close'));
+    check(!modelViews.has('petRankingPreviewModel')&&!petRankingPreview,'closing comparison releases the 3D preview renderer');
     petRankingByBranch.clear();petHistoryById.clear();
     PET_CLOUD_ENABLED=true;
     renderAttendancePet();

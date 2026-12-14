@@ -16248,7 +16248,61 @@ body.theme-dark #attendancePetName.awakened-name {
 .pet-battle-dialog button:disabled { opacity:.5; cursor:wait; }
 .pet-battle-dialog.pet-battle-overlay { width:min(92vw,440px); }
 #petBattleHistoryDialog { width:min(94vw,660px); }
-#petRankingPreviewModel { height:clamp(170px,38dvh,270px); }
+#petRankingPreviewDialog { width:min(94vw,510px); }
+/* Freeze only the layers behind the active 3D preview. */
+body:has(#petRankingPreviewDialog[open]) :is(#petCompareDialog,#attendancePetDialog,.attendance-pet-swimmer) {
+    & *, & *::before, & *::after { animation-play-state:paused; }
+}
+#petRankingPreviewModel { height:clamp(210px,44dvh,330px); }
+#petRankingPreviewModel.has-pet-orbit > span#petRankingPreviewArt { z-index:3; }
+#petShowcase.has-pet-orbit .attendance-pet-preview::after { display:none; }
+.attendance-pet-swimmer.has-pet-orbit > span:first-child { position:relative; z-index:3; }
+.ranking-aura {
+    position:absolute; inset:0; pointer-events:none; z-index:2;
+    --halo-width:58%;
+}
+.ranking-aura .ranking-emblem {
+    position:absolute; left:50%; translate:-50% 0; top:-15px;
+    width:48px; height:auto; filter:drop-shadow(0 1px 2px #0009) drop-shadow(0 0 3px var(--aura));
+}
+#petRankingPreviewModel.has-pet-orbit { margin-top:62px; }
+#petRankingPreviewModel .ranking-emblem { width:min(48%,156px); top:-54px; }
+.pet-orbit-base {
+    position:absolute; width:min(var(--halo-width),260px); height:100%;
+    left:50%; bottom:calc(100% - var(--orbit-foot,82%)); translate:-50% 0;
+}
+.ranking-orbit {
+    position:absolute; width:100%; aspect-ratio:1;
+    left:0; bottom:0; transform:translateY(50%) scaleY(.21);
+    border-radius:50%; box-shadow:0 0 14px var(--aura),inset 0 0 18px var(--aura);
+    background:radial-gradient(transparent 48%,color-mix(in srgb,var(--aura) 45%,transparent) 66%,transparent 71%);
+}
+.ranking-orbit::before,.ranking-orbit::after {
+    content:''; position:absolute; inset:0; border-radius:50%;
+    background:repeating-conic-gradient(white 0deg 4deg,var(--aura) 12deg,transparent 93deg 120deg);
+    mask:radial-gradient(closest-side,transparent 88%,black 91% 98%,transparent);
+    animation:ranking-spin 3.6s linear infinite;
+}
+.ranking-orbit::after { inset:11%; animation:ranking-spin 5s linear infinite reverse; }
+.pet-orbit-base > i {
+    position:absolute; bottom:0; width:32%; height:42%; translate:-50% 0;
+    background:radial-gradient(ellipse at 50% 74%,var(--aura),transparent 53%),
+        radial-gradient(ellipse at 40% 52%,color-mix(in srgb,var(--aura) 60%,transparent),transparent 64%);
+    opacity:.22; transform-origin:bottom;
+    animation:ranking-smoke 3.4s ease-out infinite;
+}
+.attendance-pet-swimmer .ranking-aura { --halo-width:67%; }
+.pet-showcase .ranking-aura { overflow:hidden; border-radius:14px; }
+@keyframes ranking-spin { to { transform:rotate(1turn); } }
+@keyframes ranking-smoke {
+    0% { opacity:0; transform:scale(.28,.18); }
+    28% { opacity:.46; transform:scale(.65,.58); }
+    62% { opacity:.24; transform:translate(var(--drift),-16%) scale(.88,.92); }
+    100% { opacity:0; transform:translate(0,-55%) scale(1.35,1.15); }
+}
+@media(prefers-reduced-motion:reduce) {
+    .ranking-orbit::before,.ranking-orbit::after,.pet-orbit-base > i { animation:none; }
+}
 .pet-battle-dialog.pet-guide-dialog { width:min(94vw,740px); }
 .pet-battle-dialog.pet-guide-dialog[data-topic=care] { width:min(94vw,980px); }
 #petBattleBalance { margin:0 0 14px; font-weight:600; }

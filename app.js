@@ -9773,6 +9773,36 @@ function createAttendancePet3D(buttonId='attendancePetSwimmer',artId='attendance
         s.resultGroup.scale.setScalar(.92);s.resultGhost.position.set(0,.03,0);
         s.model.visible=false;s.scene.add(s.resultGroup);
     }
+    // Batch rigid siblings only. Their parent can still move with the pet's rig.
+    function batchRankingParts(s){
+        const moving=new Set([s.mouth,...s.rig.map(part=>part.mesh)]);
+        for(const part of s.dragonCrests||[])moving.add(part.mesh);
+        for(const part of s.dragonWave||[])moving.add(part.mesh);
+        for(const part of s.rig){
+            moving.add(part.mesh.userData.spearGrip);
+            moving.add(part.mesh.userData.bowGrip);
+        }
+        const batches=new Map();
+        s.model.traverse(mesh=>{
+            if(!mesh.isMesh||mesh.isInstancedMesh||mesh.children.length||moving.has(mesh)||
+                !mesh.visible||mesh.material.transparent||Array.isArray(mesh.material)||
+                mesh.scale.x*mesh.scale.y*mesh.scale.z<=0)return;
+            const key=mesh.parent.id+':'+mesh.geometry.id+':'+mesh.material.id;
+            if(!batches.has(key))batches.set(key,[]);
+            batches.get(key).push(mesh);
+        });
+        for(const parts of batches.values()){
+            if(parts.length<3)continue;
+            const {geometry,material,parent}=parts[0];
+            const batch=new s.THREE.InstancedMesh(geometry,material,parts.length);
+            parts.forEach((mesh,index)=>{
+                mesh.updateMatrix();
+                batch.setMatrixAt(index,mesh.matrix);
+                parent.remove(mesh);
+            });
+            parent.add(batch);
+        }
+    }
     function build(s,view) {
         buildPetMesh(s,view);
         if(!s.model)return;
@@ -9788,6 +9818,7 @@ function createAttendancePet3D(buttonId='attendancePetSwimmer',artId='attendance
         s.model.userData.frameBounds={size,center:bounds.getCenter(new T.Vector3())};
         const span=Math.max(size.x,size.z,size.y*1.3,.5);
         s.model.userData.visualScale=2.65/span;
+        if(presentation==='showcase')batchRankingParts(s);
         if(presentation==='showcase')fitRankingCamera(s,s.model.userData.visualScale*attendancePetScale(view));
     }
     function fitRankingCamera(s,scale,rotating=true){
@@ -9798,7 +9829,10 @@ function createAttendancePet3D(buttonId='attendancePetSwimmer',artId='attendance
         for(const part of model.children)if(!part.isSprite)bounds.union(probe.setFromObject(part));
         if(bounds.isEmpty())return;
         const center=bounds.getCenter(new T.Vector3());
-        const aspect=s.camera.aspect,halfHeight=Math.max(3.1,4.7/aspect),halfWidth=halfHeight*aspect;
+        const aspect=s.camera.aspect;
+        const modelHeight=rotating&&s.model.userData.frameBounds
+            ?s.model.userData.frameBounds.size.y*scale:0;
+        const halfHeight=Math.max(3.1,4.7/aspect,modelHeight/.76/2),halfWidth=halfHeight*aspect;
         const camera=s.rankingCamera||=new T.OrthographicCamera();
         Object.assign(camera,{left:-halfWidth,right:halfWidth,bottom:-halfHeight,top:halfHeight,near:.1,far:30});
         camera.updateProjectionMatrix();
@@ -9832,7 +9866,7 @@ function createAttendancePet3D(buttonId='attendancePetSwimmer',artId='attendance
             s.button.classList.toggle('has-divine-glow',divineForm);
             s.button.style.setProperty('--divine-glow',divineColor);
         }
-        if(divineForm&&!arena){
+        if(divineForm&&!arena&&buttonId!=='petComparisonRenderWorker'){
             const canvas=document.createElement('canvas');canvas.width=canvas.height=128;
             const ctx=canvas.getContext('2d'),color=divineColor;
             const glow=ctx.createRadialGradient(64,64,8,64,64,63);
@@ -9857,6 +9891,7 @@ function createAttendancePet3D(buttonId='attendancePetSwimmer',artId='attendance
         if(view.form.kind==='beast'){bodyMat.roughness=.9;bodyMat.clearcoat=0;finMat.roughness=.85;}
         // Painted color and relief share a UV layout: mottled reptile scales / overlapping fish scales.
         const skinCanvas=document.createElement('canvas');
+        const rankingModel=presentation==='showcase'||buttonId==='petComparisonRenderWorker';
         const compactArena=s.mobile3D||presentation==='portrait';
         skinCanvas.width=compactArena?256:512;skinCanvas.height=skinCanvas.width/2;
         const ctx=skinCanvas.getContext('2d');
@@ -9911,14 +9946,19 @@ function createAttendancePet3D(buttonId='attendancePetSwimmer',artId='attendance
                 finMat.bumpMap=relief;finMat.bumpScale=.018;
             }
         }else{skin.dispose();relief.dispose();}
-        const sphereGeometry=new T.SphereGeometry(1,compactArena?20:arena?32:48,compactArena?12:arena?20:32);
-        const coneGeometry=new T.ConeGeometry(1,1,battlePresentation?12:32,battlePresentation?1:4);
-        const sphere=(parent,x,y,z,sx,sy,sz,mat)=>{const mesh=new T.Mesh(sphereGeometry,mat);mesh.position.set(x,y,z);mesh.scale.set(sx,sy,sz);parent.add(mesh);return mesh;};
+        const sphereGeometry=new T.SphereGeometry(1,compactArena?20:rankingModel?28:arena?32:48,compactArena?12:rankingModel?18:arena?20:32);
+        const detailSphere=rankingModel?new T.SphereGeometry(1,12,8):sphereGeometry;
+        const coneGeometry=new T.ConeGeometry(1,1,rankingModel?16:battlePresentation?12:32,rankingModel||battlePresentation?1:4);
+        const sphere=(parent,x,y,z,sx,sy,sz,mat)=>{
+            const geometry=rankingModel&&Math.max(sx,sy,sz)<=.16?detailSphere:sphereGeometry;
+            const mesh=new T.Mesh(geometry,mat);mesh.position.set(x,y,z);mesh.scale.set(sx,sy,sz);parent.add(mesh);return mesh;
+        };
         const cone=(parent,x,y,z,radius,length,mat,angle=0)=>{const juvenile=view.form.juvenile,mesh=new T.Mesh(coneGeometry,mat);mesh.position.set(x,y,z);mesh.scale.set(radius*(juvenile?.8:1),length*(juvenile?.7:1),radius*(juvenile?.8:1));mesh.rotation.z=angle;parent.add(mesh);return mesh;};
         const tube=(parent,points,radii,mat)=>{
             const curve=new T.CatmullRomCurve3(points.map(point=>new T.Vector3(...point)));
-            const segments=compactArena?Math.max(6,points.length*3):points.length>5?36:Math.max(8,points.length*5);
-            const sides=compactArena?7:10,frames=curve.computeFrenetFrames(segments,false),positions=[],indices=[],uv=[];
+            const smallTube=rankingModel&&Math.max(...radii)<=.08;
+            const segments=compactArena||smallTube?Math.max(6,points.length*3):points.length>5?36:Math.max(8,points.length*5);
+            const sides=compactArena||smallTube?7:10,frames=curve.computeFrenetFrames(segments,false),positions=[],indices=[],uv=[];
             for(let i=0;i<=segments;i++){
                 const t=i/segments,p=curve.getPointAt(t),r=t*(radii.length-1),j=Math.min(radii.length-2,Math.floor(r)),radius=T.MathUtils.lerp(radii[j],radii[j+1],r-j);
                 for(let k=0;k<=sides;k++){const a=k/sides*Math.PI*2;const v=p.clone().addScaledVector(frames.normals[i],Math.cos(a)*radius).addScaledVector(frames.binormals[i],Math.sin(a)*radius);positions.push(v.x,v.y,v.z);uv.push(k/sides,t);if(i<segments&&k<sides){const n=i*(sides+1)+k;indices.push(n,n+sides+1,n+1,n+1,n+sides+1,n+sides+2);}}
@@ -10794,7 +10834,7 @@ function createAttendancePet3D(buttonId='attendancePetSwimmer',artId='attendance
                 }
             }
 
-            const plates=new T.InstancedMesh(sphereGeometry,cobaltLight,96);
+            const plates=new T.InstancedMesh(detailSphere,cobaltLight,96);
             const stamp=new T.Object3D();let plate=0;
             for(const side of [-1,1])for(let row=0;row<8;row++){
                 const y=.79-row*.111,z=side*(.55+row*.043);
@@ -12200,6 +12240,7 @@ function createAttendancePet3D(buttonId='attendancePetSwimmer',artId='attendance
     function stop(){
         generation++;const s=state;state=null;if(!s)return;
         cancelAnimationFrame(s.raf);document.removeEventListener('visibilitychange',s.visibility);
+        s.previewResize?.disconnect();
         delete s.button.dataset.modelLoading;
         s.button.classList.remove('has-divine-glow');
         s.button.querySelector('.pet-model-crown')?.remove();
@@ -12240,6 +12281,28 @@ function createAttendancePet3D(buttonId='attendancePetSwimmer',artId='attendance
         }
         mesh.instanceMatrix.needsUpdate=true;
     }
+    // Sample sustained frame times, ignoring the first shader compilation and tab changes.
+    function tuneRankingResolution(s,now){
+        if(!s.renderer||!s.model||!s.last||now-s.last>500){
+            s.sampleStart=now;s.sampleFrames=0;
+            return;
+        }
+        s.sampleFrames++;
+        const elapsed=now-s.sampleStart;
+        if(elapsed<1200)return;
+        const fps=s.sampleFrames*1000/elapsed;
+        s.sampleFrames=0;s.sampleStart=now;
+        const ratio=s.renderer.getPixelRatio();
+        if(fps<23&&ratio>.6){
+            s.fastSamples=0;
+            s.renderer.setPixelRatio(Math.max(.6,ratio-.15));
+        }else if(fps>28&&ratio<s.maxPreviewRatio){
+            if(++s.fastSamples>=4){
+                s.fastSamples=0;
+                s.renderer.setPixelRatio(Math.min(s.maxPreviewRatio,ratio+.1));
+            }
+        }else s.fastSamples=0;
+    }
     function resizePet(s){
         if(!staged){
             const width=window.innerWidth,height=window.innerHeight;
@@ -12279,20 +12342,31 @@ function createAttendancePet3D(buttonId='attendancePetSwimmer',artId='attendance
         if(!button)return;
         const s={button,raf:0,renderer:null,view:null,signature:'',x:12+Math.random()*Math.max(1,window.innerWidth-180),y:80+Math.random()*Math.max(1,window.innerHeight-240),targetX:80,targetY:150,last:0,t:0,hover:false,fedAt:-100,nextTarget:0,facingAngle:0};state=s;
         s.mobile3D=presentation!=='portrait'&&matchMedia('(max-width: 700px), (pointer: coarse)').matches;
+        const rankingDialog=document.getElementById('petRankingPreviewDialog');
+        const rankingView=presentation==='showcase';
+        if(rankingView&&typeof ResizeObserver!=='undefined'){
+            s.previewResize=new ResizeObserver(()=>{if(state===s&&rankingDialog.open)resizePet(s);});
+            s.previewResize.observe(button);
+        }
         button.dataset.modelLoading='true';
         s.enter=()=>{s.hover=true;};s.leave=()=>{s.hover=false;};button.addEventListener('mouseenter',s.enter);button.addEventListener('mouseleave',s.leave);button.addEventListener('focus',s.enter);button.addEventListener('blur',s.leave);
         const frame=now=>{
-            if(state!==s||document.hidden)return;s.raf=requestAnimationFrame(frame);
+            if(state!==s||document.hidden)return;
+            if(rankingView&&!rankingDialog.open){s.raf=0;return;}
+            s.raf=requestAnimationFrame(frame);
+            if(!rankingView&&rankingDialog?.open)return;
+            if(!staged&&document.getElementById('petCompareDialog')?.open)return;
             const nowMs=Date.now();
             const arenaAction=arena&&(s.duel?.result||nowMs-(s.duel?.attackAt||0)<1200||nowMs-(s.duel?.hitAt||0)<550);
-            const interval=fitArena?(arenaAction?42:66):s.mobile3D?(arenaAction?48:66):(arena?33:50);
+            const interval=rankingView?32:fitArena?(arenaAction?42:66):s.mobile3D?(arenaAction?48:66):(arena?33:50);
             if(s.last&&now-s.last<interval)return;
+            if(rankingView)tuneRankingResolution(s,now);
             const dt=s.last?Math.min(.10,(now-s.last)/1000):.05;s.last=now;s.t+=dt;
             const petDialogOpen=document.getElementById('attendancePetDialog')?.open;
             if(!staged&&(document.body.classList.contains('modal-open')||(document.querySelector('dialog[open]')&&!s.previewMode)))return;
             if(button.hidden&&!s.previewMode)return;
             const reduced=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-            resizePet(s);
+            if(!s.previewResize)resizePet(s);
             const boundsKey=`${window.innerWidth}:${window.innerHeight}:${s.signature}`;
             if(s.boundsKey!==boundsKey){
                 s.boundsKey=boundsKey;
@@ -12549,6 +12623,15 @@ function createAttendancePet3D(buttonId='attendancePetSwimmer',artId='attendance
                     smoke.material.rotation=phase*6+age*.8;
                 }
                 s.renderer.render(s.scene,presentation==='showcase'?(s.rankingCamera||s.camera):s.camera);
+                if(!s.previewMode&&s.button.classList.contains('has-pet-orbit')&&s.model.userData.previewFoot!==undefined){
+                    const foot=(s.orbitPoint||=new s.THREE.Vector3()).set(0,s.model.userData.previewFoot,0);
+                    foot.applyMatrix4(s.model.matrixWorld).project(s.rankingCamera||s.camera);
+                    const position=Math.max(55,Math.min(91,(1-foot.y)*50-1)).toFixed(1)+'%';
+                    if(position!==s.orbitPosition){
+                        s.orbitPosition=position;
+                        s.button.style.setProperty('--orbit-foot',position);
+                    }
+                }
                 if(s.previewMode&&!s.previewAttack&&s.model.userData.previewFoot!==undefined){
                     const preview=document.getElementById(previewId);
                     const foot=(s.previewFootPoint||=new s.THREE.Vector3()).set(0,s.model.userData.previewFoot,0);
@@ -12557,10 +12640,12 @@ function createAttendancePet3D(buttonId='attendancePetSwimmer',artId='attendance
                     if(preview&&position!==s.previewFootCss){
                         s.previewFootCss=position;
                         preview.style.setProperty('--pet-preview-foot',position);
+                        preview.parentElement.style.setProperty('--orbit-foot',Math.min(93,parseFloat(position)-4)+'%');
                     }
                 }
             }
         };
+        s.frame=frame;
         s.visibility=()=>{cancelAnimationFrame(s.raf);if(!document.hidden){s.last=0;s.raf=requestAnimationFrame(frame);if(staged||previewId)renderAttendancePet();}};
         document.addEventListener('visibilitychange',s.visibility);s.raf=requestAnimationFrame(frame);
         const endLoading=()=>{
@@ -12570,11 +12655,12 @@ function createAttendancePet3D(buttonId='attendancePetSwimmer',artId='attendance
         s.ready=import('https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.min.js').then(T=>{
             if(state!==s||token!==generation)return;
             try{
-                const renderer=new T.WebGLRenderer({alpha:true,antialias:staged&&!s.mobile3D,powerPreference:'low-power'});
+                const renderer=new T.WebGLRenderer({alpha:true,antialias:staged&&!s.mobile3D,powerPreference:rankingView?'default':'low-power'});
                 s.teamFormation=!!button.closest('.pet-team-formation');
                 s.sharedFloor=arena&&s.teamFormation;
-                const pixelRatioLimit=s.sharedFloor&&!s.mobile3D ? 1 : fitArena&&arena ? .75 : s.mobile3D ? .75 : arena ? 1.35 : staged ? 1.25 : 1;
+                const pixelRatioLimit=s.sharedFloor&&!s.mobile3D ? 1 : fitArena&&arena ? .75 : s.mobile3D ? .75 : rankingView ? 1 : arena ? 1.35 : staged ? 1.25 : 1;
                 renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,pixelRatioLimit));
+                if(rankingView){s.maxPreviewRatio=renderer.getPixelRatio();s.fastSamples=0;}
                 renderer.setSize(144,104);renderer.setClearColor(0,0);renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.15;
                 s.THREE=T;s.renderer=renderer;s.scene=new T.Scene();s.camera=new T.PerspectiveCamera(38,144/104,.1,30);s.camera.position.set(.2,.35,5.7);s.camera.lookAt(0,0,0);
                 const light=new T.DirectionalLight('#fff2d9',arena?2.9:3);
@@ -12610,6 +12696,10 @@ function createAttendancePet3D(buttonId='attendancePetSwimmer',artId='attendance
     }
     function update(view){
         const s=state;if(!s)return;
+        if(presentation==='showcase'&&!s.raf){
+            s.last=0;
+            s.raf=requestAnimationFrame(s.frame);
+        }
         s.view=view;
         if(!staged)s.button.style.cursor=view.hungry&&!view.dead&&!view.egg?attendancePetFoodCursor(view):'pointer';
         resizePet(s);
@@ -13540,17 +13630,53 @@ const petComparisonImageCache=new Map(),petComparisonImagePending=new Map();
 let petComparisonImageWorker=null,petComparisonImageQueue=Promise.resolve(),petComparisonImageGeneration=0;
 let petRankingPreview=null;
 function closePetRankingPreview(){
-    petRankingPreview?.stop();petRankingPreview=null;
+    if(!document.getElementById('petCompareDialog')?.open){
+        petRankingPreview?.stop();petRankingPreview=null;
+    }
     const dialog=document.getElementById('petRankingPreviewDialog');
     if(dialog?.open)dialog.close();
+}
+function setPetOrbit(host,color,crown=null){
+    const previous=host.querySelector(':scope > .ranking-aura');
+    host.classList.toggle('has-pet-orbit',!!color);
+    if(previous&&color&&previous.dataset.color===color&& !crown)return;
+    previous?.remove();
+    if(!color)return;
+    const aura=document.createElement('div');
+    aura.className='ranking-aura';
+    aura.setAttribute('aria-hidden','true');
+    aura.dataset.color=color;
+    aura.style.setProperty('--aura',color);
+    if(crown){
+        const emblem=crown.cloneNode(true);
+        emblem.classList.replace('pet-compare-crown','ranking-emblem');
+        aura.append(emblem);
+    }
+    const base=document.createElement('div');
+    base.className='pet-orbit-base';
+    const ring=document.createElement('div');
+    ring.className='ranking-orbit';
+    base.append(ring);
+    aura.append(base);
+    for(let i=0;i<5;i++){
+        const smoke=document.createElement('i');
+        smoke.style.left=(8+i*21)+'%';
+        smoke.style.animationDelay=(-i*.87)+'s';
+        smoke.style.setProperty('--drift',i%2?'42%':'-42%');
+        base.append(smoke);
+    }
+    host.append(aura);
 }
 function openPetRankingPreview(row){
     const dialog=document.getElementById('petRankingPreviewDialog');
     document.getElementById('petRankingPreviewName').textContent=`${row.petName} · Cấp ${row.level}`;
     if(!dialog.open)dialog.showModal();
-    petRankingPreview?.stop();
-    petRankingPreview=createAttendancePet3D('petRankingPreviewModel','petRankingPreviewArt',null,'showcase');
-    petRankingPreview.start();
+    const crown=createPetCrown(row.appearance,'pet-compare-crown');
+    setPetOrbit(document.getElementById('petRankingPreviewModel'),crown?.style.getPropertyValue('--aura'),crown);
+    if(!petRankingPreview){
+        petRankingPreview=createAttendancePet3D('petRankingPreviewModel','petRankingPreviewArt',null,'showcase');
+        petRankingPreview.start();
+    }
     petRankingPreview.update(row.appearance);
 }
 function stopPetComparisonThumbnails(){
@@ -13563,6 +13689,10 @@ function petComparisonThumbnail(view){
     if(petComparisonImagePending.has(key))return petComparisonImagePending.get(key);
     const generation=petComparisonImageGeneration;
     const task=petComparisonImageQueue.then(async()=>{
+        const preview=document.getElementById('petRankingPreviewDialog');
+        while(preview.open&&generation===petComparisonImageGeneration){
+            await new Promise(resolve=>preview.addEventListener('close',resolve,{once:true}));
+        }
         if(generation!==petComparisonImageGeneration||!document.getElementById('petCompareDialog')?.open)return null;
         if(!petComparisonImageWorker){
             const button=document.createElement('button'),art=document.createElement('span');button.id='petComparisonRenderWorker';button.type='button';button.hidden=true;button.setAttribute('aria-hidden','true');art.id='petComparisonRenderArt';button.appendChild(art);document.body.appendChild(button);
@@ -13782,6 +13912,8 @@ async function checkPetHungerNotifications(now=Date.now()){
     }
 }
 function renderPetHungerBubble(button,view){
+    const aura=petAwakeningState(view);
+    setPetOrbit(button,aura.unlocked&&document.getElementById('petAuraToggle').dataset.off!=='true'?aura.color:null);
     const now=Date.now(),victoryUntil=Number(view.pet.victoryAuraUntil)||0;
     const defeatUntil=Number(view.pet.defeatAuraUntil)||0;
     const wins=petBattleAuraStreak(view.pet,'win'),losses=petBattleAuraStreak(view.pet,'loss');
@@ -14237,6 +14369,7 @@ function renderPetAwakening(view) {
     function update() {
         const visible = !!unlocked && toggle.dataset.off !== 'true';
         showcase.classList.toggle('awakened', visible);
+        setPetOrbit(showcase,visible?color:null);
         petName.classList.toggle('awakened-name', visible);
         toggle.setAttribute('aria-pressed', String(visible));
         toggle.textContent = visible ? 'Ẩn hiệu ứng' : 'Hiện hiệu ứng';
@@ -14244,6 +14377,7 @@ function renderPetAwakening(view) {
     toggle.onclick = () => {
         toggle.dataset.off = String(toggle.dataset.off !== 'true');
         update();
+        renderAttendancePet();
     };
     update();
 }
@@ -14521,7 +14655,10 @@ async function startAttendancePet() {
         AttendancePet3D.start();renderAttendancePet();
         PetBattleGame.start();
         checkPetHungerNotifications();
-        attendancePetInterval=setInterval(()=>{renderAttendancePet();checkPetHungerNotifications();},1000);
+        attendancePetInterval=setInterval(()=>{
+            if(!document.getElementById('petRankingPreviewDialog').open)renderAttendancePet();
+            checkPetHungerNotifications();
+        },1000);
         if(!PET_CLOUD_ENABLED)watchAttendancePetProfile();
     } catch (error) {
         if (generation!==attendancePetGeneration) return;
