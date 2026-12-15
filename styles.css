@@ -15962,12 +15962,12 @@ body.theme-dark #attendancePetName.awakened-name {
     filter:drop-shadow(0 0 1.5px var(--aura));
     stroke-linecap:round;
 }
-.crown-script[data-title="Thần Thú"] { color:#ffedaf; stroke-linecap:square; }
+.crown-script[data-title="Hải Thần"], .crown-script[data-title="Lôi Đế"], .crown-script[data-title="Thần Thú"] { color:#ffedaf; stroke-linecap:square; }
 .crown-script[data-title="Long Thần"] { stroke-linejoin:bevel; stroke-linecap:butt; }
-.crown-script[data-title="Thần Điểu"] { color:#ffdfa8; stroke-width:2.15; }
-.crown-script[data-title="Linh Thú"] { stroke-width:2; stroke-linejoin:round; }
-.crown-script[data-title="Mộc Linh"] { stroke-width:2.2; color:#bdffcf; }
-.crown-script[data-title="Dị Thú"] { stroke-linecap:square; stroke-linejoin:bevel; stroke-width:2.65; }
+.crown-script[data-title="Viêm Đế"] { color:#ffdfa8; stroke-width:2.15; }
+.crown-script[data-title="Băng Hoàng"] { stroke-width:2; stroke-linejoin:round; }
+.crown-script[data-title="Ma Thụ"] { stroke-width:2.2; color:#bdffcf; }
+.crown-script[data-title="Hung Thần"], .crown-script[data-title="Dị Thú"] { stroke-linecap:square; stroke-linejoin:bevel; stroke-width:2.65; }
 .crown-script[data-title="Quái Thú"] { stroke-width:2.8; stroke-linecap:butt; }
 .crown-script[data-title="Quái Nhân"] { stroke-linejoin:bevel; stroke-width:2.5; }
 .pet-regalia i {
