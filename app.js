@@ -1056,7 +1056,7 @@ function petBattleNumber(value){return Number(value.toFixed(2));}
 const petBattleAmountFormat=new Intl.NumberFormat('en-US',{maximumFractionDigits:0});
 function petBattleAmount(value){return petBattleAmountFormat.format(value).replaceAll(',', ' ');}
 function petBattleMaxHp(stats,appearance={}){
-    const level=Math.max(1,Math.min(ATTENDANCE_PET_ASCENDED_LEVEL,Math.floor(Number(appearance.level)||1)));
+    const level=Math.max(1,Math.min(PET_LEVEL_CAP,Math.floor(Number(appearance.level)||1)));
     return petBattleNumber(500+stats.health*9+(level-1)*100);
 }
 function petBattlePower(stats){
@@ -1066,9 +1066,12 @@ function petBattlePower(stats){
     return base;
 }
 function petBattleBudget(level,legacy=false){
-    const petLevel=Math.min(Math.max(1,Math.floor(Number(level)||1)),ATTENDANCE_PET_ASCENDED_LEVEL);
+    const petLevel=Math.min(Math.max(1,Math.floor(Number(level)||1)),PET_LEVEL_CAP);
     const evolutionLevel=Math.min(petLevel,ATTENDANCE_PET_MAX_LEVEL);
-    return 100+evolutionLevel-1+(legacy?0:Math.max(0,evolutionLevel-9)+3*(petLevel-evolutionLevel));
+    const base=100+evolutionLevel-1;
+    if(legacy)return base;
+    const ascendedLevel=Math.min(petLevel,ATTENDANCE_PET_ASCENDED_LEVEL);
+    return base+Math.max(0,evolutionLevel-9)+3*(ascendedLevel-evolutionLevel)+4*(petLevel-ascendedLevel);
 }
 function petBattleStats(stats,level,legacy=false,budgetOverride=0){
     const keys=Object.hasOwn(stats||{},'magic')?['attack','magic','defense','magicReduction','physicalReduction','dodge','luck','health']:['attack','defense','health'];

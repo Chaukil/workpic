@@ -1151,6 +1151,12 @@ test('eleven evolution branches unlock at ray level, finish at level 30', () => 
  assert.equal(petBattleBudget(31),153);
  assert.equal(petBattleBudget(32),156);
  assert.equal(petBattleBudget(40),180);
+ for(let level=41;level<=50;level++){
+  assert.equal(petBattleBudget(level),180+4*(level-40));
+  assert.equal(petBattleMaxHp({health:10},{level}),4490+100*(level-40));
+ }
+ assert.equal(petBattleBudget(51),220);
+ assert.equal(petBattleMaxHp({health:10},{level:51}),5490);
  assert.equal(petBattleBudget(31,true),129,'legacy allocations are capped at level 30');
  const small=attendancePetView({...pet,branch:'bird',checkins:90},now),big=attendancePetView({...pet,branch:'fish',checkins:170},now);
  assert.ok(attendancePetScale(big)>attendancePetScale(small));
