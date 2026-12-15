@@ -1506,8 +1506,6 @@ Hệ thống tự nhận diện cột theo tên header, không cần đúng th�
                         <i class="bi bi-info-circle"></i> Chỉ dùng để ước tính, số liệu không được lưu lại. Form sẽ tự
                         xóa khi đóng.
                     </div>
-
-
                 </div>
             </div>
         </div>
@@ -1578,7 +1576,7 @@ Hệ thống tự nhận diện cột theo tên header, không cần đúng th�
                             </div>
                         </section>
                         <details class="pet-admin-group" open><summary>Chăm sóc và cân nặng</summary>
-                        <div class="pet-admin-actions"><button type="button" class="btn btn-outline-primary" data-pet-admin="checkin">Điểm danh hôm nay</button><button type="button" class="btn btn-outline-primary" data-pet-admin="feed">Cho ăn ngay</button><button type="button" class="btn btn-outline-primary" data-pet-admin="hatch">Nở trứng ngay</button><button type="button" class="btn btn-outline-primary" data-pet-admin="revive">Hồi sinh giữ cấp</button><button type="button" class="btn btn-outline-secondary" data-pet-admin="egg">Trở về trứng</button></div>
+                        <div class="pet-admin-actions"><button type="button" class="btn btn-outline-primary" data-pet-admin="checkin">Điểm danh hôm nay</button><button type="button" class="btn btn-outline-primary" data-pet-admin="feed">Cho ăn ngay</button><button type="button" class="btn btn-outline-primary" data-pet-admin="hatch">Nở trứng ngay</button><button type="button" class="btn btn-outline-primary" data-pet-admin="revive">Hồi sinh bị phạt (cả đàn)</button><button type="button" class="btn btn-outline-secondary" data-pet-admin="egg">Trở về trứng</button></div><small>Hồi sinh tất cả thú đã chết. Mỗi con mất 40 EXP và 40 kg. Hết EXP sẽ về trứng và mất toàn bộ cân nặng.</small>
                         <div class="pet-admin-fields pet-admin-weight"><div><label class="form-label" for="petAdminWeightAmount">Điều chỉnh cân nặng</label><div class="input-group"><input class="form-control" id="petAdminWeightAmount" type="number" min="0.1" max="100" step="0.1" value="0.2"><span class="input-group-text">kg</span></div></div><div class="pet-admin-weight-actions"><button type="button" class="btn btn-outline-danger" data-pet-admin-weight="-1"><i class="bi bi-dash-lg" aria-hidden="true"></i> Giảm</button><button type="button" class="btn btn-outline-success" data-pet-admin-weight="1"><i class="bi bi-plus-lg" aria-hidden="true"></i> Tăng</button></div></div>
                         </details>
                         <details class="pet-admin-group"><summary>Cấp và nhánh tiến hóa</summary>
@@ -2422,7 +2420,7 @@ Thứ 6 hàng tuần gửi báo cáo cho sếp."></textarea>
             </div>
             <p id="attendancePetCountdown"></p>
         </section>
-        <div class="attendance-pet-actions"><button type="button" id="attendancePetCheckin" class="btn btn-primary">Điểm danh hôm nay</button><button type="button" id="attendancePetFeed" class="btn btn-outline-primary">Cho ăn</button><button type="button" id="attendancePetRetry" class="btn btn-outline-secondary" hidden>Thử kết nối lại</button></div>
+        <div class="attendance-pet-actions"><button type="button" id="attendancePetCheckin" class="btn btn-primary">Điểm danh hôm nay</button><button type="button" id="attendancePetFeed" class="btn btn-outline-primary">Cho ăn</button><button type="button" id="requestRevival" class="btn btn-warning" hidden>Xin đấng hồi sinh</button><button type="button" id="attendancePetRetry" class="btn btn-outline-secondary" hidden>Thử kết nối lại</button></div>
         <p id="attendancePetStatus" class="attendance-pet-status" role="status"></p>
         <button type="button" id="attendancePetBranchOpen" class="btn btn-outline-primary pet-branch-launch" hidden>Chọn nhánh tiến hóa</button>
         </div></div>
@@ -2431,7 +2429,7 @@ Thứ 6 hàng tuần gửi báo cáo cho sếp."></textarea>
     <dialog id="petGuideDialog" class="pet-battle-dialog pet-guide-dialog" aria-labelledby="petGuideTitle">
         <header><h5 id="petGuideTitle">Hướng dẫn cách chơi</h5><button type="button" id="petGuideClose" aria-label="Đóng hướng dẫn">✕</button></header>
         <div id="petGuideCare" class="attendance-pet-guide">
-            <section class="attendance-pet-guide-card"><h6><i class="bi bi-heart-pulse" aria-hidden="true"></i> Nhiệm vụ chăm sóc</h6><ul class="attendance-pet-tips"><li><strong>Điểm danh cả đàn · 1 lần/ngày</strong><span>+1 XP cho mỗi thú cưng còn sống, không cộng cân nặng. Ngày mới tính theo giờ Việt Nam.</span></li><li><strong>Cho ăn khi đói · mỗi 2 giờ</strong><span>Mỗi lần ăn +0,2 kg và +1 XP. Đủ 10 XP lên một cấp, tối đa cấp 50 (490 XP).</span></li><li><strong>Vắng điểm danh 72 giờ</strong><span>Thú cưng sẽ chết sau 72 giờ không điểm danh, dù vẫn cho ăn. Hồi sinh trở về trứng, nở sau 1 giờ.</span></li><li><strong>Đạt cấp 30 · nhận trứng mới</strong><span>Mỗi thú cưng tặng một trứng khi đạt cấp 30. Cấp 31–39 giữ dạng thần thú. Mỗi lần lên cấp cộng 100 HP. Sát thương đòn đánh và hiệu lực hộ mệnh theo cấp: 1–29 ×1, 30–39 ×1,5, 40 ×2.</span></li></ul></section>
+            <section class="attendance-pet-guide-card"><h6><i class="bi bi-heart-pulse" aria-hidden="true"></i> Nhiệm vụ chăm sóc</h6><ul class="attendance-pet-tips"><li><strong>Điểm danh cả đàn · 1 lần/ngày</strong><span>+1 XP cho mỗi thú cưng còn sống, không cộng cân nặng. Ngày mới tính theo giờ Việt Nam.</span></li><li><strong>Cho ăn khi đói · mỗi 2 giờ</strong><span>Mỗi lần ăn +0,2 kg và +1 XP. Đủ 10 XP lên một cấp, tối đa cấp 50 (490 XP).</span></li><li><strong>Vắng điểm danh 72 giờ</strong><span>Thú cưng sẽ chết sau 72 giờ không điểm danh, dù vẫn cho ăn. Tự hồi sinh về trứng, nở sau 1 giờ. Xin đấng hồi sinh tối đa 1 lần mỗi 5 phút. Khi được duyệt, mỗi thú chết mất 40 EXP và 40 kg. Hết EXP sẽ về trứng và mất hết cân nặng.</span></li><li><strong>Đạt cấp 30 · nhận trứng mới</strong><span>Mỗi thú cưng tặng một trứng khi đạt cấp 30. Cấp 31–39 giữ dạng thần thú. Mỗi lần lên cấp cộng 100 HP. Sát thương đòn đánh và hiệu lực hộ mệnh theo cấp: 1–29 ×1, 30–39 ×1,5, 40 ×2.</span></li></ul></section>
             <section class="attendance-pet-guide-card attendance-pet-journey">
                 <h6><i class="bi bi-stars" aria-hidden="true"></i> Hành trình tiến hóa</h6>
                 <div id="attendancePetRoad"></div>

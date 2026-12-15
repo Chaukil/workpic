@@ -968,7 +968,7 @@ test('pet startup reuses login profile, creates only missing pets and never writ
   getDocs:()=>assert.fail('Existing login profile must not be queried again'),
   doc:(_,collection,id)=>({collection,id}),getDoc:async()=>({exists:()=>false}),
   runTransaction:async (_,callback,options)=>{transactions++;assert.equal(options.maxAttempts,2);return callback({get:async()=>({exists:()=>true,data:()=>state}),update:(_,patch)=>{state={...state,...patch};writes++;}});},
-  watchAttendancePetProfile:()=>{extraListeners++;},AttendancePet3D:{start:()=>{}},checkPetHungerNotifications:()=>{},renderAttendancePet:()=>{},setInterval:fn=>{tick=fn;return 1;},petQuotaErrorText:()=>''
+  watchRevivalRequests:()=>{},watchAttendancePetProfile:()=>{extraListeners++;},AttendancePet3D:{start:()=>{}},checkPetHungerNotifications:()=>{},renderAttendancePet:()=>{},setInterval:fn=>{tick=fn;return 1;},petQuotaErrorText:()=>''
  };
  vm.createContext(context);vm.runInContext(code,context);await context.startAttendancePet();
  assert.equal(transactions,0);assert.equal(writes,0);
@@ -1108,7 +1108,7 @@ test('eleven evolution branches unlock at ray level, finish at level 30', () => 
   assert.equal(beyondFinal.nextEvolutionIn,10);
 
   const ascended=attendancePetView({...change.pet,checkins:999},now);
-  assert.equal(ascended.level,40);assert.equal(ascended.maxed,true);
+  assert.equal(ascended.level,50);assert.equal(ascended.maxed,true);
   assert.notEqual(ascended.form.name,stages.at(-1).name);
   assert.equal(attendancePetView(adjustAdminPet(change.pet,'level',40,now),now).level,40);
   const switched=transitionAttendancePet({...change.pet,checkins:120},'branch:'+(branch==='bird'?'beast':'bird'),now);
@@ -2147,11 +2147,54 @@ test('admin actions affect only their own fields and unchanged choices do not pr
  assert.equal(transitionPetHousehold(root,'level',now,null,11).changed,false,'unchanged transaction does not request a write');
 });
 
-test('admin pet adjustments preserve revival progress and apply requested evolution', () => {
+test('revival requests share a five-minute cooldown and approvals are idempotent',async()=>{
+ const source=fs.readFileSync('app.js','utf8');
+ const now=Date.now(),pet={...newAttendancePet(now-100*3600000),checkins:90,weightGrams:50000};
+ const state={uid:'owner',attendancePet:pet};
+ const row={ref:{},data:()=>({...state})};
+ let stamp=now,writes=0,listener,panel;
+ const element=()=>({append(...nodes){this.children=nodes;},replaceChildren(){},setAttribute(){},remove(){}});
+ const ctx={Date,attendancePetRecords,attendancePetView,transitionPetHousehold,attendancePetGeneration:1,
+  currentUser:{uid:'owner'},auth:{currentUser:{uid:'owner'}},attendancePetRef:row.ref,authenticatedProfileSnapshot:row,
+  selectedAttendancePetView:()=>attendancePetView(state.attendancePet),attendancePetBusy:false,attendancePetReady:true,
+  PET_CLOUD_ENABLED:false,db:{},attendancePetMessage(){},document:{getElementById:element,createElement:element,body:{append(el){panel=el;}}},
+  canControlPets:()=>true,collection(){},where(){},query(){},onSnapshot(q,fn){listener=fn;return ()=>{};},
+  serverTimestamp:()=>{const time=stamp;return {toMillis:()=>time,isEqual(other){return other===this;}};},
+  runTransaction:(_,fn)=>fn({get:async()=>row,update:(_,patch)=>{writes++;Object.assign(state,patch);}})};
+ vm.createContext(ctx);
+ vm.runInContext(source.slice(source.indexOf('let unsubscribeRevival='),source.indexOf('function applyAttendancePetProfile(')),ctx);
+ await ctx.requestRevival();await ctx.requestRevival();
+ assert.equal(writes,1);assert.equal(state.revivalPending,true);
+ ctx.watchRevivalRequests();
+ listener({size:1,docs:[row]});
+ const [form]=panel.children;
+ const submit=()=>form.onsubmit({preventDefault(){},submitter:form.children[2]});
+ await submit();await submit();
+ assert.equal(writes,2);assert.equal(state.revivalPending,false);
+ assert.equal(attendancePetView(state.attendancePet).xp,50);
+ assert.equal(state.attendancePet.weightGrams,10000);
+ state.attendancePet=pet;
+ await ctx.requestRevival();assert.equal(writes,2);
+ state.revivalAt={toMillis:()=>now-300000};
+ await ctx.requestRevival();assert.equal(writes,3);
+});
+
+test('admin pet adjustments penalize the dead household and apply requested evolution', () => {
  const now=Date.UTC(2026,10,19), original={...newAttendancePet(now-100*3600000),checkins:35};
  assert.equal(attendancePetView(original,now).dead,true);
  const revived=adjustAdminPet(original,'revive',0,now);
- assert.equal(revived.checkins,35);assert.equal(attendancePetView(revived,now).dead,false);
+ assert.equal(attendancePetView(revived,now).egg,true);
+ const herd={...original,id:'a',weightGrams:50000,companions:[
+  {...original,id:'b',checkins:130,weightGrams:55000,branch:'fish'},
+  {...original,id:'c',checkins:41,weightGrams:300},
+  {...original,id:'d',lastCheckinAt:now,weightGrams:7000},
+  {...original,id:'e',checkins:40,weightGrams:80000}
+ ]};
+ const result=transitionPetHousehold(herd,'revive',now,'d',0);
+ const views=attendancePetRecords(result.pet,now).map(p=>attendancePetView(p,now));
+ assert.deepEqual(views.map(v=>[v.xp,v.weightGrams,v.egg]),[[0,0,true],[90,15000,false],[1,0,false],[35,7000,false],[0,0,true]]);
+ assert.equal(transitionPetHousehold(result.pet,'revive',now,'a',0).changed,false);
+ assert.equal(attendancePetView(revived,now).dead,false);
  assert.equal(attendancePetView(adjustAdminPet(original,'level',8,now),now).level,8);
  assert.equal(attendancePetView(adjustAdminPet(original,'evolve',0,now),now).level,5);
  const checked=adjustAdminPet(original,'checkin',0,now);
@@ -2279,7 +2322,7 @@ test('level 30 grants exactly one new egg and attendance cares for all living pe
  const admin=transitionPetHousehold({...capped,checkins:80},'level',now,null,30);
  assert.equal(admin.spawned,1,'admin level-up follows the same one-egg rule');
  const adminVeteran=attendancePetRecords(admin.pet,now).find(p=>p.branch==='bird');
- assert.throws(()=>adjustAdminPet(adminVeteran,'level',41,now),/1.*40/);
+ assert.throws(()=>adjustAdminPet(adminVeteran,'level',51,now),/1.*50/);
  const expired={...root,companions:root.companions.map(p=>({...p,lastCheckinAt:now-73*3600000,bornAt:now-100*3600000}))};
  const survivorId=attendancePetRecords(expired)[0].id;
  const day2=now+86400000,updated=transitionPetHousehold(expired,'checkin',day2,survivorId).pet;

@@ -15813,6 +15813,16 @@ body.modal-open .attendance-pet-swimmer,body:has(dialog[open]) .attendance-pet-s
 .attendance-pet-progress { flex:1 1 108px; height:7px; background:var(--surface-muted); border:1px solid var(--border); border-radius:20px; overflow:hidden; }
 #attendancePetProgress { height: 100%; width: 0; background: linear-gradient(90deg,#0ea5e9,#34d399); transition: width .4s; }
 #attendancePetProgressText { flex:2 1 210px; min-width:0; margin:0; }
+#revivalPanel {
+    position:fixed; right:14px; bottom:18px; z-index:12000;
+    width:min(350px,calc(100vw - 28px)); max-height:55dvh; overflow:auto;
+    padding:16px; border:1px solid #cfac66; border-radius:16px;
+    background:#fffcf5; color:#263447; box-shadow:0 10px 36px #14243933;
+    font-size:.9rem; overflow-wrap:anywhere;
+}
+#revivalPanel form { border-top:1px solid #e3d6ba; margin-top:10px; padding-top:10px; }
+#revivalPanel p { margin:5px 0 10px; }
+#requestRevival[hidden], #revivalPanel button[hidden] { display:none; }
 .attendance-pet-actions { display: flex; flex-wrap: wrap; gap: 9px; margin: 16px 0 10px; }
 .attendance-pet-actions .btn { flex: 1 1 auto; white-space: normal; font-size: .82rem; padding: 10px 12px; }
 .attendance-pet-status { font-size: .78rem; line-height: 1.6; color: var(--muted); min-height: 24px; }
@@ -17321,7 +17331,7 @@ body.theme-dark .pet-power-badge { border-color:#fbbf2480; background:linear-gra
     .pet-team-formation-preview .pet-team-slot-meta .pet-battle-ready-tag { font-size:.58rem; }
 }
 .pet-team-formation::before {
-    inset:6% -18% -20%;
+    inset:3% -18% -17%;
     background:
         repeating-linear-gradient(90deg,transparent 0 38px,#a6c9d326 39px 40px),
         repeating-linear-gradient(0deg,transparent 0 23px,#a6c9d32e 24px 25px),

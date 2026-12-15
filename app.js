@@ -617,7 +617,13 @@ function adjustAdminPet(raw, action, level, now = Date.now()) {
         pet.lastCheckinDay = view.today; keepAlive();
     } else if (action === 'feed') {
         return transitionAttendancePet(pet,'feed',now,{ignoreFeedingCooldown:true}).pet;
-    } else if (action === 'revive') { keepAlive(); }
+    } else if (action === 'revive') {
+        if(view.xp<=40)return transitionAttendancePet(pet,'revive',now).pet;
+        pet.adminXp=view.adminXp-40;
+        pet.weightGrams=Math.max(0,view.weightGrams-40000);
+        if(view.xp-40<80)pet.branch=null;
+        keepAlive();
+    }
     else if (action === 'hatch') { pet.hatchAt = Math.min(pet.hatchAt,now); }
     else if(action.startsWith('branch:')){
         const branch=action.slice(7);if(!Object.hasOwn(ATTENDANCE_PET_BRANCHES,branch))throw new Error('Invalid branch');
@@ -661,6 +667,16 @@ function transitionPetHousehold(raw,action,now=Date.now(),targetId=null,adminLev
     let changed=initial.changed,result='ready';
     if(adminLevel!==null&&action!=='feed'){
         if(action==='checkin')return transitionPetHousehold(raw,'checkin',now,targetId);
+        if(action==='revive'){
+            for(const [i,record] of records.entries()){
+                if(!attendancePetView(record,now).dead)continue;
+                const next=adjustAdminPet(record,action,adminLevel,now);
+                records[i]={...next,id:record.id};
+                if(next.hatchAt>now)records[i].lastCheckinDay=day;
+                changed=true;
+            }
+            return {pet:changed?{...records[0],companions:records.slice(1),attendanceDay:day,attendanceAt:at}:raw,changed,result:'admin',spawned:0};
+        }
         const next=adjustAdminPet(records[index],action,adminLevel,now);
         changed=changed||JSON.stringify(next)!==JSON.stringify(records[index]);records[index]={...next,id:records[index].id};result='admin';
     }else if(action==='checkin'){
@@ -9844,6 +9860,7 @@ function createAttendancePet3D(buttonId='attendancePetSwimmer',artId='attendance
         const size=bounds.getSize(new T.Vector3());
         s.model.userData.previewFoot=s.model.userData.bodyFoot??bounds.min.y;
         s.model.userData.frameBounds={size,center:bounds.getCenter(new T.Vector3())};
+        if(arena)s.model.userData.crownAnchor??=new T.Vector3(s.model.userData.frameBounds.center.x,bounds.max.y,0);
         const span=Math.max(size.x,size.z,size.y*1.3,.5);
         s.model.userData.visualScale=2.65/span;
         if(presentation==='showcase'||(presentation==='roam'&&buttonId!=='petComparisonRenderWorker'))batchPetParts(s);
@@ -10912,6 +10929,8 @@ function createAttendancePet3D(buttonId='attendancePetSwimmer',artId='attendance
             if(bounds.isEmpty())return;
             const {min,max}=bounds,span=bounds.getSize(new T.Vector3());
             group.userData.bodyFoot=min.y;
+            // Anchor above the body before adding equipment.
+            group.userData.crownAnchor=new T.Vector3((min.x+max.x)/2,max.y,0);
             const dragon=weapon==='glaive'&&view.branch==='dino';
             const size=dragon?1.30:Math.min(1.65,Math.max(1.28,span.y*.60));
             const steel=material('#dbe9fc'),alloy=material('#374558'),gold=material('#f1bf70'),core=material(divineColor);
@@ -12203,7 +12222,7 @@ function createAttendancePet3D(buttonId='attendancePetSwimmer',artId='attendance
     }
     function buildArenaPlatform(s,opponent,sharedFloor){
         const T=s.THREE,platform=new T.Group();
-        const floorY=sharedFloor?-1.05:-1.12,accent=opponent?'#ed9e66':'#68d3e7';
+        const floorY=sharedFloor ? -.90 : -.97,accent=opponent?'#ed9e66':'#68d3e7';
         if(!sharedFloor){
             const tier=(top,bottom,height,offset,color)=>{
                 const mesh=new T.Mesh(new T.CylinderGeometry(top,bottom,height,8),
@@ -12507,7 +12526,7 @@ function createAttendancePet3D(buttonId='attendancePetSwimmer',artId='attendance
                     modelScale=Math.min(modelScale,halfHeight*1.24/(dimensions.y+width*.18),halfHeight*aspect*1.40/width);
                     if(s.sharedFloor)modelScale*=.76;
                 }
-                if(arena&&!s.sharedFloor)modelScale*=.88;
+                if(arena)modelScale*=.90*(s.sharedFloor ? 1 : .88);
                 s.model.scale.setScalar(modelScale);
                 if(s.divineGlow){
                     const cycle=s.t%3.1,beat=Math.min(2,Math.floor(cycle/.8));
@@ -12601,12 +12620,6 @@ function createAttendancePet3D(buttonId='attendancePetSwimmer',artId='attendance
                         }
                     }
                     s.model.position.set(reduced?0:advance-direction*hurt*.18,reduced?0:lift+Math.sin(s.t*2)*.025,0);
-                    if(arena&&s.crown){
-                        // Follow the model's displacement before the fixed floor adjustment.
-                        const px=s.renderer.domElement.clientHeight*s.camera.zoom/(s.camera.top-s.camera.bottom);
-                        const {x,y}=s.model.position;
-                        s.crown.style.translate=`calc(-50% + ${x*px}px) ${-y*px}px`;
-                    }
                     s.model.rotation.z=pose.defeated?Math.PI*.65:reduced?0:direction*hurt*.22+(pose.meleeOffset?0:aerial?-direction*lunge*.60:claw?direction*lunge*.32:-direction*lunge*.12);
                     if(tusk&&!reduced&&!pose.defeated)s.model.rotation.z+=direction*lunge*(attackAge<.54?-.27:.21);
                     if(pose.meleeOffset||pose.previewMelee)disposeBattleBurst(s);
@@ -12671,6 +12684,14 @@ function createAttendancePet3D(buttonId='attendancePetSwimmer',artId='attendance
                     smoke.material.rotation=phase*6+age*.8;
                 }
                 s.renderer.render(s.scene,presentation==='showcase'?(s.rankingCamera||s.camera):s.camera);
+                if(arena&&s.crown&&s.model.userData.crownAnchor){
+                    const canvas=s.renderer.domElement;
+                    const point=(s.crownPoint||=new s.THREE.Vector3()).copy(s.model.userData.crownAnchor);
+                    point.applyMatrix4(s.model.matrixWorld).project(s.camera);
+                    const x=point.x*canvas.clientWidth/2,y=-point.y*canvas.clientHeight/2-4;
+                    s.crown.style.top='50%';
+                    s.crown.style.translate='calc(-50% + '+x+'px) calc(-100% + '+y+'px)';
+                }
                 // Anchor the rotating floor once per model and viewport, never during a cast.
                 if(s.orbitModelId!==s.model.id&&!s.previewAttack&&s.model.userData.previewFoot!==undefined&&
                     (s.previewMode||s.button.classList.contains('has-pet-orbit'))){
@@ -13464,7 +13485,7 @@ async function applyPetAdminAction(action,trigger=null) {
     if(!item||PET_CLOUD_ENABLED&&!item.pet)return;
     const targetId=document.getElementById('petAdminPet').value;
     const before=attendancePetView(attendancePetSelected(item.pet,targetId));
-    if(unchangedPetAdminAction(before,action,Number(document.getElementById('petAdminLevel').value))){document.getElementById('petAdminStatus').textContent='Thú cưng đã ở trạng thái này, không có thay đổi cần lưu.';return;}
+    if(action==='revive'?!attendancePetRecords(item.pet).some(p=>attendancePetView(p).dead):unchangedPetAdminAction(before,action,Number(document.getElementById('petAdminLevel').value))){document.getElementById('petAdminStatus').textContent='Thú cưng đã ở trạng thái này, không có thay đổi cần lưu.';return;}
     if(action==='checkin'&&attendancePetHouseholdDay(item.pet)===attendancePetDay(Date.now())){document.getElementById('petAdminStatus').textContent='Đàn thú cưng đã được điểm danh hôm nay.';return;}
     if((action==='evolve'||action==='level')&&!before.branch&&(action==='evolve'?before.level>=9:Number(document.getElementById('petAdminLevel').value)>9)){
         document.getElementById('petAdminStatus').textContent='Chọn và áp dụng nhánh tiến hóa trước khi tăng quá cấp 9.';return;
@@ -13489,7 +13510,7 @@ async function applyPetAdminAction(action,trigger=null) {
             const snapshot=await transaction.get(item.ref);
             if(!snapshot.exists()||snapshot.data().uid!==item.uid)throw new Error('Profile changed');
             const change=transitionPetHousehold(snapshot.data().attendancePet,action,Date.now(),targetId,level);
-            if(change.changed)transaction.update(item.ref,{attendancePet:change.pet});return change;
+            if(change.changed)transaction.update(item.ref,{attendancePet:change.pet,...(action==='revive'?{revivalPending:false}:{})});return change;
         },{maxAttempts:1});
         if(!canControlPets()||auth.currentUser.uid!==uid)return;
         item.pet=result.pet;renderPetAdminSummary(action);
@@ -14501,7 +14522,7 @@ function renderAttendancePet() {
     document.getElementById('petGameSurvival').dataset.state=view.diesAt-Date.now()<86400000?'danger':'full';
     const hatchTime=view.egg?petHatchDate.format(view.pet.hatchAt):'';
     const countdown=document.getElementById('attendancePetCountdown');
-    countdown.textContent=view.dead?'Hồi sinh: trở về trứng, nở sau 1 giờ.':view.egg?`Nở sau ${duration(view.untilHatch)} · Dự kiến nở lúc ${hatchTime}. Thời gian vẫn tính khi đóng web.`:'';
+    countdown.textContent=view.dead?'Tự hồi sinh về trứng, nở sau 1 giờ. Nếu xin hồi sinh, mỗi thú chết mất 40 EXP và 40 kg khi được duyệt. Hết EXP sẽ về trứng và mất hết kg.':view.egg?`Nở sau ${duration(view.untilHatch)} · Dự kiến nở lúc ${hatchTime}. Thời gian vẫn tính khi đóng web.`:'';
     countdown.hidden=!countdown.textContent;
     const eggTimer = document.getElementById('attendancePetEggTimer');
     eggTimer.hidden = !view.egg || view.dead || !attendancePetReady;
@@ -14516,7 +14537,8 @@ function renderAttendancePet() {
     checkin.textContent = checkedToday ? 'Đã điểm danh cả đàn hôm nay' : 'Điểm danh cả đàn · +1 XP';
     checkin.disabled = !attendancePetReady || attendancePetBusy || !attendancePetRecords(attendancePetData).some(p=>!attendancePetView(p).dead) || checkedToday;
     const feed = document.getElementById('attendancePetFeed');
-    feed.textContent = view.dead ? 'Hồi sinh thành trứng' : view.egg ? 'Đang ấp trứng' : view.hungry ? 'Cho ăn · +1 XP' : 'Chưa đói';
+    feed.textContent = view.dead ? 'Hồi sinh về trứng' : view.egg ? 'Đang ấp trứng' : view.hungry ? 'Cho ăn · +1 XP' : 'Chưa đói';
+    renderRevivalButton(view);
     feed.disabled = !attendancePetReady || attendancePetBusy || (!view.dead && !view.hungry);
     document.getElementById('attendancePetDot').hidden = checkedToday && !view.dead;
     const swimmer = document.getElementById('attendancePetSwimmer');
@@ -14630,6 +14652,104 @@ async function actOnAttendancePet(action,petId=selectedAttendancePetId) {
     }
 }
 
+let unsubscribeRevival=null,revivalPanel=null,sendingRevival=false;
+function revivalWait(data){
+    return Math.max(0,Math.ceil(((data?.revivalAt?.toMillis?.()||0)+300000-Date.now())/1000));
+}
+function renderRevivalButton(view){
+    const button=document.getElementById('requestRevival');
+    button.hidden=!view.dead;
+    if(!view.dead)return;
+    const wait=revivalWait((PET_CLOUD_ENABLED?attendanceCloudProfile:authenticatedProfileSnapshot?.data()));
+    button.disabled=!!wait||sendingRevival||attendancePetBusy||!attendancePetReady;
+    button.textContent=sendingRevival?'Đang gửi…':wait?'Xin lại sau '+Math.floor(wait/60)+':'+String(wait%60).padStart(2,'0'):'Xin đấng hồi sinh';
+}
+async function requestRevival(){
+    const ref=attendancePetRef,uid=currentUser?.uid,generation=attendancePetGeneration;
+    if(!ref||!uid||sendingRevival||!selectedAttendancePetView().dead)return;
+    sendingRevival=true;
+    renderRevivalButton(selectedAttendancePetView());
+    try{
+        const message=await runTransaction(db,async tx=>{
+            const data=(await tx.get(ref)).data();
+            if(data?.uid!==uid||auth.currentUser?.uid!==uid)throw new Error();
+            if(revivalWait(data))return 'Mỗi tài khoản chỉ được xin hồi sinh một lần trong 5 phút.';
+            const dead=attendancePetRecords(data.attendancePet).filter(p=>attendancePetView(p).dead);
+            if(!dead.length)return 'Không còn thú cần hồi sinh.';
+            tx.update(ref,{revivalPending:true,revivalAt:serverTimestamp(),revivalDeaths:dead.map(p=>[p.id,attendancePetView(p).diesAt].join(':'))});
+            return 'Đã gửi yêu cầu hồi sinh cả đàn. Khi được duyệt, mỗi thú chết mất 40 EXP và 40 kg. Hết EXP sẽ về trứng và mất hết cân nặng.';
+        });
+        if(generation===attendancePetGeneration)attendancePetMessage(message);
+    }catch{
+        if(generation===attendancePetGeneration)attendancePetMessage('Không gửi được yêu cầu. Kiểm tra kết nối và quyền Firebase.');
+    }finally{
+        if(generation===attendancePetGeneration){sendingRevival=false;renderRevivalButton(selectedAttendancePetView());}
+    }
+}
+function stopRevivalRequests(){
+    unsubscribeRevival?.();
+    unsubscribeRevival=null;
+    revivalPanel?.remove();
+    revivalPanel=null;
+    sendingRevival=false;
+}
+function watchRevivalRequests(){
+    if(!canControlPets()||unsubscribeRevival)return;
+    const generation=attendancePetGeneration;
+    const pending=query(collection(db,PET_CLOUD_ENABLED?'petProfiles':'users'),where('revivalPending','==',true));
+    unsubscribeRevival=onSnapshot(pending,snapshot=>{
+        if(!canControlPets()||generation!==attendancePetGeneration)return;
+        if(snapshot.empty){revivalPanel?.remove();revivalPanel=null;return;}
+        if(!revivalPanel){
+            revivalPanel=document.createElement('aside');
+            revivalPanel.id='revivalPanel';
+            revivalPanel.setAttribute('aria-label','Yêu cầu hồi sinh');
+            document.body.append(revivalPanel);
+        }
+        const title=document.createElement('strong');
+        title.textContent='Xin đấng hồi sinh · '+snapshot.size;
+        revivalPanel.replaceChildren(title);
+        for(const row of snapshot.docs){
+            const data=row.data(),form=document.createElement('form');
+            const owner=document.createElement('b'),details=document.createElement('p');
+            owner.textContent=data.displayName||data.email||data.uid||row.id;
+            const dead=attendancePetRecords(data.attendancePet).map(p=>attendancePetView(p)).filter(v=>v.dead);
+            const valid=Array.isArray(data.revivalDeaths)&&dead.some(v=>data.revivalDeaths.includes(v.pet.id+':'+v.diesAt));
+            details.textContent=valid?dead.length+' thú chết · −40 EXP và −40 kg mỗi con. '+dead.filter(v=>v.xp<=40).length+' con về trứng, mất hết kg.':'Yêu cầu đã hết hiệu lực.';
+            const approve=document.createElement('button'),reject=document.createElement('button');
+            approve.className='btn btn-sm btn-primary';
+            approve.textContent='Duyệt cả đàn';
+            approve.hidden=!valid;
+            reject.className='btn btn-sm btn-outline-secondary ms-2';
+            reject.textContent=valid?'Từ chối':'Đóng';
+            form.append(owner,details,approve,reject);
+            revivalPanel.append(form);
+            form.onsubmit=async event=>{
+                event.preventDefault();
+                const accept=event.submitter===approve;
+                approve.disabled=reject.disabled=true;
+                try{
+                    await runTransaction(db,async tx=>{
+                        const latest=(await tx.get(row.ref)).data();
+                        if(!canControlPets()||generation!==attendancePetGeneration||!latest?.revivalPending||
+                            latest.uid!==data.uid||!latest.revivalAt?.isEqual(data.revivalAt))return;
+                        const patch={revivalPending:false};
+                        if(accept&&valid){
+                            const now=Date.now(),records=attendancePetRecords(latest.attendancePet,now);
+                            const current=records.map(p=>attendancePetView(p,now)).filter(v=>v.dead);
+                            if(current.length!==dead.length||current.some(v=>!dead.some(d=>d.pet.id===v.pet.id&&d.diesAt===v.diesAt&&d.xp===v.xp)))throw new Error();
+                            patch.attendancePet=transitionPetHousehold(latest.attendancePet,'revive',now,null,0).pet;
+                        }
+                        tx.update(row.ref,patch);
+                    });
+                }catch{
+                    details.textContent='Chưa lưu được. Kiểm tra hồ sơ và quyền Firebase rồi thử lại.';
+                    approve.disabled=reject.disabled=false;
+                }
+            };
+        }
+    },error=>console.error('Không tải được yêu cầu hồi sinh',error));
+}
 function applyAttendancePetProfile(snapshot){
     const data=snapshot?.data();
     if(!currentUser||data?.uid!==currentUser.uid)return;
@@ -14736,9 +14856,11 @@ async function startAttendancePet() {
         checkPetHungerNotifications();
         attendancePetInterval=setInterval(()=>{
             refreshPetClock();
+
             checkPetHungerNotifications();
         },1000);
         if(!PET_CLOUD_ENABLED)watchAttendancePetProfile();
+        watchRevivalRequests();
     } catch (error) {
         if (generation!==attendancePetGeneration) return;
         document.getElementById('attendancePetStatus').textContent=petQuotaErrorText(error)||(error.code?.split('/').pop()==='permission-denied'?'Firebase chưa cho phép đọc/cập nhật hồ sơ thú cưng.':error.message||'Chưa tải được thú cưng. Kiểm tra kết nối rồi thử lại.');
@@ -14749,6 +14871,7 @@ async function startAttendancePet() {
 }
 
 function stopAttendancePet() {
+    stopRevivalRequests();
     PetBattleGame.stop();
     adminControlLoad++;adminControlTaskLoad++;adminControlUsers=[];adminControlJobs=[];
     const controlPanel=document.getElementById('adminControlPanel');if(controlPanel)controlPanel.hidden=true;
@@ -14869,6 +14992,7 @@ function initAttendancePetUi() {
         if(dialog.open&&!nicknameForm.hidden&&selectedAttendancePetView().nickname===value)dismissNickname();
     });
     const interact=()=>{const view=selectedAttendancePetView();actOnAttendancePet(view.dead?'revive':'feed');};
+    document.getElementById('requestRevival').addEventListener('click',requestRevival);
     document.getElementById('attendancePetFeed').addEventListener('click',interact);
     document.getElementById('attendancePetSwimmer').addEventListener('click',interact);
     document.getElementById('attendancePetRetry').addEventListener('click',startAttendancePet);
