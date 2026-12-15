@@ -134,6 +134,43 @@ test('Firebase listeners are scoped, bounded, and opened on demand', () => {
     assert.match(dayOffs, /where\('date', '<', localDateKey\(upper\)\)/);
 });
 
+test('fixed work hours load with the calendar and stay scoped to the signed-in department',()=>{
+    const source=fs.readFileSync('app.js','utf8').replace(/\r\n/g,'\n');
+    const calls=[];
+    let renders=0;
+    const ctx=vm.createContext({
+        currentUser:{uid:'a',department:'D1'},accessControl:{can:()=>true},db:{},WORKHOURS_COLLECTION:'workHours',
+        fixedWorkHoursRange:'',fixedWorkHours:[],scheduleWorkHoursMap:{},unsubscribeFixedWorkHours:null,
+        localDateKey:d=>[d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-'),
+        query:(...args)=>args,collection:(_,name)=>name,where:(...args)=>args,renderSchedule:()=>renders++,
+        onSnapshot:(query,update)=>{const call={query,update};calls.push(call);return ()=>call.closed=true;}
+    });
+    for(const name of ['fixedScheduleMonday','getTodayShift','resolveWorkHoursDept','rebuildScheduleWorkHoursMap','listenFixedWorkHours']){
+        const start=source.indexOf('function '+name+'(');
+        vm.runInContext(source.slice(start,source.indexOf('\n}',start)+2),ctx);
+    }
+    assert.match(source,/listenFixedDayOffs\(now\);\s*listenFixedWorkHours\(now\);/);
+    ctx.listenFixedWorkHours(new Date(2026,11,31,10));
+    ctx.listenFixedWorkHours(new Date(2027,0,1,10));
+    assert.equal(calls.length,1);
+    assert.deepEqual(calls[0].query,['workHours',['date','>=','2026-12-28'],['date','<','2027-01-11']]);
+    const snapshot={docs:[
+        {id:'D1__2027-01-01',data:()=>({date:'2027-01-01',motion:8,station:7.5})},
+        {id:'other',data:()=>({department:'D2',date:'2027-01-01',motion:6})}
+    ]};
+    calls[0].update(snapshot);calls[0].update(snapshot);
+    assert.equal(renders,1);
+    assert.equal(ctx.scheduleWorkHoursMap['2027-01-01'].station,7.5);
+    ctx.currentUser.department='D2';ctx.rebuildScheduleWorkHoursMap();
+    assert.equal(ctx.scheduleWorkHoursMap['2027-01-01'].motion,6);
+    ctx.currentUser.workShift='night';
+    ctx.listenFixedWorkHours(new Date(2027,0,4,3));
+    assert.equal(calls[0].closed,true);
+    assert.equal(calls[1].query[1][2],'2027-01-03');
+    calls[1].update({docs:[]});calls[0].update(snapshot);
+    assert.equal(Object.keys(ctx.scheduleWorkHoursMap).length,0);
+});
+
 test('fixed schedule reads its own two-week window before the request form opens', () => {
     const source=fs.readFileSync('app.js','utf8'),calls=[];
     const key=date=>`${date.getFullYear()}-${String(date.getMonth()+1).padStart(2,'0')}-${String(date.getDate()).padStart(2,'0')}`;
@@ -237,7 +274,7 @@ test('UI refresh timers stay bounded across sessions and pause rendering in back
         uiRefreshInterval: null, notificationCheckInterval: null, lastUiRefreshMinute: null,
         localDateKey: date => date.toISOString().slice(0, 10), getTodayShift: now => ({ date: now }),
         setInterval: callback => { timers.set(++nextTimer, callback); return nextTimer; },
-        clearInterval: id => timers.delete(id), renderSchedule: () => renders++, checkNotifications() {}, listenFixedDayOffs() {}
+        clearInterval: id => timers.delete(id), renderSchedule: () => renders++, checkNotifications() {}, listenFixedDayOffs() {}, listenFixedWorkHours() {}
     });
     vm.runInContext(source.slice(source.indexOf('function onUiVisibilityChange('), source.indexOf('// Helper Functions')), context);
     context.startUiRefreshLoop(); context.startUiRefreshLoop();
@@ -3678,7 +3715,8 @@ class Clock extends NativeDate { constructor(...args) { super(...(args.length ? 
 window.Date = Clock;
 let jobs = Array.from({length: 200}, (_, i) => ({ id: 'j'+i, title: 'Job '+i, date: '2026-11-16', time: '09:00', type: 'daily', duration: 30 }));
 let filteredJobs = jobs, currentUser = { uid:'me', workShift:'day' }, scheduleView='calendar', showSunday=true;
-let jobCompletionEnabled=true, jobCompletionSince='2026-01-01', jobDayOverridesList=[], scheduleWorkHoursMap={};
+let jobCompletionEnabled=true, jobCompletionSince='2026-01-01', jobDayOverridesList=[], scheduleWorkHoursMap={'2026-11-16':{motion:8,station:7.5}};
+const isValidWhNumber=Number.isFinite;
 let occurrenceCalls=0, renders=0;
 const localDateKey = d => d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 const parseJobDate = d => new Date(d+'T00:00:00');
@@ -3707,11 +3745,23 @@ try {
     action.remove();
     renderSchedule(); renderJobList();
     const calls=occurrenceCalls;
+    check(document.querySelector('#scheduleBody .wh-m')?.textContent==='M-8h'&&document.querySelector('#scheduleBody .wh-s')?.textContent==='S-7.5h','work hours visible without opening work hours modal');
     const createElement=document.createElement;
     let created=0;
     document.createElement=function(...args){created++;return createElement.apply(this,args);};
     try{renderJobList();}finally{document.createElement=createElement;}
     check(created===0,'unchanged sidebar must not rebuild cards');
+    const countCalendarCreates = () => {
+        const createdNodes=[];
+        document.createElement=function(...args){
+            const node=createElement.apply(this,args);
+            createdNodes.push(node);return node;
+        };
+        try { renderSchedule(); } finally { document.createElement=createElement; }
+        return createdNodes.filter(node=>node.classList.contains('schedule-item')).length;
+    };
+    const totalCards=document.querySelectorAll('#scheduleBody .schedule-item').length;
+    check(countCalendarCreates()===0,'unchanged calendar must not recreate cards');
     const first=document.querySelector('.schedule-item[data-render-key="task:j0:2026-11-16"]');
     const unaffected=document.querySelector('.schedule-item[data-render-key="task:j1:2026-11-16"]');
     const sidebar=document.querySelector('#jobList [data-render-key="task:j1"]');
@@ -3722,7 +3772,9 @@ try {
     const today=document.querySelector('#todayJobsList [data-render-key="task:j1:2026-11-16"]');
     const timeline=document.querySelector('#todayTimelineView [data-render-key="task:j1:2026-11-16"]');
     jobs=jobs.map(j=>j.id==='j0'?{...j,title:'Edited title',duration:45}:({...j})); filteredJobs=jobs;
-    renderSchedule(); renderJobList();
+    const changedCards=countCalendarCreates();
+    renderJobList();
+    check(changedCards===document.querySelectorAll('#scheduleBody .schedule-item[data-render-key^="task:j0:"]').length,'only edited occurrences should create cards');
     check(occurrenceCalls===calls+1,'one edited job recalculates only once across views');
     check(document.querySelector('.schedule-item[data-render-key="task:j1:2026-11-16"]')===unaffected,'keep unchanged calendar node');
     check(document.querySelector('#jobList [data-render-key="task:j1"]')===sidebar,'keep unchanged sidebar node');
@@ -3760,6 +3812,16 @@ try {
     currentUser.workShift='night';
     jobs=[{id:'night',title:'Night',type:'daily',date:'2026-11-16',time:'23:30',duration:120},{id:'morning',title:'Morning',type:'daily',date:'2026-11-16',time:'02:00',duration:60}]; filteredJobs=jobs;
     instant=new NativeDate(2026,10,17,23,45); renderSchedule();
+    const calendar=document.getElementById('scheduleBody');
+    const monday=calendar.rows[0].cells[0];
+    showSunday=false;renderSchedule();
+    check([...calendar.rows].every(row=>row.cells.length===6),'hide both Sundays');
+    showSunday=true;renderSchedule();
+    check(calendar.rows[0].cells[0]===monday&&calendar.rows[1].cells[6].dataset.renderKey==='2026-11-29','restore Sundays without replacing Monday');
+    instant=new NativeDate(2026,10,23,12);renderSchedule();
+    check(calendar.rows[0].cells[0].dataset.renderKey==='2026-11-23'&&!calendar.contains(monday),'new week replaces old date targets');
+    check([...calendar.querySelectorAll('.schedule-item')].every(card=>card.dataset.clockDay===card.parentElement.dataset.renderKey),'cards stay in their own date cells');
+    instant=new NativeDate(2026,10,17,23,45);renderSchedule();
     let night=document.querySelector('#todayJobsList [data-today-job-id="night"]');
     check(night.classList.contains('active'),'night active before midnight');
     instant=new NativeDate(2026,10,18,0,15); refreshRenderedClock();
@@ -3808,7 +3870,7 @@ try {
     frame.style.width='1300px'; await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
     check(frame.contentWindow.getComputedStyle(detail).display!=='none','desktop always shows upcoming leave');
     frame.remove();
-    document.body.innerHTML='<pre id="result">PASS: button feedback and rapid reuse; 200 jobs; shared cache, one-job invalidation, DOM identity, current listeners, clock states, overrides, deletion and day/night rollover, event content, theme contrast and mobile collapse</pre>';
+    document.body.innerHTML='<pre id="result">PASS: button feedback and rapid reuse; 200 jobs, '+changedCards+' of '+totalCards+' cards rebuilt on one edit; shared cache, one-job invalidation, DOM identity, current listeners, clock states, overrides, deletion and day/night rollover, event content, theme contrast and mobile collapse</pre>';
 } catch(error) { document.body.innerHTML='<pre id="result">FAIL: '+error.stack+'</pre>'; }
 `;
 try {

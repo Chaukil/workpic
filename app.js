@@ -241,14 +241,15 @@ function reconcileChildren(target, incoming) {
     const previous = [...target.childNodes];
     const keyed = new Map(previous.filter(key).map(node => [key(node), node]));
     let cursor = target.firstChild;
-    for (const fresh of [...incoming.childNodes]) {
+    for (const fresh of Array.isArray(incoming) ? incoming : [...incoming.childNodes]) {
         const id = key(fresh);
         let node = id ? keyed.get(id) : cursor;
         if (node && (key(node) !== id || node.nodeType !== fresh.nodeType || node.nodeName !== fresh.nodeName)) node = null;
         if (!node) node = fresh;
         else if (node.nodeType !== 1) {
             if (node.nodeValue !== fresh.nodeValue) node.nodeValue = fresh.nodeValue;
-        } else if (!node.isEqualNode(fresh)) {
+        } else if (node !== fresh && (fresh.jobSignature !== node.jobSignature ||
+            fresh.occurrenceSignature !== node.occurrenceSignature || !node.isEqualNode(fresh))) {
             // Job cards have closures over their rendered data; replace changed cards.
             if (id && id.startsWith('task:')) node = fresh;
             else {
@@ -1667,6 +1668,9 @@ let workHoursModal;
 let workHoursModalOpen = false;
 let workHoursMap = {};           // { 'YYYY-MM-DD': { date, motion, station, ... } }
 let scheduleWorkHoursMap = {};
+let fixedWorkHours = [];
+let fixedWorkHoursRange = '';
+let unsubscribeFixedWorkHours = null;
 let unsubscribeWorkHours = null;
 let workHoursParsed = [];        // kết quả phân tích ô dán
 
@@ -5215,6 +5219,11 @@ function handleSignedOut() {
     unsubscribeFixedDayOffs = null;
     fixedDayOffRange = '';
     fixedDayOffs = null;
+    unsubscribeFixedWorkHours?.();
+    unsubscribeFixedWorkHours = null;
+    fixedWorkHoursRange = '';
+    fixedWorkHours = [];
+    scheduleWorkHoursMap = {};
     dayOffSelected = new Set();
     if (unsubscribeWorkHours) {
         unsubscribeWorkHours();
@@ -5397,12 +5406,15 @@ document.addEventListener('DOMContentLoaded', function () {
             setTimeout(clean, 120);
             setTimeout(clean, 500);
             setTimeout(clean, 1200);
+            if(el.dataset.autofillBound)return;
+            el.dataset.autofillBound='1';
             el.addEventListener('animationstart', clean); // Chrome trigger autofill qua animation
             el.addEventListener('change', clean);
         });
     }
 
     stripAutofillFromSearchInputs();
+    window.addEventListener('pageshow',event=>{if(event.persisted)stripAutofillFromSearchInputs();});
 
     document.getElementById('salaryCalcModal').addEventListener('input', (e) => {
         if (MONEY_INPUT_IDS.includes(e.target.id)) {
@@ -6172,23 +6184,15 @@ function renderSchedule() {
 
     const liveBody = document.getElementById('scheduleBody');
     const liveHeader = document.getElementById('scheduleHeader');
-    const scheduleBody = document.createElement('tbody');
     const scheduleHeader = document.createElement('tr');
-
-    scheduleBody.innerHTML = '';
-    scheduleHeader.innerHTML = '';
+    const jobSignatures = new WeakMap();
 
     // Tính khoảng thời gian: Hôm nay - 2 tuần sau
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-
-    // Get current time for comparison (giờ:phút hiện tại)
-    const now = new Date();
-    const currentHours = now.getHours();
-    const currentMinutes = now.getMinutes();
+    const todayDate = new Date();
+    todayDate.setHours(0, 0, 0, 0);
 
     // Bắt đầu từ thứ 2 tuần này
-    const startDate = fixedScheduleMonday(today);
+    const startDate = fixedScheduleMonday(todayDate);
 
     // 2 tuần
     const totalWeeks = 2;
@@ -6217,34 +6221,28 @@ function renderSchedule() {
     const daysToShow = showSunday ? 7 : 6;
 
     for (let week = 0; week < totalWeeks; week++) {
-        const row = document.createElement('tr');
+        const row = liveBody.rows[week] || liveBody.insertRow();
 
         for (let day = 0; day < daysToShow; day++) {
             const currentDate = new Date(startDate);
             currentDate.setDate(startDate.getDate() + (week * 7) + day);
 
-            const cell = document.createElement('td');
             const dateStr = localDateKey(currentDate);
-            cell.dataset.renderKey = dateStr;
-
-            // Normalize dates for comparison (set to midnight)
-            const cellDate = new Date(currentDate);
-            cellDate.setHours(0, 0, 0, 0);
-
-            const todayDate = new Date(today);
-            todayDate.setHours(0, 0, 0, 0);
-
+            const cellDate = currentDate;
+            const previous = row.cells[day];
+            const sameDate = previous?.dataset.renderKey === dateStr;
+            const cell = sameDate ? previous : document.createElement('td');
+            const content = [];
+            const existing = new Map();
+            for (const child of cell.children) {
+                if (child.dataset.renderKey) existing.set(child.dataset.renderKey, child);
+            }
+            if (!sameDate) cell.dataset.renderKey = dateStr;
             const offDoc = myOffMap[dateStr] || null;
             const holiday = getHolidayName(currentDate);
-            if (holiday) cell.classList.add('calendar-holiday-cell');
-
-            // Ngày off: tô sọc đỏ; ngày thường: highlight hôm nay
-            if (offDoc) {
-                cell.classList.add('day-off-cell');
-            }
-            if (cellDate.getTime() === todayDate.getTime()) {
-                cell.classList.add('today-cell');
-            }
+            cell.classList.toggle('calendar-holiday-cell', !!holiday);
+            cell.classList.toggle('day-off-cell', !!offDoc);
+            cell.classList.toggle('today-cell', cellDate.getTime() === todayDate.getTime());
 
             // Date header
             const dateHeader = document.createElement('div');
@@ -6264,50 +6262,49 @@ function renderSchedule() {
             }
             const whBadge = badges.length ? `<span class="wh-badges">${badges.join('')}</span>` : '';
             dateHeader.innerHTML = `<span class="date-header-left"><i class="bi bi-calendar-day"></i> ${formatDateShort(currentDate)}${offDoc ? '<span class="day-off-badge">OFF</span>' : ''}</span>${whBadge}`;
-            cell.appendChild(dateHeader);
+            content.push(dateHeader);
             if (holiday) {
                 const note = document.createElement('div');
                 note.className = 'calendar-holiday-label';
                 note.textContent = holiday;
                 note.title = holiday;
-                cell.appendChild(note);
+                content.push(note);
             }
 
-            // ===== KÉO-THẢ: ô ngày nhận drop =====
-            cell.addEventListener('dragover', (e) => {
-                e.preventDefault();
-                e.dataTransfer.dropEffect = 'move';
-                cell.classList.add('drag-over');
-            });
-            cell.addEventListener('dragleave', (e) => {
-                if (!cell.contains(e.relatedTarget)) cell.classList.remove('drag-over');
-            });
-            cell.addEventListener('drop', async (e) => {
-                e.preventDefault();
-                cell.classList.remove('drag-over');
-                try {
-                    const raw = e.dataTransfer.getData('text/plain') || '{}';
-                    const data = JSON.parse(raw);
-                    if (!data.jobId || !data.originDate) return;
-                    await moveJobToDate(data.jobId, data.originDate, dateStr);
-                } catch (err) {
-                    console.error('Lỗi drop task:', err);
-                }
-            });
-            // ===== HẾT KÉO-THẢ =====
+            if (!sameDate) {
+                cell.addEventListener('dragover', (e) => {
+                    e.preventDefault();
+                    e.dataTransfer.dropEffect = 'move';
+                    cell.classList.add('drag-over');
+                });
+                cell.addEventListener('dragleave', (e) => {
+                    if (!cell.contains(e.relatedTarget)) cell.classList.remove('drag-over');
+                });
+                cell.addEventListener('drop', async (e) => {
+                    e.preventDefault();
+                    cell.classList.remove('drag-over');
+                    try {
+                        const raw = e.dataTransfer.getData('text/plain') || '{}';
+                        const data = JSON.parse(raw);
+                        if (!data.jobId || !data.originDate) return;
+                        await moveJobToDate(data.jobId, data.originDate, dateStr);
+                    } catch (err) {
+                        console.error('Lỗi drop task:', err);
+                    }
+                });
+            }
 
             if (offDoc) {
                 const offNote = document.createElement('div');
                 offNote.className = 'day-off-note';
                 offNote.title = offDoc.reason || '';
                 offNote.innerHTML = `<i class="bi bi-calendar-x-fill"></i> ${escapeHtml(offDoc.reason || 'Nghỉ')}`;
-                cell.appendChild(offNote);
+                content.push(offNote);
             }
 
             // Add jobs for this date - SORTED BY TIME
-            let dayJobs = jobsByDate[dateStr] || [];
+            const dayJobs = jobsByDate[dateStr] || [];
 
-            // Sort jobs by time (HH:MM)
             // Sort jobs by time (HH:MM)
             dayJobs.sort((a, b) => {
                 // Job dời từ ngày off sang luôn nằm cuối ngày
@@ -6334,7 +6331,7 @@ function renderSchedule() {
                 emptyMsg.style.opacity = '0.4';
                 emptyMsg.style.fontSize = '0.7rem';
                 emptyMsg.textContent = '-';
-                cell.appendChild(emptyMsg);
+                content.push(emptyMsg);
             } else {
                 dayJobs.forEach(entry => {
                     const job = entry.job;
@@ -6384,9 +6381,20 @@ function renderSchedule() {
                     if (isCompleted) extraClasses.push('completed');
                     else if (tickMode && timeClass === 'past') extraClasses.push('pending-done');
 
+                    const key = 'task:' + job.id + ':' + entry.originDate;
+                    if (!jobSignatures.has(job)) jobSignatures.set(job, JSON.stringify(job));
+                    const signature = JSON.stringify([jobRealDate.getTime(), timeClass, tickMode, isCompleted,
+                        entry.overrideTime, entry.note, entry.movedFrom, entry.shiftedFrom, entry.snoozeUntil, snoozeActive]);
+                    const previousCard = existing.get(key);
+                    if (previousCard && previousCard.jobSignature === jobSignatures.get(job)
+                        && previousCard.occurrenceSignature === signature) {
+                        content.push(previousCard);
+                        return;
+                    }
                     const scheduleItem = document.createElement('div');
-                    scheduleItem.dataset.renderKey = `task:${job.id}:${entry.originDate}`;
-                    scheduleItem.dataset.renderSignature = JSON.stringify(job);
+                    scheduleItem.dataset.renderKey = key;
+                    scheduleItem.jobSignature = jobSignatures.get(job);
+                    scheduleItem.occurrenceSignature = signature;
                     scheduleItem.dataset.clockStart = jobRealDate.getTime();
                     scheduleItem.dataset.clockEnd = jobRealDate.getTime() + getJobDuration(job) * 60000;
                     scheduleItem.dataset.clockDay = dateStr;
@@ -6489,7 +6497,7 @@ function renderSchedule() {
                         openDayOverridePopover(job, entry.originDate, e.currentTarget);
                     });
 
-                    cell.appendChild(scheduleItem);
+                    content.push(scheduleItem);
                 });
             }
 
@@ -6504,17 +6512,18 @@ function renderSchedule() {
                     await openDayOffModal();
                     openPersonalEventEditor(dateStr, entry.id);
                 });
-                cell.appendChild(button);
+                content.push(button);
             });
 
 
-            row.appendChild(cell);
+            reconcileChildren(cell, content);
+            if (!previous) row.appendChild(cell);
+            else if (!sameDate) previous.replaceWith(cell);
         }
-
-        scheduleBody.appendChild(row);
+        while (row.cells.length > daysToShow) row.deleteCell(-1);
     }
     reconcileChildren(liveHeader, scheduleHeader);
-    reconcileChildren(liveBody, scheduleBody);
+    while (liveBody.rows.length > totalWeeks) liveBody.deleteRow(-1);
 }
 
 // ============================================================
@@ -12191,7 +12200,7 @@ function createAttendancePet3D(buttonId='attendancePetSwimmer',artId='attendance
     }
     function buildArenaPlatform(s,opponent,sharedFloor){
         const T=s.THREE,platform=new T.Group();
-        const floorY=sharedFloor?-1.15:-1.25,accent=opponent?'#ed9e66':'#68d3e7';
+        const floorY=sharedFloor?-1.05:-1.12,accent=opponent?'#ed9e66':'#68d3e7';
         if(!sharedFloor){
             const tier=(top,bottom,height,offset,color)=>{
                 const mesh=new T.Mesh(new T.CylinderGeometry(top,bottom,height,8),
@@ -12339,6 +12348,7 @@ function createAttendancePet3D(buttonId='attendancePetSwimmer',artId='attendance
         const arenaWidth=s.sharedFloor?s.button.closest('.pet-team-formation').clientWidth:0;
         const key=`${width}:${height}:${!!preview}:${arenaWidth}`;
         if(s.sizeKey===key)return;s.sizeKey=key;
+        s.orbitModelId=null;
         // Give arena attacks extra canvas space without changing their on-screen scale.
         const renderWidth=arena?Math.ceil(arenaWidth?arenaWidth*2:s.button.clientWidth*2.8):width;
         const renderHeight=arena?Math.ceil(height*(fitArena?2.2:1.4)):height;
@@ -12412,7 +12422,9 @@ function createAttendancePet3D(buttonId='attendancePetSwimmer',artId='attendance
             const walking=mode==='walk'&&Math.abs(s.x-previousX)>.01;
             const bob=reduced||mode==='rest'?0:mode==='walk'?(walking?Math.abs(Math.sin(s.t*5))*1.5:0):Math.sin(s.t*(mode==='fly'?3:1.7))*(mode==='fly'?7:4);
             if(!staged){
-                button.style.transform=`translate3d(${s.x}px,${Math.max(minY,Math.min(maxY,s.y+bob))}px,0)`;
+                const lift=Math.max(minY,Math.min(maxY,s.y+bob))-s.y;
+                button.style.transform=`translate3d(${s.x}px,${s.y}px,0)`;
+                button.firstElementChild.style.translate='0 '+lift.toFixed(2)+'px';
                 const bubbleHalf=Math.min(190,window.innerWidth-16)/2;
                 const bubbleX=Math.round(Math.max(bubbleHalf+8,Math.min(window.innerWidth-bubbleHalf-8,s.x+s.width/2))-s.x);
                 if(bubbleX!==s.bubbleX){
@@ -12490,8 +12502,9 @@ function createAttendancePet3D(buttonId='attendancePetSwimmer',artId='attendance
                         Math.tan(camera.fov*Math.PI/360)*camera.position.z/camera.zoom;
                     const aspect=camera.isOrthographicCamera?camera.aspect/2.8:camera.aspect;
                     modelScale=Math.min(modelScale,halfHeight*1.24/(dimensions.y+width*.18),halfHeight*aspect*1.40/width);
-                    if(s.sharedFloor)modelScale*=.84;
+                    if(s.sharedFloor)modelScale*=.76;
                 }
+                if(arena&&!s.sharedFloor)modelScale*=.88;
                 s.model.scale.setScalar(modelScale);
                 if(s.divineGlow){
                     const cycle=s.t%3.1,beat=Math.min(2,Math.floor(cycle/.8));
@@ -12639,17 +12652,12 @@ function createAttendancePet3D(buttonId='attendancePetSwimmer',artId='attendance
                 }
                 if(s.contactShadow){
                     const model=s.model;
-                    if(model.userData.arenaBottom===undefined){
-                        const bounds=new s.THREE.Box3().setFromObject(model);
-                        model.userData.arenaBottom=(bounds.min.y-model.position.y)/Math.max(.01,model.scale.y);
-                    }
-                    const height=Math.max(0,s.model.position.y),size=Math.min(1.34,Math.max(.52,s.model.scale.x));
-                    const bottom=framing?model.userData.previewFoot:model.userData.arenaBottom;
-                    const groundOffset=s.arenaFloorY+.045-bottom*model.scale.y;
-                    model.position.y+=framing?groundOffset:Math.max(0,groundOffset);
-                    s.contactShadow.position.x=s.model.position.x*.63;
-                    s.contactShadow.scale.setScalar(size*(1+height*.18));
-                    s.contactShadow.material.opacity=Math.max(.32,1-height*.65);
+                    const bottom=model.userData.previewFoot??0;
+                    const distance=Math.hypot(model.position.x,model.position.y);
+                    model.position.y+=s.arenaFloorY+.045-bottom*model.scale.y;
+                    // The shadow belongs to the fixed platform, not to the animated pose.
+                    s.contactShadow.scale.setScalar(Math.min(1.34,Math.max(.52,modelScale)));
+                    s.contactShadow.material.opacity=Math.max(.12,1-distance*.65);
                     s.contactShadow.visible=s.model.visible;
                 }
                 for(const {smoke,x,y,z,phase} of s.weaponSmoke){
@@ -12660,27 +12668,18 @@ function createAttendancePet3D(buttonId='attendancePetSwimmer',artId='attendance
                     smoke.material.rotation=phase*6+age*.8;
                 }
                 s.renderer.render(s.scene,presentation==='showcase'?(s.rankingCamera||s.camera):s.camera);
-                if(!s.previewMode&&s.button.classList.contains('has-pet-orbit')&&s.model.userData.previewFoot!==undefined){
+                // Anchor the rotating floor once per model and viewport, never during a cast.
+                if(s.orbitModelId!==s.model.id&&!s.previewAttack&&s.model.userData.previewFoot!==undefined&&
+                    (s.previewMode||s.button.classList.contains('has-pet-orbit'))){
+                    const preview=s.previewMode?document.getElementById(previewId):null;
+                    const host=preview?.parentElement||s.button;
                     const foot=(s.orbitPoint||=new s.THREE.Vector3()).set(0,s.model.userData.previewFoot,0);
-                    foot.applyMatrix4(s.model.matrixWorld).project(s.rankingCamera||s.camera);
-                    const position=Math.max(55,Math.min(91,(1-foot.y)*50-1)).toFixed(1)+'%';
-                    if(position!==s.orbitPosition){
-                        s.orbitPosition=position;
-                        s.button.style.setProperty('--orbit-foot',position);
-                    }
-                }
-                if(s.previewMode&&!s.previewAttack&&s.model.userData.previewFoot!==undefined){
-                    const preview=document.getElementById(previewId);
-                    const foot=(s.previewFootPoint||=new s.THREE.Vector3()).set(0,s.model.userData.previewFoot,0);
-                    foot.applyMatrix4(s.model.matrixWorld).project(s.camera);
-                    const position=Math.min(96,Math.max(55,(1-foot.y)*50+13)).toFixed(1)+'%';
-                    if(preview&&position!==s.previewFootCss){
-                        s.previewFootCss=position;
-                        preview.style.setProperty('--pet-preview-foot',position);
-                        // Include the canvas's 10% vertical offset and a small gap below the feet.
-                        const orbitFoot=Math.min(90,Math.max(55,(1-foot.y)*50+11));
-                        preview.parentElement.style.setProperty('--orbit-foot',orbitFoot.toFixed(1)+'%');
-                    }
+                    foot.applyMatrix4(s.model.matrixWorld).project(preview?s.camera:(s.rankingCamera||s.camera));
+                    const y=(1-foot.y)*50+(preview?11:0);
+                    const position=Math.min(90,Math.max(55,y)).toFixed(1)+'%';
+                    preview?.style.setProperty('--pet-preview-foot',position);
+                    host.style.setProperty('--orbit-foot',position);
+                    s.orbitModelId=s.model.id;
                 }
             }
         };
@@ -15014,7 +15013,7 @@ const PetBattleGame=(()=>{
                         ${lobby&&prepared&&captain?'<span class="pet-battle-ready-tag" aria-hidden="true">Đại diện</span>':''}</div>
                     ${readyAction?'<div class="pet-battle-actions pet-team-slot-ready">'+readyAction+'</div>':''}
                     ${guardian?`<small class="pet-team-guardian">${escapeHtml(guardian.icon+' '+guardian.label)}</small>`:''}
-                    ${inCombat?`<small id="petTeamCast${index}" class="pet-team-guardian" hidden></small><small id="petTeamEffects${index}" hidden></small><small id="petTeamMatchup${index}" hidden></small>`:''}
+                    ${inCombat?`<div class="pet-team-status-lines"><small id="petTeamCast${index}" class="pet-team-guardian" hidden></small><small id="petTeamEffects${index}" hidden></small><small id="petTeamMatchup${index}" hidden></small></div>`:''}
 
                     ${actions?'<div class="pet-battle-actions">'+actions+'</div>':''}
                     ${lobby&&ownSlot&&captain?'<span class="pet-team-rps-confirmation" role="status">Tôi sẽ oẳn tù tì nè</span>':''}</div>`;
@@ -16860,6 +16859,7 @@ const PetBattleGame=(()=>{
         if(draft||incoming)syncDraftControls();
         if(!m){disposeModels();if(!state.botDraft||!state.bot)renderStatComparison([],[]);return;}
         const inCombat=m.status==='fighting'||m.status==='finished';
+        el('petBattleRoom').classList.toggle('in-combat',inCombat);
         const hideGuardianIdentity=!m.bot;
         el('petBattleRoom').classList.toggle('is-human-duel',hideGuardianIdentity);
         const effectiveStats=m.players.map((p,i)=>petBattleEffectiveStats(p,m.players[1-i]));
@@ -18026,10 +18026,39 @@ function showNotification(title, message, isSystemNotification = false, type = '
 
 }
 
+function listenFixedWorkHours(now) {
+    const uid=currentUser?.uid;
+    if(!uid||!accessControl.can('jobs'))return;
+    const monday=fixedScheduleMonday(now),upper=new Date(monday);
+    upper.setDate(upper.getDate()+14);
+    // A night shift before 07:00 on Monday still belongs to Sunday.
+    const lower=new Date(Math.min(monday.getTime(),getTodayShift(now).date.getTime()));
+    const start=localDateKey(lower),end=localDateKey(upper);
+    const key=uid+':'+start+':'+end;
+    if(fixedWorkHoursRange===key)return;
+    unsubscribeFixedWorkHours?.();
+    fixedWorkHoursRange=key;
+    const q=query(collection(db,WORKHOURS_COLLECTION),where('date','>=',start),where('date','<',end));
+    unsubscribeFixedWorkHours=onSnapshot(q,snapshot=>{
+        if(fixedWorkHoursRange!==key||currentUser?.uid!==uid)return;
+        fixedWorkHours=snapshot.docs.map(doc=>{
+            const data=doc.data();
+            return {date:data.date,department:resolveWorkHoursDept(doc.id,data),motion:data.motion,station:data.station};
+        });
+        const previous=scheduleWorkHoursMap;
+        rebuildScheduleWorkHoursMap();
+        if(JSON.stringify(previous)!==JSON.stringify(scheduleWorkHoursMap))renderSchedule();
+    },error=>{
+        if(fixedWorkHoursRange!==key)return;
+        fixedWorkHoursRange='';
+        console.warn('Không tải được giờ làm việc cho lịch cố định.',error);
+    });
+}
+
 function rebuildScheduleWorkHoursMap() {
     const map = {};
     const myDept = String((currentUser && currentUser.department) || '').trim();
-    workHoursAll.forEach(w => {
+    fixedWorkHours.forEach(w => {
         if (String(w.department || '').trim() === myDept) map[w.date] = w;
     });
     scheduleWorkHoursMap = map;
@@ -18600,6 +18629,7 @@ function refreshUiForCurrentTime() {
 
     lastUiRefreshMinute = minuteKey;
     listenFixedDayOffs(now);
+    listenFixedWorkHours(now);
     refreshRenderedClock();
 }
 
@@ -20683,8 +20713,6 @@ function listenWorkHours() {
         });
         workHoursAll = all;
         rebuildWorkHoursMap();
-        rebuildScheduleWorkHoursMap();
-        renderSchedule();
         if (workHoursModalOpen) { renderWorkHoursSaved(); renderWorkHoursPreview(); }
     }, (error) => {
         showNotification('Lỗi', 'Không tải được giờ làm việc.', false, 'danger');
