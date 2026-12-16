@@ -2292,6 +2292,26 @@ test('feeding grants XP every two hours but never postpones the attendance death
  assert.equal(transitionAttendancePet(lateFed,'feed',midnight).changed,false,'crossing midnight does not reset feeding cooldown');
 });
 
+test('Lv40 unlocks feeding the whole household once every feeding cycle',()=>{
+ const now=Date.UTC(2026,10,20,8),base={...newAttendancePet(now-7200000),lastFedAt:null,feedingXp:0,weightGrams:2000,eggGrantedAt:now};
+ const locked=transitionPetHousehold({...base,companions:[{...base,id:'low',checkins:100}]},'feed-all',now);
+ assert.equal(locked.result,'feed-all-locked');
+ assert.equal(locked.changed,false);
+ const herd={...base,id:'base',checkins:390,branch:'dino',companions:[
+  {...base,id:'veteran',checkins:390,branch:'bird'},
+  {...base,id:'other',checkins:100,branch:'fish'}
+ ]};
+ const fed=transitionPetHousehold(herd,'feed-all',now);
+ assert.equal(fed.result,'fed-all');
+ assert.equal(fed.changed,true);
+ const records=attendancePetRecords(fed.pet,now);
+ assert.equal(records.length,3);
+ assert.ok(records.every(p=>attendancePetView(p,now).hungry===false||attendancePetView(p,now).egg));
+ assert.ok(records.every(p=>attendancePetView(p,now).egg||attendancePetView(p,now).feedingXp===1));
+ assert.ok(records.every(p=>attendancePetView(p,now).egg||attendancePetView(p,now).weightGrams===2200));
+ assert.equal(transitionPetHousehold(fed.pet,'feed-all',now+3600000).result,'already-fed-all');
+});
+
 test('level 30 grants exactly one new egg and attendance cares for all living pets once a day', () => {
  const now=Date.UTC(2026,10,20,6),lastDay=now-86400000;
  let root={...newAttendancePet(now-7200000),checkins:288,feedingXp:1,branch:'fish',nickname:'Ocean',lastCheckinAt:lastDay,lastCheckinDay:attendancePetDay(lastDay)};

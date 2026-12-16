@@ -665,7 +665,19 @@ function transitionPetHousehold(raw,action,now=Date.now(),targetId=null,adminLev
     if(targetId&&!records.some(p=>p.id===targetId))return {pet:raw,changed:false,result:'missing-pet',spawned:0};
     let day=attendancePetHouseholdDay(raw,now),at=Number(raw?.attendanceAt)||Number(raw?.lastCheckinAt)||null;
     let changed=initial.changed,result='ready';
-    if(adminLevel!==null&&action!=='feed'){
+    if(action==='feed-all'){
+        if(!records.some(record=>!attendancePetView(record,now).egg&&attendancePetView(record,now).level>=40)){
+            return {pet:raw,changed:false,result:'feed-all-locked',spawned:0};
+        }
+        let fed=0;
+        for(let i=0;i<records.length;i++){
+            const view=attendancePetView(records[i],now);
+            if(view.egg||view.dead||!view.hungry)continue;
+            const change=transitionAttendancePet(records[i],'feed',now);
+            if(change.changed){records[i]=change.pet;fed++;changed=true;}
+        }
+        result=fed?'fed-all':'already-fed-all';
+    }else if(adminLevel!==null&&action!=='feed'){
         if(action==='checkin')return transitionPetHousehold(raw,'checkin',now,targetId);
         if(action==='revive'){
             for(const [i,record] of records.entries()){
@@ -13421,7 +13433,6 @@ function renderPetAdminSummary(changedAction=null) {
                 if(attendancePetData){
                     const current=selectedAttendancePetView();
                     if(petAwakeningState(current).key===state.key){
-                        document.getElementById('petAuraToggle').dataset.off='false';
                         renderPetAwakening(current);
                     }
                 }
@@ -13972,7 +13983,7 @@ async function checkPetHungerNotifications(now=Date.now()){
 }
 function renderPetHungerBubble(button,view){
     const aura=petAwakeningState(view);
-    setPetOrbit(button,aura.unlocked&&document.getElementById('petAuraToggle').dataset.off!=='true'?aura.color:null);
+    setPetOrbit(button,aura.unlocked?aura.color:null);
     const now=Date.now(),victoryUntil=Number(view.pet.victoryAuraUntil)||0;
     const defeatUntil=Number(view.pet.defeatAuraUntil)||0;
     const wins=petBattleAuraStreak(view.pet,'win'),losses=petBattleAuraStreak(view.pet,'loss');
@@ -14351,6 +14362,20 @@ function drawCrownTitle(host,rank) {
     const script=host.querySelector('.crown-script');
     if(!script || script.dataset.title===rank)return;
     const glyphs={
+        A:'M0 14L5 0 10 14M2 9H8',
+        B:'M0 0H6L10 3V6L7 7 10 9V11L6 14H0ZM0 7H6',
+        E:'M10 0H0V14H10M0 7H8',
+        F:'M0 14V0H10M0 7H8',
+        J:'M0 10L2 14H7L10 11V0',
+        K:'M0 0V14M10 0L0 7 10 14',
+        P:'M0 14V0H6L10 4V7L6 10H0',
+        R:'M0 14V0H6L10 4V7L6 10H0M6 10L10 14',
+        S:'M10 3L7 0H3L0 3V5L3 7H7L10 9V11L7 14H3L0 11',
+        V:'M0 0L5 14 10 0',
+        W:'M0 0L2 14 5 7 8 14 10 0',
+        X:'M0 0L10 14M10 0L0 14',
+        Y:'M0 0L5 7 10 0M5 7V14',
+        Z:'M0 0H10L0 14H10',
         T:'M0 2V0H10V2M5 0V14M3 14H7',
         H:'M0 0V14M10 0V14M0 7H10',
         N:'M0 14V0L10 14V0',
@@ -14366,13 +14391,60 @@ function drawCrownTitle(host,rank) {
     };
     const a='M0 14L5 0 10 14M2 9H8',hat='M2 -3L5 -5 8 -3';
     glyphs.Á=a+'M4 -3L7 -6';
+    glyphs.À=a+'M3 -3L7 -3';
+    glyphs.Ạ=a+'M5 17.5v.4';
+    glyphs.Ă='M0 14L5 0 10 14M2 9H8'+hat;
+    glyphs.Ằ='M0 14L5 0 10 14M2 9H8'+hat+'M3 -7L7 -7';
+    glyphs.Ắ='M0 14L5 0 10 14M2 9H8'+hat+'M4 -3L7 -6';
+    glyphs.Ắ='M0 14L5 0 10 14M2 9H8'+hat+'M4 -3L7 -6';
     glyphs.Â=a+hat;
+    glyphs.Ấ=a+hat+'M4 -3L7 -6';
+    glyphs.Ẩ=a+hat+'M9 -7q4 -1 1 2';
     glyphs.Ầ=a+hat+'M0 -7L2 -5.5';
+    glyphs.Ẫ=a+hat+'M2 -7q3 -3 6 0';
+    glyphs.Ậ=a+hat+'M5 17.5v.4';
+    glyphs.Ả='M0 14L5 0 10 14M2 9H8M9 -7q4 -1 1 2';
+    glyphs.Ạ=a+'M5 17.5v.4';
     glyphs.Ú=glyphs.U+'M4 -3L7 -6';
+    glyphs.Ù=glyphs.U+'M3 -3L7 -3';
+    glyphs.Ủ=glyphs.U+'M9 -7q4 -1 1 2';
+    glyphs.Ụ=glyphs.U+'M5 17.5v.4';
+    glyphs.Ư='M0 0V11L3 14H7L10 11V0M10 7H13';
+    glyphs.Ứ=glyphs.Ư+'M4 -3L7 -6';
+    glyphs.Ừ=glyphs.Ư+'M3 -3L7 -3';
+    glyphs.Ữ=glyphs.Ư+'M9 -7q4 -1 1 2';
+    glyphs.Ự=glyphs.Ư+'M5 17.5v.4';
     glyphs.Ị=glyphs.I+'M5 17.5v.4';
     glyphs.Ộ=glyphs.O+hat+'M5 17.5v.4';
+    glyphs.Ô=glyphs.O+hat;
+    glyphs.Ồ=glyphs.O+hat+'M3 -3L7 -3';
+    glyphs.Ố=glyphs.O+hat+'M4 -3L7 -6';
+    glyphs.Ổ=glyphs.O+hat+'M9 -7q4 -1 1 2';
+    glyphs.Ỗ=glyphs.O+hat+'M2 -7q3 -3 6 0';
+    glyphs.Ơ=glyphs.O+'M10 7H13';
+    glyphs.Ờ=glyphs.Ơ+'M3 -3L7 -3';
+    glyphs.Ớ=glyphs.Ơ+'M4 -3L7 -6';
+    glyphs.Ở=glyphs.Ơ+'M9 -7q4 -1 1 2';
+    glyphs.Ỡ=glyphs.Ơ+'M2 -7q3 -3 6 0';
+    glyphs.Ợ=glyphs.Ơ+'M5 17.5v.4';
     glyphs.Ể='M10 0H0V14H10M0 7H8'+hat+'M9 -7q4 -1 1 2';
+    glyphs.E='M10 0H0V14H10M0 7H8';
+    glyphs.È=glyphs.E+'M3 -3L7 -3';
+    glyphs.É=glyphs.E+'M4 -3L7 -6';
+    glyphs.Ẻ=glyphs.E+'M9 -7q4 -1 1 2';
+    glyphs.Ẽ=glyphs.E+'M2 -7q3 -3 6 0';
+    glyphs.Ẹ=glyphs.E+'M5 17.5v.4';
+    glyphs.Ê=glyphs.E+hat;
+    glyphs.Ề=glyphs.Ê+'M3 -7L7 -7';
+    glyphs.Ế=glyphs.Ê+'M4 -3L7 -6';
+    glyphs.Ể=glyphs.Ê+'M9 -7q4 -1 1 2';
+    glyphs.Ễ=glyphs.Ê+'M2 -7q3 -3 6 0';
+    glyphs.Ệ=glyphs.Ê+'M5 17.5v.4';
     glyphs.Q=glyphs.O+'M6 10L11 16';
+    glyphs.Ì=glyphs.I+'M3 -3L7 -3';
+    glyphs.Í=glyphs.I+'M4 -3L7 -6';
+    glyphs.Ỉ=glyphs.I+'M9 -7q4 -1 1 2';
+    glyphs.Ĩ=glyphs.I+'M2 -7q3 -3 6 0';
     const letters=Array.from(rank.toUpperCase());
     const lean={'Long Thần':-11,'Viêm Đế':-7,'Quái Thú':-5,'Quái Nhân':6}[rank]||0;
     const step=letters.length>8?15:16;
@@ -14414,31 +14486,14 @@ function petAwakeningState(view) {
 function renderPetAwakening(view) {
     const showcase = document.getElementById('petShowcase');
     if (!showcase) return;
-    const panel = document.getElementById('petAwakening');
-    const toggle = document.getElementById('petAuraToggle');
-    const {eligible,unlocked,label,color,rank}=petAwakeningState(view);
-    panel.hidden = !eligible;
-    toggle.hidden = !unlocked;
+    const {unlocked,color,rank}=petAwakeningState(view);
     showcase.style.setProperty('--aura', color);
     drawCrownTitle(showcase,rank);
     const petName=document.getElementById('attendancePetName');
     petName.style.setProperty('--aura',color);
-    const title = document.getElementById('petAwakeningTitle');
-    if (eligible && title.textContent !== label) title.textContent = label;
-    function update() {
-        const visible = !!unlocked && toggle.dataset.off !== 'true';
-        showcase.classList.toggle('awakened', visible);
-        setPetOrbit(showcase,visible?color:null);
-        petName.classList.toggle('awakened-name', visible);
-        toggle.setAttribute('aria-pressed', String(visible));
-        toggle.textContent = visible ? 'Ẩn hiệu ứng' : 'Hiện hiệu ứng';
-    }
-    toggle.onclick = () => {
-        toggle.dataset.off = String(toggle.dataset.off !== 'true');
-        update();
-        renderAttendancePet();
-    };
-    update();
+    showcase.classList.toggle('awakened', unlocked);
+    setPetOrbit(showcase,unlocked?color:null);
+    petName.classList.toggle('awakened-name', unlocked);
 }
 
 const petHatchDate=new Intl.DateTimeFormat('vi-VN',{timeZone:'Asia/Bangkok',dateStyle:'short',timeStyle:'medium'});
@@ -14534,6 +14589,13 @@ function renderAttendancePet() {
     checkin.textContent = checkedToday ? 'Đã điểm danh cả đàn hôm nay' : 'Điểm danh cả đàn · +1 XP';
     checkin.disabled = !attendancePetReady || attendancePetBusy || !attendancePetRecords(attendancePetData).some(p=>!attendancePetView(p).dead) || checkedToday;
     const feed = document.getElementById('attendancePetFeed');
+    const feedAll = document.getElementById('attendancePetFeedAll');
+    const allRecords=attendancePetRecords(attendancePetData,Date.now());
+    const unlockedFeedAll=allRecords.some(record=>!attendancePetView(record,Date.now()).egg&&attendancePetView(record,Date.now()).level>=40);
+    const hungryRecords=allRecords.filter(record=>!attendancePetView(record,Date.now()).egg&&!attendancePetView(record,Date.now()).dead&&attendancePetView(record,Date.now()).hungry).length;
+    feedAll.hidden=!unlockedFeedAll;
+    feedAll.textContent=hungryRecords?'Cho ăn cả đàn · +'+hungryRecords+' XP':'Cả đàn đã đủ no';
+    feedAll.disabled=!attendancePetReady||attendancePetBusy||hungryRecords===0;
     feed.textContent = view.dead ? 'Hồi sinh về trứng' : view.egg ? 'Đang ấp trứng' : view.hungry ? 'Cho ăn · +1 XP' : 'Chưa đói';
     renderRevivalButton(view);
     feed.disabled = !attendancePetReady || attendancePetBusy || (!view.dead && !view.hungry);
@@ -14629,7 +14691,7 @@ async function actOnAttendancePet(action,petId=selectedAttendancePetId) {
         }
         if(result.spawned&&action!=='feed')selectedAttendancePetId=attendancePetRecords(result.pet)[0].id;
         if(result.result==='renamed')delete document.getElementById('attendancePetNickname').dataset.dirty;
-        const messages = {checked:'Điểm danh thành công! Thêm một ngày tiến hóa.',fed:'Măm măm! Cảm ơn bạn đã cho ăn.',revived:'Đã hồi sinh! Trứng sẽ nở sau 1 giờ.',dead:'Thú cưng đã chết. Bấm Hồi sinh để bắt đầu lại.',egg:'Trứng chưa nở, chưa thể cho ăn.',alive:'Thú cưng đã được hồi sinh rồi.', 'already-checked':'Bạn đã điểm danh hôm nay.', 'already-fed':'Hôm nay đã cho ăn rồi. Hẹn ngày mai!'};
+        const messages = {checked:'Điểm danh thành công! Thêm một ngày tiến hóa.',fed:'Măm măm! Cảm ơn bạn đã cho ăn.', 'fed-all':'Đã cho cả đàn ăn, mọi thú đói đều nhận +1 XP và +0,2 kg.','feed-all-locked':'Cần ít nhất một thú cưng đạt cấp 40 để mở khóa cho ăn cả đàn.',revived:'Đã hồi sinh! Trứng sẽ nở sau 1 giờ.',dead:'Thú cưng đã chết. Bấm Hồi sinh để bắt đầu lại.',egg:'Trứng chưa nở, chưa thể cho ăn.',alive:'Thú cưng đã được hồi sinh rồi.', 'already-checked':'Bạn đã điểm danh hôm nay.', 'already-fed':'Hôm nay đã cho ăn rồi. Hẹn ngày mai!','already-fed-all':'Cả đàn đã đủ no.'};
         const after = selectedAttendancePetView();
         if(result.result==='branched')document.getElementById('attendancePetBranchDialog').close();
         messages.renamed='Đã lưu tên thú cưng.';
@@ -14991,6 +15053,7 @@ function initAttendancePetUi() {
     const interact=()=>{const view=selectedAttendancePetView();actOnAttendancePet(view.dead?'revive':'feed');};
     document.getElementById('requestRevival').addEventListener('click',requestRevival);
     document.getElementById('attendancePetFeed').addEventListener('click',interact);
+    document.getElementById('attendancePetFeedAll').addEventListener('click',()=>actOnAttendancePet('feed-all'));
     document.getElementById('attendancePetSwimmer').addEventListener('click',interact);
     document.getElementById('attendancePetRetry').addEventListener('click',startAttendancePet);
     document.getElementById('attendancePetBranchOptions').innerHTML=selectablePetBranches.map(([key,branch])=>`<button type="button" data-pet-branch="${key}" aria-pressed="false"><span class="pet-branch-symbol" aria-hidden="true">${{fish:'🐋',dino:'🦖',bird:'🦅',beast:'🦁',arthropod:'🦂',arctic:'🐻‍❄️',savanna:'🐘',swamp:'🐊',plant:'🌿',godzilla:'🦖',gorilla:'🦖',titanape:'🦍'}[key]}</span><strong>${branch.name}</strong><small>${branch.forms.length} cấp tiến hóa</small></button>`).join('');

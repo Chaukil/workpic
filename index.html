@@ -2386,10 +2386,6 @@ Thứ 6 hàng tuần gửi báo cáo cho sếp."></textarea>
                 <i>✦</i><i>✧</i><i>✦</i><i>✧</i>
             </div>
         </div>
-        <div id="petAwakening" hidden>
-            <strong id="petAwakeningTitle"></strong>
-            <button type="button" id="petAuraToggle" aria-pressed="false" hidden>Hiện hiệu ứng</button>
-        </div>
         <div class="pet-preview-name">
             <div class="pet-preview-identity"><h4 id="attendancePetName">Đang tải…</h4><small id="attendancePetOwnSkill" hidden></small></div>
             <button type="button" class="btn btn-outline-primary u438-control" id="attendancePetNicknameEdit" aria-controls="attendancePetNicknameForm" aria-expanded="false" aria-label="Edit tên thú cưng"><i class="bi bi-pencil" aria-hidden="true"></i> Sửa tên</button>
@@ -2420,7 +2416,7 @@ Thứ 6 hàng tuần gửi báo cáo cho sếp."></textarea>
             </div>
             <p id="attendancePetCountdown"></p>
         </section>
-        <div class="attendance-pet-actions"><button type="button" id="attendancePetCheckin" class="btn btn-primary">Điểm danh hôm nay</button><button type="button" id="attendancePetFeed" class="btn btn-outline-primary">Cho ăn</button><button type="button" id="requestRevival" class="btn btn-warning" hidden>Xin đấng hồi sinh</button><button type="button" id="attendancePetRetry" class="btn btn-outline-secondary" hidden>Thử kết nối lại</button></div>
+        <div class="attendance-pet-actions"><button type="button" id="attendancePetCheckin" class="btn btn-primary">Điểm danh hôm nay</button><button type="button" id="attendancePetFeed" class="btn btn-outline-primary">Cho ăn</button><button type="button" id="attendancePetFeedAll" class="btn btn-outline-warning" hidden>Cho ăn cả đàn</button><button type="button" id="requestRevival" class="btn btn-warning" hidden>Xin đấng hồi sinh</button><button type="button" id="attendancePetRetry" class="btn btn-outline-secondary" hidden>Thử kết nối lại</button></div>
         <p id="attendancePetStatus" class="attendance-pet-status" role="status"></p>
         <button type="button" id="attendancePetBranchOpen" class="btn btn-outline-primary pet-branch-launch" hidden>Chọn nhánh tiến hóa</button>
         </div></div>
@@ -2429,7 +2425,7 @@ Thứ 6 hàng tuần gửi báo cáo cho sếp."></textarea>
     <dialog id="petGuideDialog" class="pet-battle-dialog pet-guide-dialog" aria-labelledby="petGuideTitle">
         <header><h5 id="petGuideTitle">Hướng dẫn cách chơi</h5><button type="button" id="petGuideClose" aria-label="Đóng hướng dẫn">✕</button></header>
         <div id="petGuideCare" class="attendance-pet-guide">
-            <section class="attendance-pet-guide-card"><h6><i class="bi bi-heart-pulse" aria-hidden="true"></i> Nhiệm vụ chăm sóc</h6><ul class="attendance-pet-tips"><li><strong>Điểm danh cả đàn · 1 lần/ngày</strong><span>+1 XP cho mỗi thú cưng còn sống, không cộng cân nặng. Ngày mới tính theo giờ Việt Nam.</span></li><li><strong>Cho ăn khi đói · mỗi 2 giờ</strong><span>Mỗi lần ăn +0,2 kg và +1 XP. Đủ 10 XP lên một cấp, tối đa cấp 50 (490 XP).</span></li><li><strong>Vắng điểm danh 72 giờ</strong><span>Thú cưng sẽ chết sau 72 giờ không điểm danh, dù vẫn cho ăn. Tự hồi sinh về trứng, nở sau 1 giờ. Xin đấng hồi sinh tối đa 1 lần mỗi 5 phút. Khi được duyệt, mỗi thú chết mất 40 EXP và 40 kg. Hết EXP sẽ về trứng và mất hết cân nặng.</span></li><li><strong>Đạt cấp 30 · nhận trứng mới</strong><span>Mỗi thú cưng tặng một trứng khi đạt cấp 30. Cấp 31–39 giữ dạng thần thú. Mỗi lần lên cấp cộng 100 HP. Sát thương đòn đánh và hiệu lực hộ mệnh theo cấp: 1–29 ×1, 30–39 ×1,5, 40 ×2.</span></li></ul></section>
+            <section class="attendance-pet-guide-card"><h6><i class="bi bi-heart-pulse" aria-hidden="true"></i> Nhiệm vụ chăm sóc</h6><ul class="attendance-pet-tips"><li><strong>Điểm danh cả đàn · 1 lần/ngày</strong><span>+1 XP cho mỗi thú cưng còn sống, không cộng cân nặng. Ngày mới tính theo giờ Việt Nam.</span></li><li><strong>Cho ăn khi đói · mỗi 2 giờ</strong><span>Mỗi lần ăn +0,2 kg và +1 XP. Đủ 10 XP lên một cấp, tối đa cấp 50 (490 XP).</span></li><li><strong>Cho ăn cả đàn · mở khóa Lv40</strong><span>Cần ít nhất một thú cưng đạt cấp 40. Cho ăn một lần cho mọi thú đang đói, mỗi thú nhận +0,2 kg và +1 XP; trứng và thú chưa đói không bị thay đổi.</span></li><li><strong>Vắng điểm danh 72 giờ</strong><span>Thú cưng sẽ chết sau 72 giờ không điểm danh, dù vẫn cho ăn. Tự hồi sinh về trứng, nở sau 1 giờ. Xin đấng hồi sinh tối đa 1 lần mỗi 5 phút. Khi được duyệt, mỗi thú chết mất 40 EXP và 40 kg. Hết EXP sẽ về trứng và mất hết cân nặng.</span></li><li><strong>Đạt cấp 30 · nhận trứng mới</strong><span>Mỗi thú cưng tặng một trứng khi đạt cấp 30. Cấp 31–39 giữ dạng thần thú. Mỗi lần lên cấp cộng 100 HP. Sát thương đòn đánh và hiệu lực hộ mệnh theo cấp.</span></li></ul></section>
             <section class="attendance-pet-guide-card attendance-pet-journey">
                 <h6><i class="bi bi-stars" aria-hidden="true"></i> Hành trình tiến hóa</h6>
                 <div id="attendancePetRoad"></div>
