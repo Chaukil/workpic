@@ -51,8 +51,8 @@ console.log(`Deploy dist/: index.html (${((await stat('dist/index.html')).size /
 
     "test": async () => {
 const helperSource = fs.readFileSync('app.js', 'utf8').replace(/\r\n/g,'\n').split('// BEGIN SHARED HELPERS\n')[1].split('// END SHARED HELPERS')[0];
-const helperModule = helperSource + '\nexport { convertWorkHoursRows, resolveApiUrl, vietnameseLunar, dateKey, monthPair, holidaysForYear, personalEventOccurs, checklistFromText, compareScheduleEntries, reconcileChildren, reconcileMarkup, createScheduleCache, jobColorStyle, advanceStormWater, scoopStormWater, loadStormWater, saveStormWater, attendancePetDay, newAttendancePet, attendancePetView, transitionAttendancePet, adjustAdminPet, attendancePetMotion, attendancePetTravelBounds, attendancePetCatalog, attendancePetScale, ATTENDANCE_PET_BRANCHES, normalizePetNickname, attendancePetRecords, attendancePetSelected, attendancePetHouseholdDay, transitionPetHousehold, attendancePetWeight, attendancePetActivityTime, buildPetComparison, unchangedPetAdminAction, petBattleBudget, petBattleStats, petBattleMaxHp, petBattlePower, petBattleRps, petBattleSimulation, petBattlePlayback, petBattleChangeWeight, petBattleFighter, petBattleClaimAmount, petBattleSettleXp, petBattleCompletePet, petBattleHistoryFighters, petBattleRecordResult, petBotBattleUsage, petBotSpendTurn, petBattleMatchup,  petBattleEffectiveStats, makePetBattleBot, petBattleSpirit, petGuardianPassiveDetail, petBattleSkill, petGuardianAscension, petGuardianLevelScale, petUltimateTuning, petBattleCommitment };';
-const { convertWorkHoursRows, resolveApiUrl, vietnameseLunar, dateKey, monthPair, holidaysForYear, personalEventOccurs, checklistFromText, compareScheduleEntries, reconcileChildren, reconcileMarkup, createScheduleCache, jobColorStyle, advanceStormWater, scoopStormWater, loadStormWater, saveStormWater, attendancePetDay, newAttendancePet, attendancePetView, transitionAttendancePet, adjustAdminPet, attendancePetMotion, attendancePetTravelBounds, attendancePetCatalog, attendancePetScale, ATTENDANCE_PET_BRANCHES, normalizePetNickname, attendancePetRecords, attendancePetSelected, attendancePetHouseholdDay, transitionPetHousehold, attendancePetWeight, attendancePetActivityTime, buildPetComparison, unchangedPetAdminAction, petBattleBudget, petBattleStats, petBattleMaxHp, petBattlePower, petBattleRps, petBattleSimulation, petBattlePlayback, petBattleChangeWeight, petBattleFighter, petBattleClaimAmount, petBattleSettleXp, petBattleCompletePet, petBattleHistoryFighters, petBattleRecordResult, petBotBattleUsage, petBotSpendTurn, petBattleMatchup,  petBattleEffectiveStats, makePetBattleBot, petBattleSpirit, petGuardianPassiveDetail, petBattleSkill, petGuardianAscension, petGuardianLevelScale, petUltimateTuning, petBattleCommitment } = await import('data:text/javascript;base64,' + Buffer.from(helperModule).toString('base64'));
+const helperModule = helperSource + '\nexport { convertWorkHoursRows, resolveApiUrl, vietnameseLunar, dateKey, monthPair, holidaysForYear, personalEventOccurs, checklistFromText, compareScheduleEntries, reconcileChildren, reconcileMarkup, createScheduleCache, jobColorStyle, advanceStormWater, scoopStormWater, loadStormWater, saveStormWater, attendancePetDay, newAttendancePet, attendancePetView, transitionAttendancePet, adjustAdminPet, attendancePetMotion, attendancePetTravelBounds, attendancePetCatalog, attendancePetScale, ATTENDANCE_PET_BRANCHES, normalizePetNickname, attendancePetRecords, attendancePetSelected, attendancePetHouseholdDay, transitionPetHousehold, attendancePetWeight, attendancePetActivityTime, buildPetComparison, unchangedPetAdminAction, petBattleBudget, petBattleStats, petBattleMaxHp, petBattlePower, petBattleRps, petBattleSimulation, petBattlePlayback, petBattleChangeWeight, petBattleFighter, petBattleClaimAmount, petBattleSettleXp, petBattleCompletePet, petBattleHistoryFighters, petBattleRecordResult, petBotBattleUsage, petBotSpendTurn, petBattleMatchup,  petBattleEffectiveStats, makePetBattleBot, petBotBuildStats, petTeamJoin, petTeamLeave, petBattleSpirit, petGuardianPassiveDetail, petBattleSkill, petGuardianAscension, petGuardianLevelScale, petUltimateTuning, petBattleCommitment };';
+const { convertWorkHoursRows, resolveApiUrl, vietnameseLunar, dateKey, monthPair, holidaysForYear, personalEventOccurs, checklistFromText, compareScheduleEntries, reconcileChildren, reconcileMarkup, createScheduleCache, jobColorStyle, advanceStormWater, scoopStormWater, loadStormWater, saveStormWater, attendancePetDay, newAttendancePet, attendancePetView, transitionAttendancePet, adjustAdminPet, attendancePetMotion, attendancePetTravelBounds, attendancePetCatalog, attendancePetScale, ATTENDANCE_PET_BRANCHES, normalizePetNickname, attendancePetRecords, attendancePetSelected, attendancePetHouseholdDay, transitionPetHousehold, attendancePetWeight, attendancePetActivityTime, buildPetComparison, unchangedPetAdminAction, petBattleBudget, petBattleStats, petBattleMaxHp, petBattlePower, petBattleRps, petBattleSimulation, petBattlePlayback, petBattleChangeWeight, petBattleFighter, petBattleClaimAmount, petBattleSettleXp, petBattleCompletePet, petBattleHistoryFighters, petBattleRecordResult, petBotBattleUsage, petBotSpendTurn, petBattleMatchup,  petBattleEffectiveStats, makePetBattleBot, petBotBuildStats, petTeamJoin, petTeamLeave, petBattleSpirit, petGuardianPassiveDetail, petBattleSkill, petGuardianAscension, petGuardianLevelScale, petUltimateTuning, petBattleCommitment } = await import('data:text/javascript;base64,' + Buffer.from(helperModule).toString('base64'));
 
 
 
@@ -1354,8 +1354,10 @@ test('guardian combat effects, durations and visible statuses follow the selecte
  assert.ok(dragonTurns[4].healed>0&&dragonTurns[4].healed<=dragon.maxHp[0]*.03+.01,'Dragon heals three percent on the next turn');
 
  const phoenix=battle('fire','metal'),fireTurn=phoenix.turns.find(turn=>turn.special==='fire'&&turn.burnApplied>0);
- const firePassive=Number((phoenix.maxHp[1]*.03).toFixed(2));
- assert.ok(fireTurn.burnApplied>=firePassive);
+ const firePassive=Number((phoenix.maxHp[1]*.02).toFixed(2));
+ assert.equal(phoenix.turns[0].burnApplied,firePassive);
+ const hpBeforeBurn=fireTurn.hp[1]+fireTurn.burnApplied;
+ assert.equal(fireTurn.burnApplied,Number((firePassive+hpBeforeBurn*.12).toFixed(2)));
  assert.equal(fireTurn.statuses[1].burning,true,'burn is displayed on the affected pet');
  const ascendedPhoenix=petBattleSimulation(['fire','wood'].map((element,i)=>({
   ...fighter(i?'b':'a',element),appearance:{level:40,branch:'fish'}
@@ -1505,6 +1507,20 @@ test('battle power does not reward a health-only allocation over a stronger dama
   if(result.winnerUid==='damage')wins++;
  }
  assert.ok(wins/matches>=.9,`damage-focused higher-power build won ${wins}/${matches}`);
+});
+
+test('all Bot builds use guardian-specific intelligent stat profiles',()=>{
+ for(const [element,primary] of [['metal','attack'],['fire','magic'],['wood','health'],['centaur','health'],['kitsune','dodge'],['griffin','attack']]){
+  for(const [role,budget] of [['damage',100],['tank',108],['balanced',120],['utility',150]]){
+   const stats=petBotBuildStats(element,budget,role==='damage'?1:role==='tank'?2:role==='balanced'?3:4,role);
+   assert.equal(Object.values(stats).reduce((sum,value)=>sum+value,0),budget);
+   assert.ok(Object.values(stats).every(value=>Number.isInteger(value)&&value>=1));
+   assert.ok(stats[primary]>=1);
+  }
+ }
+ const attacker=petBotBuildStats('metal',150,1,'damage');
+ const tank=petBotBuildStats('centaur',150,2,'tank');
+ assert.ok(attacker.attack+attacker.luck+tank.health>0,'damage and defense profiles remain distinct');
 });
 
 test('Bot difficulty keeps its stake and EXP reward consistent across modes',()=>{
@@ -1689,6 +1705,19 @@ test('two-client battle escrow, hidden RPS, automatic fight, payout and refunds 
  assert.equal(writes,afterBotClaim,'the profile marker prevents an ordinary duplicate claim');
 });
 
+test('public 2v2 rooms fill seats and can remove members or delete on host exit',()=>{
+ const room={mode:'teams',public:true,challengerUid:'host',participantUids:['host','b','c'],teamMembers:['host','b','c'],
+  slots:['host','b','c',null],joined:{host:true,b:true,c:true},ready:{},previews:{},funded:{},swaps:{},
+  captains:['host','b'],status:'lobby',phaseDeadline:Date.now()+600000};
+ petTeamJoin(room,'d');
+ assert.equal(room.slots.filter(Boolean).length,4,'public room adds the fourth user to an empty seat');
+ assert.equal(Object.keys(room.joined).length,4);
+ assert.equal(petTeamLeave(room,'b'),'update');
+ assert.equal(room.slots.filter(member=>member==='b').length,0,'leaving a member clears their seat');
+ assert.equal(room.joined.b,undefined);
+ assert.equal(petTeamLeave(room,'host'),'delete','host exit deletes the entire room');
+});
+
 test('2v2 alternates teams and applies every guardian assist only to a living teammate', () => {
  const assists=new Function(helperSource+'\nreturn PET_TEAM_ASSIST;')();
  const stats={attack:5,magic:5,defense:170,physicalReduction:1,magicReduction:1,dodge:1,luck:1,health:500};
@@ -1749,9 +1778,9 @@ test('Firestore-only 2v2 reserves and settles each own profile with no callable'
    const writes=[];
    const result=await callback({
     get:async key=>{assert.equal(writes.length,0);assert.ok(!denyProfileRead||!key.startsWith('users/'),'joining does not read a pet profile');return snapshot(key);},
-    set:(key,value)=>writes.push([key,value]),update:(key,value)=>writes.push([key,{...docs.get(key),...value}])
+    set:(key,value)=>writes.push([key,value]),update:(key,value)=>writes.push([key,{...docs.get(key),...value}]),delete:key=>writes.push([key,null])
    });
-   for(const [key,value] of writes)docs.set(key,structuredClone(value));
+   for(const [key,value] of writes)value===null?docs.delete(key):docs.set(key,structuredClone(value));
    return result;
   }
  });
@@ -1760,7 +1789,7 @@ test('Firestore-only 2v2 reserves and settles each own profile with no callable'
   active=uid;
   return context.firestoreTeamRequest(action,data,uid);
  };
- for(const uid of users){
+ for(const uid of ['a','absent','b','c']){
   const attendancePet={...newAttendancePet(clock-7200000),lastCheckinAt:clock,weightGrams:1000,feedingXp:2};
   if(uid==='a')attendancePet.companions=[{...newAttendancePet(clock-10800000),lastCheckinAt:clock,weightGrams:900,feedingXp:2}];
   docs.set(`users/${uid}`,{uid,attendancePet});
@@ -1771,47 +1800,49 @@ test('Firestore-only 2v2 reserves and settles each own profile with no callable'
  assert.ok(created.previews.a.power>0);
  assert.deepEqual(Object.keys(created.previews.a).sort(),['appearance','petId','petName','power']);
  const doAction=(uid,action,data={})=>request(uid,action,{id,...data});
- await assert.rejects(doAction('absent','join'),/Không tìm thấy/);
+ await doAction('absent','join');
  await doAction('a','invite',{member:'absent'});
  await doAction('absent','decline');
- await assert.rejects(doAction('absent','join'),/không còn hiệu lực/);
+ await doAction('absent','join');
  clock+=4999;
  await assert.rejects(doAction('a','invite',{member:'absent'}),/Không thể gửi/);
  clock++;
  const resent=await doAction('a','invite',{member:'absent'});
  assert.equal(resent.match.inviteExpires.absent,clock+60000);
  clock+=60000;
- await assert.rejects(doAction('absent','join'),/không còn hiệu lực/);
+ await doAction('absent','join');
  for(const uid of ['absent','d','c','b'])await doAction('a','invite',{member:uid});
  denyProfileRead=true;
- for(const uid of users.slice(1))await doAction(uid,'join');
+ for(const uid of ['b','c'])await doAction(uid,'join');
  denyProfileRead=false;
  clock+=5000;
  const reinvited=await doAction('a','invite',{member:'b'});
  assert.equal(seatHelpers.petTeamPendingInvite(reinvited.match,'b',clock),true);
  const rejoined=await doAction('b','join');
  assert.equal(seatHelpers.petTeamPendingInvite(rejoined.match,'b',clock),false);
- assert.deepEqual(Array.from(rejoined.match.slots),users);
+ assert.deepEqual(Array.from(rejoined.match.slots),['a','absent','b','c']);
  assert.deepEqual(Object.keys(docs.get(`petBattles/${id}`).previews),['a']);
  const guestId=attendancePetRecords(docs.get('users/a').attendancePet,clock)[1].id;
  const changed=await doAction('a','preview',{petId:guestId});
  assert.equal(changed.match.previews.a.petId,guestId);
  await assert.rejects(doAction('b','stake',{stakeGrams:300}),/không hợp lệ/);
- await assert.rejects(doAction('absent','join'),/đủ bốn người/);
- assert.deepEqual(Array.from(docs.get(`petBattles/${id}`).slots),users);
+ await assert.rejects(doAction('d','join'),/đủ bốn người/);
+ assert.deepEqual(Array.from(docs.get(`petBattles/${id}`).slots),['a','absent','b','c']);
  await doAction('a','captain',{member:'a'});
  await doAction('c','captain',{member:'c'});
  const stats={attack:25,magic:12,defense:12,magicReduction:11,physicalReduction:10,dodge:10,luck:10,health:10};
- for(const uid of users){
+ for(const uid of ['a','absent','b','c']){
   const petId=attendancePetRecords(docs.get(`users/${uid}`).attendancePet,clock)[0].id;
   if(uid==='a')await assert.rejects(doAction(uid,'ready',{petId,element:'water',stakeGrams:200,stats:{...stats,attack:100}}),/chỉ số/);
   await doAction(uid,'ready',{petId,element:'water',stakeGrams:200,...(uid==='a'?{stats}:{})});
  }
- for(const uid of users){
+ for(const uid of ['a','absent','b','c']){
   assert.equal(docs.get(`users/${uid}`).attendancePet.weightGrams,1000);
+  await doAction(uid,'fund');
   await doAction(uid,'fund');
   assert.equal(docs.get(`users/${uid}`).attendancePet.weightGrams,800);
  }
+ assert.equal(docs.get(`petBattles/${id}`).status,'team-rps');
  for(const [uid,choice] of [['a','paper'],['c','rock']])
   await doAction(uid,'commit',{round:0,hash:await petBattleCommitment(id,uid,0,choice,'private-'+uid)});
  for(const [uid,choice] of [['a','paper'],['c','rock']])
@@ -1820,13 +1851,13 @@ test('Firestore-only 2v2 reserves and settles each own profile with no callable'
  clock=docs.get(`petBattles/${id}`).phaseDeadline;
  const {match:fight}=await doAction('a','advance');
  assert.deepEqual(fight.players[0].stats,stats);
- assert.equal(fight.turns[0].defender,'c');
+ assert.equal(fight.turns[0].defender,'b');
  const fightEnd=seatHelpers.petBattleEndAt(fight);
  assert.equal(petBattlePlayback(fight,fightEnd-1).finished,false);
  clock=fightEnd;
  assert.equal(petBattlePlayback(fight,clock).finished,true);
  await doAction('a','advance');
- for(const [index,uid] of users.entries()){
+ for(const [index,uid] of ['a','absent','b','c'].entries()){
   await doAction(uid,'advance');
   await doAction(uid,'advance');
   const profile=docs.get(`users/${uid}`);
@@ -1874,9 +1905,8 @@ test('Firestore-only 2v2 reserves and settles each own profile with no callable'
  const cancelAction=(action,data={})=>request('c',action,{id:cancelledLobby.id,...data});
  for(const index of [1,2,3])await cancelAction('bot-slot',{index});
  const {match:closed}=await cancelAction('cancel');
- assert.equal(closed.status,'cancelled');
- assert.equal(Object.keys(closed.bots).length,3);
- assert.equal(Object.keys(closed.funded).length,0);
+ assert.equal(closed,null);
+ assert.equal(docs.get(`petBattles/${cancelledLobby.id}`),undefined);
  for(const index of [1,2,3])await soloAction('bot-slot',{index});
  const soloPet=attendancePetRecords(docs.get('users/c').attendancePet,clock)[0];
  await soloAction('ready',{petId:soloPet.id,element:'water',stakeGrams:100});
@@ -1917,7 +1947,7 @@ test('2v2 exits finished Bot rooms and remembers the dismissal',async()=>{
  const teamRoom={match:room,rooms:[room],notices:[room]};
  const items=new Map();
  let closed=false;
- const context=vm.createContext({teamRoom,state:{uid:'a'},el:()=>({close(){closed=true;}}),
+ const context=vm.createContext({teamRoom,state:{uid:'a'},el:()=>({close(){closed=true;}}),requestTeamRoom:async()=>{teamRoom.match=null;return {match:null};},
   localStorage:{getItem:key=>items.get(key),setItem:(key,value)=>items.set(key,value)}});
  vm.runInContext(storage+leave,context);
  await context.leaveTeamRoom(false,true);

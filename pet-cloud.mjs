@@ -222,18 +222,17 @@ function teamStake(value) {
 async function teamBattle(uid, data) {
     const { action } = data;
     if (action === 'list') {
-        const rooms = await battles.where('teamMembers', 'array-contains', uid)
-            .select('mode', 'joined', 'challengerUid', 'names', 'status', 'createdMs', 'phaseDeadline', 'stakeGrams',
+        const rooms = await battles.where('mode', '==', 'teams')
+            .select('mode', 'public', 'joined', 'challengerUid', 'names', 'status', 'createdMs', 'phaseDeadline', 'stakeGrams',
                 'participantUids', 'inviteExpires', 'bots').get();
         const now = Date.now();
         return { rooms: rooms.docs.map(doc => ({ id: doc.id, ...doc.data() }))
-            .filter(room => room.mode === 'teams' && (room.status === 'lobby'
-                ? room.phaseDeadline > now && (room.joined[uid] || petTeamPendingInvite(room, uid, now)) : room.joined[uid]))
+            .filter(room => room.mode === 'teams' && room.status === 'lobby' && room.phaseDeadline > now)
             .sort((a, b) => b.createdMs - a.createdMs).slice(0, 15) };
     }
     if (action === 'get') {
         const snapshot = await battles.doc(requireId(data.id)).get(), match = snapshot.data();
-        if (match?.mode !== 'teams' || !match.participantUids.includes(uid)) throw new HttpsError('not-found', 'Không tìm thấy phòng 2v2.');
+        if (match?.mode !== 'teams' || (match.status === 'lobby' && !match.public && !match.participantUids.includes(uid))) throw new HttpsError('not-found', 'Không tìm thấy phòng 2v2.');
         return { match: { id: snapshot.id, ...match }, serverNow: Date.now() };
     }
     if (action === 'advance') {
@@ -255,7 +254,7 @@ async function teamBattle(uid, data) {
                 const user = await firebaseAuth.getUser(member);
                 names[member] = user.displayName || user.email?.split('@')[0] || 'Thành viên';
             }));
-            const match = { mode: 'teams', challengerUid: uid, participantUids: participants, teamMembers: [...participants],
+            const match = { mode: 'teams', public: true, challengerUid: uid, participantUids: participants, teamMembers: [uid],
                 slots: [uid, null, null, null], openSeats: true, names,
                 inviteExpires: Object.fromEntries(guests.map(member => [member, now + 60000])),
                 joined: { [uid]: true }, ready: {}, captains: [null, null], swaps: {}, targets: {},
@@ -267,13 +266,42 @@ async function teamBattle(uid, data) {
             return { match: { id, ...match } };
         }
         const match = (await tx.get(ref)).data();
-        if (match?.mode !== 'teams' || !match.participantUids.includes(uid)) {
+        if (match?.mode !== 'teams') {
             throw new HttpsError('not-found', 'Không tìm thấy phòng 2v2.');
         }
-        if (action === 'cancel' && uid === match.challengerUid && match.status === 'lobby') {
-            const status = now >= match.phaseDeadline ? 'expired' : 'cancelled';
-            tx.update(ref, { status });
-            return { match: { ...match, id, status } };
+        if (action === 'cancel' && uid === match.challengerUid) {
+            tx.delete(ref);
+            return { match: null, deleted: true };
+        }
+        if (action === 'leave' && match.status === 'lobby') {
+            if (uid === match.challengerUid) {
+                tx.delete(ref);
+                return { match: null, deleted: true };
+            }
+            const slot = match.slots.indexOf(uid);
+            if (slot >= 0) match.slots[slot] = null;
+            delete match.joined[uid];delete match.ready?.[uid];delete match.previews?.[uid];delete match.funded?.[uid];
+            match.participantUids=(match.participantUids||[]).filter(member=>member!==uid);
+            match.teamMembers=[...match.participantUids];
+            match.captains=petTeamCaptains(match);
+            if (!Object.keys(match.joined).length) {
+                tx.delete(ref);
+                return { match: null, deleted: true };
+            }
+            tx.update(ref, match);
+            return { match: { id, ...match } };
+        }
+        if (action === 'kick' && uid === match.challengerUid && match.status === 'lobby') {
+            const target=requireId(data.member);
+            if (!target || target === uid || !match.joined[target]) throw new HttpsError('failed-precondition','Người này không còn trong phòng.');
+            const slot=match.slots.indexOf(target);
+            if(slot>=0)match.slots[slot]=null;
+            delete match.joined[target];delete match.ready?.[target];delete match.previews?.[target];delete match.funded?.[target];
+            match.participantUids=(match.participantUids||[]).filter(member=>member!==target);
+            match.teamMembers=[...match.participantUids];
+            match.captains=petTeamCaptains(match);
+            tx.update(ref,match);
+            return { match:{ id, ...match } };
         }
         const slot = petTeamOpenSlots(match).indexOf(uid), side = Math.floor(slot / 2);
         if (now >= match.phaseDeadline && match.status !== 'fighting') {
@@ -282,14 +310,15 @@ async function teamBattle(uid, data) {
         if (match.status === 'lobby') {
             if (action === 'join') {
                 if (match.joined[uid]) {
-                    if (petTeamPendingInvite(match, uid, now)) {
-                        match.inviteExpires[uid] = -match.inviteExpires[uid];
-                        tx.update(ref, { inviteExpires: match.inviteExpires });
+                    if (match.inviteExpires?.[uid]) {
+                        match.inviteExpires[uid]=-match.inviteExpires[uid];
+                        tx.update(ref,{inviteExpires:match.inviteExpires});
                     }
                     return { match: { id, ...match } };
                 }
-                if (!petTeamPendingInvite(match, uid, now)) throw new HttpsError('failed-precondition', 'Lời mời không còn hiệu lực hoặc phòng đã đủ người.');
+                if (!match.slots.includes(null)) throw new HttpsError('failed-precondition','Phòng đã đủ bốn người.');
                 petTeamJoin(match, uid);
+                if (match.inviteExpires?.[uid]) match.inviteExpires[uid]=-match.inviteExpires[uid];
                 if (match.inviteExpires?.[uid]) match.inviteExpires[uid] = -match.inviteExpires[uid];
                 const preview = await teamLobbyPreview(tx, match, uid, data.profileId, '', now);
                 if (preview) match.previews = { ...match.previews, [uid]: preview };

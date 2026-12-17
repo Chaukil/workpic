@@ -3471,6 +3471,11 @@ body.theme-dark .modal-backdrop.show {
 }
 
 /* QUICK CHAT PANEL */
+body.modal-open .quick-chat-toggle,
+body:has(#authScreen:not(.d-none), .modal.show, dialog[open], .quick-chat-panel.show) .quick-chat-toggle {
+    display: none !important;
+}
+
 .quick-chat-toggle {
     position: fixed;
     right: 24px;
@@ -17120,8 +17125,8 @@ body.theme-dark .pet-power-badge { border-color:#fbbf2480; background:linear-gra
         min-width:0;
         padding:5px 6px !important;
         font-size:inherit !important;
-        vertical-align:middle;
     }
+    :is(.modal,dialog,.card) table:not(.schedule-table) :is(th,td) { vertical-align:middle; }
     :is(.modal,dialog,.card) table :is(button,.btn) { min-height:26px; padding:4px 6px !important; font-size:.63rem !important; }
     :is(.modal,dialog,.card) :is(.form-check-input[type="checkbox"],.form-check-input[type="radio"]) {
         width:1rem; height:1rem; min-height:1rem !important; padding:0 !important;
@@ -17349,6 +17354,23 @@ body.theme-dark .pet-power-badge { border-color:#fbbf2480; background:linear-gra
     border: 1px solid currentColor;
     border-radius: .5rem;
     overflow-wrap: anywhere;
+    position: relative;
+}
+.pet-team-kick {
+    position:absolute;
+    z-index:10;
+    top:.25rem;
+    right:.25rem;
+    width:22px;
+    height:22px;
+    padding:0;
+    border:1px solid #ff8a8a;
+    border-radius:50%;
+    background:#4a1d28cc;
+    color:#fff;
+    font-size:.72rem;
+    line-height:20px;
+    text-align:center;
 }
 
 .pet-team-slot progress {
@@ -17923,18 +17945,60 @@ body dialog:is(#attendancePetDialog,#petAdminDialog,.pet-compare-dialog,.pet-bra
     gap: 7px;
     min-height: 42px;
     padding: 8px 15px;
-    border: 1px solid transparent;
+    border-width: 1px;
+    border-style: solid;
     border-radius: 9px;
-    background: #08766c;
-    color: white;
     font-size: .85rem;
     font-weight: 700;
     white-space: nowrap;
 }
-#userProfileModal #saveProfileBtn:hover { background: #075e57; }
-#userProfileModal #saveProfileBtn:focus-visible { outline: 3px solid var(--primary); outline-offset: 3px; }
-body.theme-dark #userProfileModal #saveProfileBtn { background: #5eead4; color: #042f2e; }
-body.theme-dark #userProfileModal #saveProfileBtn:hover { background: #99f6e4; }
+/* Action colors for task, profile, administration and pet controls. */
+body:is(.theme-light,.theme-dark) button:is(
+    #saveJobBtn, #toggleTransferSectionBtn, #transferJobBtn, #transferAcceptBtn, #quickJobTransferAcceptBtn,
+    #saveProfileBtn, #profileNewDeptSaveBtn, #changePasswordBtn, #confirmChangePasswordBtn,
+    #adminControlSaveUser, #adminControlNewJob, #adminControlDeleteUser, #adminControlConfirmDelete,
+    #deleteJobBtn, #transferRejectBtn, #quickJobTransferRejectBtn, #pauseJobBtn,
+    #attendancePetCheckin, #attendancePetFeedAll, #requestRevival, #petBattleExitConfirm, #petBattleFinish,
+    #petTeamResultDialog .pet-team-primary[data-team-action="exit"]
+) {
+    --action-bg: #08766c;
+    --action-fg: #fff;
+    --action-dark-bg: #5eead4;
+    --action-dark-fg: #042f2e;
+    &:is(#deleteJobBtn,#adminControlDeleteUser,#adminControlConfirmDelete,#transferRejectBtn,#quickJobTransferRejectBtn) {
+        --action-bg: #b42337;
+        --action-dark-bg: #fda4af;
+        --action-dark-fg: #4c0519;
+    }
+    &:is(#pauseJobBtn,#attendancePetCheckin,#attendancePetFeedAll,#requestRevival,#petBattleExitConfirm,#petBattleFinish,[data-team-action="exit"]) {
+        --action-bg: #925109;
+        --action-dark-bg: #fcd376;
+        --action-dark-fg: #351c04;
+    }
+    body.theme-dark & {
+        --action-fill: var(--action-dark-bg);
+        --action-fg: var(--action-dark-fg);
+    }
+    color: var(--action-fg);
+    background: var(--action-fill,var(--action-bg));
+    border-color: var(--action-fill,var(--action-bg));
+    box-shadow: none;
+    &:enabled:not([aria-disabled="true"]):hover {
+        background: color-mix(in srgb,var(--action-fill,var(--action-bg)) 86%,var(--text));
+        filter: none;
+    }
+    &:focus-visible {
+        outline: 3px solid var(--text);
+        outline-offset: 3px;
+    }
+    &:is(:disabled,[aria-disabled="true"]) {
+        background: var(--surface-strong);
+        border-color: var(--border);
+        color: color-mix(in srgb,var(--text) 78%,var(--surface-strong));
+        opacity: 1;
+        filter: none;
+    }
+}
 @media (max-width: 420px) {
     #userProfileModal .account-name-column { grid-template-columns: minmax(0, 1fr); }
 }

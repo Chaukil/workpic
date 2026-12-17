@@ -593,6 +593,22 @@ service cloud.firestore {
           || (before == 'fighting' && after == 'finished');
       }
 
+      function validTeamFunding(before, after) {
+        let uid = request.auth.uid;
+        let paid = after.funded.keys();
+        let humans = before.slots.removeAll(before.get('bots', {}).keys());
+        let complete = paid.hasAll(humans);
+        return before.version == 2 && before.mode == 'teams'
+          && uid in humans && uid in before.ready && !(uid in before.funded)
+          && after.funded.diff(before.funded).affectedKeys().hasOnly([uid])
+          && after.funded[uid].uid == uid
+          && after.funded[uid].petId == before.ready[uid].petId
+          && (complete
+            ? after.status == 'team-rps' && after.players.size() == 4
+              && after.diff(before).affectedKeys().hasOnly(['funded', 'players', 'status', 'phaseDeadline'])
+            : after.status == 'funding' && after.diff(before).affectedKeys().hasOnly(['funded']));
+      }
+
       function validTeamUpdate(before, after) {
         return before.version == 2 && after.version == 2
           && before.mode == 'teams' && after.mode == 'teams'
@@ -619,7 +635,7 @@ service cloud.firestore {
           && after.targets.diff(before.targets).affectedKeys().hasOnly([request.auth.uid])
           && (before.status in ['lobby', 'funding'] || after.players == before.players)
           && (before.status in ['lobby', 'funding', 'team-rps', 'team-target']
-            || (after.turns == before.turns && after.winnerTeam == before.winnerTeam));
+            || (!after.diff(before).affectedKeys().hasAny(['turns', 'winnerTeam'])));
       }
 
       function validTeamInviteUpdate(before, after) {
@@ -636,7 +652,16 @@ service cloud.firestore {
       }
 
       allow update: if battleParticipant(resource.data)
-        && validTeamUpdate(resource.data, request.resource.data);
+        && ((
+          resource.data.version == 2 && resource.data.mode == 'teams'
+          && resource.data.status in ['lobby', 'funding']
+          && request.resource.data.status == 'expired'
+          && resource.data.phaseDeadline <= request.time.toMillis()
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status'])
+        ) || (resource.data.status == 'funding'
+          && request.resource.data.status in ['funding', 'team-rps']
+          ? validTeamFunding(resource.data, request.resource.data)
+          : validTeamUpdate(resource.data, request.resource.data)));
 
       allow delete: if false;
     }

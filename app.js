@@ -507,8 +507,14 @@ function attendancePetMotion(view) {
     return view?.form.kind==='beast'||view?.form.kind==='dino'&&!['sea','seaDragon','mosasaur'].includes(view.form.shape) ? 'walk' : 'swim';
 }
 
+function attendancePetRoamScale(view,width,height) {
+    const size=view?attendancePetScale(view):1;
+    const mobileSize=width<=760?Math.min(size*.7,width*.45/144):size;
+    return Math.min(mobileSize,Math.max(.35,(width-16)/144),Math.max(.35,(height-16)/104));
+}
+
 function attendancePetTravelBounds(view,width,height) {
-    const scale=view?Math.min(attendancePetScale(view),Math.max(.35,(width-16)/144),Math.max(.35,(height-16)/104)):1;
+    const scale=attendancePetRoamScale(view,width,height);
     const mode=attendancePetMotion(view),maxX=Math.max(8,width-144*scale-6);
     const bottom=Math.max(8,height-104*scale-4);
     const minY=mode==='walk'||mode==='rest'?bottom:Math.min(70,bottom);
@@ -840,7 +846,7 @@ const PET_BATTLE_ELEMENTS = new Map([
 ]);
 const PET_BATTLE_SPIRITS={
     wood:{name:'Thanh Long',move:'Long Vũ Tái Sinh',icon:'bi-heart-pulse',passive:'+4% HP tối đa.',ultimate:'Hồi HP ngay và hồi thêm mạnh trong hai lượt kế tiếp.',color:'#48e0ad',motion:'slam',effect:'wave',ability:'heal'},
-    fire:{name:'Chu Tước',move:'Liệt Diễm Tam Thức',icon:'bi-fire',passive:'Đòn trúng gây Thiêu Đốt 3% HP tối đa của mục tiêu ngay lập tức. Mỗi đòn trúng áp dụng một lần.',ultimate:'Cùng đòn đặc biệt gây Thiêu Đốt 18% HP hiện tại của mục tiêu ngay lập tức.',color:'#ff633d',motion:'dive',effect:'fire',ability:'burn'},
+    fire:{name:'Chu Tước',move:'Liệt Diễm Tam Thức',icon:'bi-fire',passive:'Đòn trúng gây Thiêu Đốt 2% HP tối đa của mục tiêu ngay lập tức. Mỗi đòn trúng áp dụng một lần.',ultimate:'Cùng đòn đặc biệt gây Thiêu Đốt 12% HP hiện tại của mục tiêu ngay lập tức.',color:'#ff633d',motion:'dive',effect:'fire',ability:'burn'},
     water:{name:'Huyền Vũ',move:'Huyền Giáp Hộ Thân',icon:'bi-shield-shaded',passive:'Giảm 6% sát thương nhận.',ultimate:'Trong hai lượt đối thủ tấn công, chặn một đòn đến giới hạn khiên.',color:'#48c9ee',motion:'shield',effect:'wave',ability:'shield'},
     metal:{name:'Bạch Hổ',move:'Hổ Gầm Trời',icon:'bi-crosshair',passive:'Tăng 12 điểm phần trăm chí mạng; yếu trước né tránh và khiên.',ultimate:'Hai đòn trúng tiếp theo chắc chắn chí mạng với hệ số tăng thêm.',color:'#f5d477',motion:'claw',effect:'claw',ability:'critical'},
     kitsune:{name:'Cửu Vĩ Hồ',move:'Cửu Ảnh Mê Tung',icon:'bi-eye',passive:'Có 8% né đòn. Mỗi lần bị trúng tăng thêm 2,5 điểm phần trăm né (tối đa cộng thêm 30%).',ultimate:'Trong hai lượt đối thủ tấn công, tăng né. Né thành công hồi HP.',color:'#fb7185',motion:'dive',effect:'wind',ability:'evasion'},
@@ -909,7 +915,10 @@ function petTeamToggleBot(room,index){
     }else if(member===null){
         if(Object.keys(bots).length>=3)throw new Error('Phòng 2v2 chỉ có thể thêm tối đa ba Bot.');
         const id=`team-bot-${index}`;
-        bots[id]=true;
+        const guardians=index%2===0
+            ?['water','centaur','wood','kitsune','qilin']
+            :['metal','griffin','fire','pixiu','cerberus'];
+        bots[id]=guardians[Math.floor(Math.random()*guardians.length)];
         room.slots[index]=id;
     }else throw new Error('Ô này đã có người chơi.');
 }
@@ -930,21 +939,11 @@ function petTeamBotFighter(room,index,players){
     const form=level>=ATTENDANCE_PET_ASCENDED_LEVEL?{...baseForm,name:PET_ASCENDED_NAMES[branch]}:baseForm;
     const front=index%2===0;
     const threat=rivals.reduce((sum,rival)=>sum+(rival?.stats?.attack||0)-(rival?.stats?.magic||0),0);
-    const weights=front?[14,14,12,8,8,10,8,26]:[23,23,5,5,5,12,17,10];
-    const adjustment=threat>0?3:threat<0?-3:0;
-    weights[3]-=adjustment;
-    weights[4]+=adjustment;
-    const budget=petBattleBudget(level)-weights.length;
-    let cumulative=0, allocated=0;
-    const stats=Object.fromEntries(Object.keys(PET_TEAM_STATS).map((key,i)=>{
-        cumulative+=weights[i];
-        const total=Math.floor(budget*cumulative/100);
-        const points=1+total-allocated;
-        allocated=total;
-        return [key,points];
-    }));
+    const element=PET_BATTLE_ELEMENTS.has(room.bots?.[room.slots[index]])?room.bots[room.slots[index]]:(front?'centaur':'metal');
+    const role=threat>12?'tank':threat<-12?'damage':front?'tank':'damage';
+    const stats=petBotBuildStats(element,petBattleBudget(level),index+side*10,role);
     return {uid:room.slots[index],petId:room.slots[index],name:'Bot',petName:form.name,team:side,bot:true,
-        budgetVersion:2,stats,element:front?'water':'metal',
+        budgetVersion:2,stats,element,
         appearance:{form,level,branch,dead:false,egg:false}};
 }
 function petTeamRpsChoices(room,humanChoice,botChoice){
@@ -956,6 +955,18 @@ function petTeamJoin(room,uid){
     if(open<0)throw new Error('Phòng đã đủ bốn người.');
     slots[open]=uid;
     room.joined[uid]=true;
+    if(!room.participantUids.includes(uid))room.participantUids.push(uid);
+    room.teamMembers=[...room.participantUids];
+}
+function petTeamLeave(room,uid){
+    if(uid===room.challengerUid)return 'delete';
+    const slot=room.slots.indexOf(uid);
+    if(slot>=0)room.slots[slot]=null;
+    delete room.joined[uid];delete room.ready[uid];delete room.previews?.[uid];delete room.funded?.[uid];delete room.swaps?.[uid];
+    room.participantUids=room.participantUids.filter(member=>member!==uid);
+    room.teamMembers=[...room.participantUids];
+    room.captains=petTeamCaptains(room);
+    return Object.keys(room.joined).length===0?'delete':'update';
 }
 function petTeamInviteDeadline(room,uid){
     return room.inviteExpires?.[uid]??room.phaseDeadline;
@@ -1009,7 +1020,7 @@ function petFireBalance(level){
     return petGuardianLevelScale(level);
 }
 const PET_WOOD_HEAL_NOW=.025,PET_WOOD_HEAL_OVER_TIME=.010,PET_CENTAUR_SHIELD_HEAL=.01,PET_QILIN_ULTIMATE_REFLECT=.403;
-const PET_FIRE_PASSIVE_RATE=.03,PET_FIRE_ULTIMATE_RATES=[.10,.08];
+const PET_FIRE_PASSIVE_RATE=.02,PET_FIRE_ULTIMATE_RATE=.12;
 function petBurnDamage(effect,hp,maxHp){
     return {ultimate:0,passive:0,total:0};
 }
@@ -1036,7 +1047,7 @@ function petUltimateDetail(element,level){
     const fmt=value=>Number(value.toFixed(2)).toLocaleString('vi-VN');
     return ({
         wood:()=>`Giải Thiêu Đốt khi kích hoạt. Hồi ${fmt(100*PET_WOOD_HEAL_NOW*factor)}% HP tối đa ngay, rồi ${fmt(100*PET_WOOD_HEAL_OVER_TIME*factor)}% mỗi lượt.`,
-        fire:()=>`Gây Thiêu Đốt ${fmt(18*petGuardianLevelScale(level))}% HP hiện tại cùng đòn đặc biệt, cộng với Thiêu Đốt nội tại.`,
+        fire:()=>`Gây Thiêu Đốt ${fmt(100*PET_FIRE_ULTIMATE_RATE*petGuardianLevelScale(level))}% HP hiện tại cùng đòn đặc biệt, cộng với Thiêu Đốt nội tại.`,
         water:()=>`Chặn tối đa ${fmt(10*factor)}% HP tối đa.${bonus>=2?` Giữ một phần khiên còn lại, tối đa ${fmt(100*PET_WATER_CARRY_RATE)}% HP tối đa, cho lượt kế tiếp.`:''}`,
         metal:()=>`Đòn chí mạng gây ×${fmt(1.5*(1+.15*factor))} sát thương.`,
         kitsune:()=>`Tăng ${fmt(20*factor)} điểm phần trăm né và hồi ${fmt(100*petFoxDodgeHealRate(level)*factor)}% HP tối đa mỗi lần né.`,
@@ -1061,7 +1072,7 @@ function petGuardianPassiveDetail(element,level){
         cerberus:`Đòn trúng giảm ${pct(25)}% hiệu quả hồi máu của đối thủ trong suốt trận.`,
         centaur:`Giảm ${pct(4)}% sát thương nhận. Khi HP dưới 50%, tổng giảm ${pct(6)}%.`,
         qilin:`Phản lại ${pct(14)}% sát thương thực nhận. Sát thương phản không chí mạng.`,
-        fire:`Đòn trúng gây Thiêu Đốt ${pct(3)}% HP tối đa mục tiêu ngay lập tức. Mỗi đòn trúng áp dụng một lần.`
+        fire:`Đòn trúng gây Thiêu Đốt ${pct(100*PET_FIRE_PASSIVE_RATE)}% HP tối đa mục tiêu ngay lập tức. Mỗi đòn trúng áp dụng một lần.`
     })[element]||passive;
 }
 function petBattleMatchup(playerElement,opponentElement){
@@ -1249,7 +1260,7 @@ function petBattleSimulation(players,firstUid,matchId=''){
         if(element==='fire'&&landed&&hp[defender]>0){
             const levelScale=passiveScale;
             appliedBurn=petBattleNumber(Math.min(hp[defender],petBattleNumber(maxHp[defender]*PET_FIRE_PASSIVE_RATE*levelScale)));
-            if(special)appliedBurn=petBattleNumber(Math.min(hp[defender],appliedBurn+petBattleNumber(hp[defender]*.18*levelScale)));
+            if(special)appliedBurn=petBattleNumber(Math.min(hp[defender],appliedBurn+petBattleNumber(hp[defender]*PET_FIRE_ULTIMATE_RATE*levelScale)));
             hp[defender]=Math.max(0,petBattleNumber(hp[defender]-appliedBurn));
             target.burned=true;
         }
@@ -1365,6 +1376,57 @@ function petBattleSettleXp(root,petId,delta,now){
     const updated={...root,...records[0],companions:records.slice(1)};
     return {pet:transitionPetHousehold(updated,'init',now).pet,change};
 }
+const PET_BOT_GUARDIAN_WEIGHTS={
+    wood:{attack:12,magic:10,defense:16,magicReduction:14,physicalReduction:12,dodge:8,luck:6,health:22},
+    fire:{attack:16,magic:27,defense:7,magicReduction:8,physicalReduction:6,dodge:8,luck:16,health:12},
+    water:{attack:8,magic:12,defense:20,magicReduction:18,physicalReduction:16,dodge:10,luck:5,health:11},
+    metal:{attack:30,magic:5,defense:8,magicReduction:7,physicalReduction:10,dodge:7,luck:25,health:8},
+    kitsune:{attack:13,magic:13,defense:8,magicReduction:8,physicalReduction:7,dodge:28,luck:16,health:7},
+    pixiu:{attack:22,magic:12,defense:12,magicReduction:8,physicalReduction:9,dodge:7,luck:8,health:22},
+    griffin:{attack:29,magic:8,defense:14,magicReduction:7,physicalReduction:16,dodge:8,luck:9,health:9},
+    cerberus:{attack:18,magic:18,defense:10,magicReduction:10,physicalReduction:8,dodge:9,luck:11,health:16},
+    centaur:{attack:8,magic:8,defense:21,magicReduction:15,physicalReduction:18,dodge:7,luck:5,health:18},
+    qilin:{attack:10,magic:10,defense:18,magicReduction:14,physicalReduction:15,dodge:12,luck:8,health:13}
+};
+function petBotBuildStats(element,budget,variant=0,role='balanced'){
+    const statKeys=['attack','magic','defense','magicReduction','physicalReduction','dodge','luck','health'];
+    const weights={...(PET_BOT_GUARDIAN_WEIGHTS[element]||PET_BOT_GUARDIAN_WEIGHTS.wood)};
+    const damageKeys=element==='fire'?['magic','luck','attack']:element==='metal'||element==='griffin'?['attack','luck','physicalReduction']:['attack','magic','luck'];
+    const tankKeys=['health','defense','magicReduction','physicalReduction'];
+    const utilityKeys=['dodge','luck','health','magicReduction'];
+    const add=(key,amount)=>{weights[key]=(weights[key]||0)+amount;};
+    if(role==='damage'||role==='attack'){
+        damageKeys.forEach((key,index)=>add(key,[8,5,3][index]));
+    }else if(role==='tank'||role==='defense'){
+        tankKeys.forEach((key,index)=>add(key,[8,6,4,4][index]));
+    }else if(role==='balanced'){
+        utilityKeys.forEach((key,index)=>add(key,[2,2,2,2][index]));
+    }else if(role==='utility'){
+        utilityKeys.forEach((key,index)=>add(key,[5,5,3,3][index]));
+    }
+    const archetype=variant%4;
+    if(archetype===1)damageKeys.forEach((key,index)=>add(key,[4,3,2][index]));
+    if(archetype===2)tankKeys.forEach((key,index)=>add(key,[4,3,3,2][index]));
+    if(archetype===3)utilityKeys.forEach((key,index)=>add(key,[3,4,2,2][index]));
+    const totalWeight=Object.values(weights).reduce((sum,value)=>sum+value,0);
+    const normalized=Object.fromEntries(statKeys.map(key=>[key,weights[key]/totalWeight]));
+    const reserved=Object.fromEntries(statKeys.map(key=>[key,1]));
+    let remaining=Math.max(0,Math.floor(Number(budget)||0)-statKeys.length);
+    const allocated=Object.fromEntries(statKeys.map(key=>[key,0]));
+    const exact=Math.floor(remaining);
+    const raw=Object.fromEntries(statKeys.map(key=>[key,exact*normalized[key]]));
+    let distributed=0;
+    for(const key of statKeys){allocated[key]=Math.floor(raw[key]);distributed+=allocated[key];}
+    for(const key of [...statKeys].sort((a,b)=>(raw[b]-allocated[b])-(raw[a]-allocated[a])).slice(0,exact-distributed)){
+        allocated[key]++;
+    }
+    return Object.fromEntries(statKeys.map(key=>[key,reserved[key]+allocated[key]]));
+}
+function petBotArchetypeName(element,variant,role){
+    const roleName=role==='tank'||role==='defense'?'Thủ':role==='damage'||role==='attack'?'Công':role==='utility'?'Tiện nghi':'Cân bằng';
+    const guardianName=PET_BATTLE_SPIRITS[element]?.name||'Hộ mệnh';
+    return `${roleName} · ${guardianName}`;
+}
 function makePetBattleBot(level,difficulty='easy',variant=0){
     const levels={easy:{label:'Dễ',budget:100,stakeGrams:200},medium:{label:'Trung bình',budget:108,stakeGrams:300},hard:{label:'Khó',budget:120,stakeGrams:400},extreme:{label:'Siêu khó',budget:150,stakeGrams:600}};
     const config=levels[difficulty]||levels.easy;
@@ -1372,22 +1434,15 @@ function makePetBattleBot(level,difficulty='easy',variant=0){
     const branches=selectablePetBranches.map(([key])=>key);
     const roll=Math.max(0,Math.floor(Number(variant)||0)),seed=level+config.budget;
     const branch=branches[(seed+roll)%branches.length];
-    const statKeys=['attack','magic','defense','magicReduction','physicalReduction','dodge','luck','health'];
-    const baseWeights=[18,18,8,8,8,10,10,20];
-    const weights=Object.fromEntries(statKeys.map((key,index)=>[key,baseWeights[(index-roll%baseWeights.length+baseWeights.length)%baseWeights.length]]));
-    const stats=Object.fromEntries(Object.entries(weights).map(([key,weight])=>[key,Math.floor(config.budget*weight/100)]));
-    let remaining=config.budget-Object.values(stats).reduce((sum,value)=>sum+value,0);
-    const priority=['health','attack','magic','defense','dodge','luck','magicReduction','physicalReduction'];
-    const offset=roll%priority.length;
-    for(let i=0;i<priority.length;i++){
-        const key=priority[(i+offset)%priority.length];
-        if(!remaining)break;stats[key]++;remaining--;
-    }
+    const elements=[...PET_BATTLE_ELEMENTS.keys()];
+    const element=elements[(seed+roll)%elements.length];
+    const role=(roll+config.budget/100)%4===0?'balanced':(roll+config.budget/100)%4===1?'damage':(roll+config.budget/100)%4===2?'tank':'utility';
+    const stats=petBotBuildStats(element,config.budget,roll,role);
     const form=botLevel===1&&roll>0
         ?ATTENDANCE_PET_FORMS[(seed+roll-1)%ATTENDANCE_PET_FORMS.length]
-        :attendancePetCatalog(branch)[botLevel-1],elements=[...PET_BATTLE_ELEMENTS.keys()];
-    return {uid:'workpic-bot',name:`Bot ${config.label}${roll?` #${roll}`:''}`,petName:form.name,budgetVersion:2,statBudget:config.budget,difficulty,stakeGrams:config.stakeGrams,stakeXp:1,rewardMultiplier:1,stats,
-        element:elements[(seed+roll)%elements.length],
+        :attendancePetCatalog(branch)[botLevel-1];
+    return {uid:'workpic-bot',name:`Bot ${config.label} · ${petBotArchetypeName(element,roll,role)}${roll?` #${roll}`:''}`,petName:form.name,budgetVersion:2,statBudget:config.budget,difficulty,stakeGrams:config.stakeGrams,stakeXp:1,rewardMultiplier:1,stats,
+        element,
         appearance:{form,level:botLevel,branch:botLevel>9?branch:null,dead:false,egg:false}};
 }
 function petBattleHistoryFighters(player,opponent){
@@ -10089,7 +10144,7 @@ function createAttendancePet3D(buttonId='attendancePetSwimmer',artId='attendance
             facet(group,.43,1.21,0,.215,.305,.27,steel);
             facet(group,.61,1.20,0,.075,.218,.145,bronze);
             facet(group,.686,1.22,0,.041,.123,.075,arc);
-            const trunk=new T.Group();trunk.position.set(.43,.89,0);group.add(trunk);
+            const trunk=new T.Group();trunk.position.set(.43,.89,0);trunk.scale.set(1.42,1.58,1.36);group.add(trunk);
             tube(trunk,[[0,0,0],[.19,-.29,0],[.12,-.54,-.12],[.30,-.64,-.24],[.48,-.49,-.28]],
                 [.15,.143,.114,.092,.073],skin);
             for(let i=0;i<4;i++){
@@ -10105,9 +10160,9 @@ function createAttendancePet3D(buttonId='attendancePetSwimmer',artId='attendance
                 sphere(group,.13,.96,side*.315,.213,.279,.11,shadow).rotation.x=side*.40;
                 facet(group,.26,1.08,side*.31,.196,.25,.063,bronze).rotation.x=side*.45;
                 facet(group,.491,1.002,side*.193,.094,.039,.073,arc);
-                tube(group,[[.42,.82,side*.21],[.64,.68,side*.35],[.87,.81,side*.48],[.93,1.10,side*.54]],
-                    [.104,.119,.074,.004],arc);
-                tube(group,[[.43,.79,side*.20],[.51,.72,side*.275],[.63,.68,side*.346]],[.118,.129,.117],trim);
+                tube(group,[[.42,.82,side*.21],[.69,.60,side*.39],[1.06,.68,side*.58],[1.21,.96,side*.67],[1.24,1.29,side*.69]],
+                    [.146,.156,.116,.063,.004],arc);
+                tube(group,[[.43,.79,side*.20],[.54,.70,side*.29],[.67,.61,side*.38]],[.155,.168,.158],trim);
                 const arm=new T.Group();arm.position.set(-.18,.58,side*.52);group.add(arm);
                 const palm=[.29,-.51,side*.26];
                 tube(arm,[[0,0,0],[-.01,-.36,side*.24],palm],[.215,.173,.14],skin);
@@ -10215,6 +10270,17 @@ function createAttendancePet3D(buttonId='attendancePetSwimmer',artId='attendance
                 mesh.position.set(x,y,z);mesh.scale.set(w,h,d);parent.add(mesh);
                 return mesh;
             };
+            // Bind rigid armor and fur pieces around joints in their sculpted rest pose.
+            function joint(parent,name,x,y,z,axis,amount,phase){
+                const bone=new T.Bone();
+                bone.name=name;
+                bone.position.set(x,y,z);
+                parent.add(bone);
+                s.rig.push({mesh:bone,axis,amount,phase});
+                return bone;
+            }
+            const chest=joint(group,'Chest',-.06,-.12,0,'z',.026,.2);
+            const neck=joint(chest,'Neck',.19,.90,0,'y',.075,.8);
             sphere(group,-.06,.30,0,.38,.52,.47,fur);
             sphere(group,.18,.41,0,.28,.35,.35,ochre);
             sphere(group,-.10,-.28,0,.34,.27,.39,red);
@@ -10231,12 +10297,33 @@ function createAttendancePet3D(buttonId='attendancePetSwimmer',artId='attendance
             tube(group,[[.08,.995,-.232],[.277,1.044,-.173],[.407,1.036,0],[.277,1.044,.173],[.08,.995,.232]],
                 [.023,.032,.034,.032,.023],gold);
             crest(group,.423,1.052,0,.034,.081,.055,light);
+            for(const piece of group.children.slice(group.children.indexOf(chest)+1)){
+                if(piece.position.y<0)continue;
+                (piece.position.y>.73||piece.isMesh&&piece.position.lengthSq()===0?neck:chest).attach(piece);
+            }
+            for(const side of [-1,1]){
+                const plume=new T.Group();
+                plume.position.set(.26,1.055,side*.15);
+                group.add(plume);
+                neck.attach(plume);
+                const shaft=[[0,0,0],[.015,.28,side*.10],[-.05,.62,side*.31],
+                    [-.20,.87,side*.63],[-.44,.96,side*.97],[-.70,.87,side*1.25],[-.93,.70,side*1.48]];
+                tube(plume,shaft,[.030,.027,.024,.021,.017,.013,.004],mane);
+                tube(plume,shaft.slice(0,2),[.049,.029],gold);
+                for(let i=2;i<shaft.length-1;i++){
+                    const [x,y,z]=shaft[i];
+                    tube(plume,[[x+.016,y+.014,z-side*.026],[x,y,z],[x-.032,y-.005,z+side*.04]],
+                        [.014,.023-i*.001,.006],i%2?bronze:silk);
+                }
+                s.rig.push({mesh:plume,axis:'x',amount:.035,phase:side*.55});
+            }
             const scarf=new T.Group();scarf.position.set(.02,.64,0);group.add(scarf);
             tube(scarf,[[0,0,-.27],[.23,-.075,0],[0,0,.27]],[.064,.072,.064],silk);
             for(const side of [-1,1]){
                 const ribbon=fin(scarf,[[0,.01],[-.40,.20],[-.78,.21],[-1.14,.36],[-1.53,.31],[-1.23,.12],
                     [-1.32,-.01],[-.98,.03],[-.70,.055],[-.36,.005]],side>0?silk:gold,side*.22);
                 ribbon.rotation.x=side*.46;
+                const faceStart=group.children.length;
                 sphere(group,.194,.902,side*.225,.102,.125,.061,fur);
                 sphere(group,.234,.902,side*.260,.059,.070,.025,ochre);
                 tube(group,[[.36,.962,side*.067],[.389,.981,side*.129],[.346,.991,side*.181]],[.029,.043,.013],mane);
@@ -10245,6 +10332,7 @@ function createAttendancePet3D(buttonId='attendancePetSwimmer',artId='attendance
                     const z=side*(.162+i*.024);
                     tube(group,[[.27,.978,z],[.22,.813,z*1.29],[.111,.719,z*1.38]],[.047,.061,.003],i%2?fur:mane);
                 }
+                for(const piece of group.children.slice(faceStart))neck.attach(piece);
                 const shoulder=new T.Group();shoulder.position.set(-.037,.49,side*.40);group.add(shoulder);
                 sphere(shoulder,-.034,.037,side*.056,.247,.223,.233,bronze);
                 for(let i=0;i<3;i++){
@@ -10253,9 +10341,16 @@ function createAttendancePet3D(buttonId='attendancePetSwimmer',artId='attendance
                         [.049,.050,.015],i%2?gold:iron);
                 }
                 crest(shoulder,.176,-.027,side*.158,.059,.098,.046,light);
-                const arm=new T.Group();arm.position.copy(shoulder.position);group.add(arm);
+                const arm=joint(group,'Shoulder'+side,...shoulder.position.toArray(),'z',.065,side*.82);
+                chest.attach(arm);
+                arm.attach(shoulder);
                 const palm=side>0?[.33,-.45,side*.28]:[.33,-.28,side*.18];
-                tube(arm,[[0,0,0],[.048,-.36,side*.22],palm],[.176,.135,.097],fur);
+                const elbow=[.048,-.36,side*.22];
+                tube(arm,[[0,0,0],elbow],[.176,.135],fur);
+                const forearm=joint(arm,'Elbow'+side,...elbow,'z',.10,side*.82-.6);
+                sphere(forearm,0,0,0,.13,.13,.13,fur);
+                const forearmStart=arm.children.length;
+                tube(arm,[elbow,palm],[.135,.097],fur);
                 tube(arm,[[.13,-.34,side*.23],palm],[.138,.115],leather);
                 crest(arm,.197,-.340,side*.306,.091,.122,.073,bronze);
                 sphere(arm,...palm,.123,.112,.112,ochre);
@@ -10275,15 +10370,26 @@ function createAttendancePet3D(buttonId='attendancePetSwimmer',artId='attendance
                     }
                     arm.userData.weaponSide=1;
                 }
-                s.rig.push({mesh:arm,axis:'z',amount:.065,phase:side*.82});
+                for(const piece of arm.children.slice(forearmStart))forearm.attach(piece);
                 const z=side*.225;
-                tube(group,[[.01,-.22,z],[.19,-.64,z*1.36],[.02,-1.05,z*1.62],[.11,-1.25,z*1.68]],
-                    [.214,.185,.133,.115],leather);
+                const hip=joint(group,'Hip'+side,.01,-.22,z,'z',.12,side*1.57);
+                const knee=joint(hip,'Knee'+side,.18,-.42,z*.36,'z',.14,side*1.57+2.4);
+                hip.attach(tube(group,[[.01,-.22,z],[.19,-.64,z*1.36]],[.214,.185],leather));
+                knee.attach(tube(group,[[.19,-.64,z*1.36],[.02,-1.05,z*1.62],[.11,-1.25,z*1.68]],[.185,.133,.115],leather));
+                const legStart=group.children.length;
                 sphere(group,.14,-.46,z*1.23,.175,.24,.167,red);
                 crest(group,.327,-.638,z*1.36,.096,.156,.128,bronze);
                 crest(group,.234,-.975,z*1.60,.123,.215,.114,jade);
                 crest(group,.346,-.954,z*1.59,.048,.121,.053,gold);
                 sphere(group,.23,-1.28,z*1.68,.219,.106,.120,iron);
+                for(const [i,piece] of group.children.slice(legStart).entries())(i===0?hip:knee).attach(piece);
+            }
+            chest.attach(scarf);
+            for(const side of [-1,1]){
+                for(let row=0;row<3;row++){
+                    const plate=crest(chest,.42-row*.025,.64-row*.105,side*(.16-row*.015),.054,.095,.14,row===0?gold:bronze);
+                    plate.rotation.x=side*.35;
+                }
             }
             s.rig.push({mesh:scarf,axis:'z',amount:.13,phase:.5});
             tube(group,[[.15,-.22,-.34],[.34,-.21,0],[.15,-.22,.34]],[.057,.082,.057],bronze);
@@ -11619,7 +11725,7 @@ function createAttendancePet3D(buttonId='attendancePetSwimmer',artId='attendance
                     if(seal)fin(group,[[.33,-.10],[.03,-.48],[-.41,-.25]],coat,side*.28);
                     else for(const x of [-.64,.43]){
                         const leg=new T.Group();leg.position.set(x,-.16,side*shoulder*.70);group.add(leg);
-                        const h=limbLength;
+                        const h=thunderElephant?limbLength*.86:limbLength;
                         tube(leg,[[0,0,0],[-.05,-h*.57,0],[.04,-h,0]],[shoulder*.31,shoulder*.23,.062],coat);
                         sphere(leg,.10,-h,0,shoulder*.29,.075,shoulder*.23,coat);
                         if(thunderElephant)sphere(leg,.075,-h*.67,0,.16,.22,.17,accent);
@@ -12231,7 +12337,7 @@ function createAttendancePet3D(buttonId='attendancePetSwimmer',artId='attendance
     }
     function buildArenaPlatform(s,opponent,sharedFloor){
         const T=s.THREE,platform=new T.Group();
-        const floorY=sharedFloor ? -.90 : -.97,accent=opponent?'#ed9e66':'#68d3e7';
+        const floorY=sharedFloor ? -1.00 : -1.07,accent=opponent?'#ed9e66':'#68d3e7';
         if(!sharedFloor){
             const tier=(top,bottom,height,offset,color)=>{
                 const mesh=new T.Mesh(new T.CylinderGeometry(top,bottom,height,8),
@@ -12362,12 +12468,11 @@ function createAttendancePet3D(buttonId='attendancePetSwimmer',artId='attendance
     function resizePet(s){
         if(!staged){
             const width=window.innerWidth,height=window.innerHeight;
-            const petScale=s.view?attendancePetScale(s.view):1;
+            const petScale=attendancePetRoamScale(s.view,width,height);
             const boundsKey=`${width}:${height}:${petScale}`;
             if(s.elementSizeKey!==boundsKey){
                 s.elementSizeKey=boundsKey;
-                const scale=Math.min(petScale,Math.max(.35,(width-16)/144),Math.max(.35,(height-16)/104));
-                s.width=Math.round(144*scale);s.height=Math.round(104*scale);
+                s.width=Math.round(144*petScale);s.height=Math.round(104*petScale);
                 s.button.style.width=s.width+'px';s.button.style.height=s.height+'px';
             }
         }
@@ -12535,7 +12640,7 @@ function createAttendancePet3D(buttonId='attendancePetSwimmer',artId='attendance
                     modelScale=Math.min(modelScale,halfHeight*1.24/(dimensions.y+width*.18),halfHeight*aspect*1.40/width);
                     if(s.sharedFloor)modelScale*=.76;
                 }
-                if(arena)modelScale*=.90*(s.sharedFloor ? 1 : .88);
+                if(arena)modelScale*=.85*(s.sharedFloor ? 1 : .88);
                 s.model.scale.setScalar(modelScale);
                 if(s.divineGlow){
                     const cycle=s.t%3.1,beat=Math.min(2,Math.floor(cycle/.8));
@@ -14099,6 +14204,7 @@ let attendancePetUnsubscribe = null;
 let attendancePetInterval = null;
 let attendancePetGeneration = 0;
 let attendancePetBusy = false;
+let feedingAllPets = false;
 let attendancePetReady = false;
 let attendancePetBubbleTimer = null;
 
@@ -14594,8 +14700,10 @@ function renderAttendancePet() {
     const unlockedFeedAll=allRecords.some(record=>!attendancePetView(record,Date.now()).egg&&attendancePetView(record,Date.now()).level>=40);
     const hungryRecords=allRecords.filter(record=>!attendancePetView(record,Date.now()).egg&&!attendancePetView(record,Date.now()).dead&&attendancePetView(record,Date.now()).hungry).length;
     feedAll.hidden=!unlockedFeedAll;
-    feedAll.textContent=hungryRecords?'Cho ăn cả đàn · +'+hungryRecords+' XP':'Cả đàn đã đủ no';
-    feedAll.disabled=!attendancePetReady||attendancePetBusy||hungryRecords===0;
+    if(!feedingAllPets){
+        feedAll.textContent=hungryRecords?'Cho ăn cả đàn · +'+hungryRecords+' XP':'Cả đàn đã đủ no';
+        feedAll.disabled=!attendancePetReady||attendancePetBusy||hungryRecords===0;
+    }
     feed.textContent = view.dead ? 'Hồi sinh về trứng' : view.egg ? 'Đang ấp trứng' : view.hungry ? 'Cho ăn · +1 XP' : 'Chưa đói';
     renderRevivalButton(view);
     feed.disabled = !attendancePetReady || attendancePetBusy || (!view.dead && !view.hungry);
@@ -14668,12 +14776,25 @@ function renderAttendancePetBranches(view){
 
 async function actOnAttendancePet(action,petId=selectedAttendancePetId) {
     if (!currentUser || !attendancePetRef || attendancePetBusy || !attendancePetReady) return;
+    if(feedingAllPets){
+        if(action!=='feed-all')attendancePetMessage('Đang cho cả đàn ăn. Vui lòng đợi một chút.');
+        return;
+    }
     const generation = attendancePetGeneration, uid = currentUser.uid, ref = attendancePetRef, targetId=attendancePetSelected(attendancePetData,petId).id;
     const previousLevel = selectedAttendancePetView().level;
     if(action==='feed'){
         attendancePetMessage('Đang đưa thức ăn…');
     }
-    attendancePetBusy = true; renderAttendancePet();
+    if(action==='feed-all'){
+        feedingAllPets=true;
+        const button=document.getElementById('attendancePetFeedAll');
+        button.disabled=true;
+        button.setAttribute('aria-busy','true');
+        button.textContent='Đang cho cả đàn ăn…';
+    }else{
+        attendancePetBusy=true;
+        renderAttendancePet();
+    }
     try {
         assertPetQuotaAvailable();
         const result = PET_CLOUD_ENABLED ? await petCloudRequest('care',{action,petId:targetId}) : await runTransaction(db, async transaction => {
@@ -14707,7 +14828,14 @@ async function actOnAttendancePet(action,petId=selectedAttendancePetId) {
     } catch (error) {
         if (generation===attendancePetGeneration) attendancePetMessage(petQuotaErrorText(error)||'Chưa lưu được. Kiểm tra kết nối và quyền cập nhật hồ sơ rồi thử lại.');
     } finally {
-        if (generation===attendancePetGeneration) { attendancePetBusy=false; renderAttendancePet(); }
+        if (generation===attendancePetGeneration) {
+            if(feedingAllPets){
+                feedingAllPets=false;
+                document.getElementById('attendancePetFeedAll').removeAttribute('aria-busy');
+            }
+            attendancePetBusy=false;
+            renderAttendancePet();
+        }
     }
 }
 
@@ -14944,6 +15072,8 @@ function stopAttendancePet() {
     attendancePetStarting=false;
     clearInterval(attendancePetInterval);clearTimeout(attendancePetBubbleTimer);
     attendancePetData=null;attendancePetRef=null;attendanceCloudProfile=null;attendancePetReady=false;attendancePetBusy=false;
+    feedingAllPets=false;
+    document.getElementById('attendancePetFeedAll').removeAttribute('aria-busy');
     selectedAttendancePetId=null;
     hiddenAttendancePetIds.clear();
     petComparisonCache=null;
@@ -15127,14 +15257,14 @@ const PetBattleGame=(()=>{
         };
         if(!room){
             const closed=new Set(dismissed());
-            const visibleRooms=teamRoom.rooms.filter(item=>!closed.has(item.id)&&(item.joined[uid]||petTeamPendingInvite(item,uid,now)));
+            const visibleRooms=teamRoom.rooms.filter(item=>!closed.has(item.id)&&item.status==='lobby'&&item.phaseDeadline>now);
             const numbers=knownTeamRoomNumbers();
             update(JSON.stringify([visibleRooms,visibleRooms.map(item=>numbers.get(item.id))]),()=>{
                 const rooms=visibleRooms.map(item=>`<li>
                     <div><div class="pet-team-room-identity"><small class="pet-team-room-number">Số phòng <b>${numbers.get(item.id)}</b></small>
                     <strong>${escapeHtml(item.names[item.challengerUid])}</strong></div>
-                    <small>${petWeightLabel(item.stakeGrams)} mỗi thú · ${!item.joined[uid]?'Được mời':item.status==='lobby'?Object.keys(item.joined).length+'/4 người':'Xem phòng'}</small></div>
-                    ${teamButton('open',item.joined[uid]?'Xem phòng':'Tham gia',item.id)}</li>`).join('');
+                    <small>${petWeightLabel(item.stakeGrams)} mỗi thú · ${Object.keys(item.joined||{}).length>=4?'Đã đầy':Object.keys(item.joined||{}).length+'/4 người'}</small></div>
+                    ${teamButton('open',Object.keys(item.joined||{}).length>=4?'Đã đầy':item.joined[uid]?'Xem phòng':'Tham gia',item.id)}</li>`).join('');
                 return `<section class="pet-room-create" aria-labelledby="petTeamCreateTitle">
                     <h6 id="petTeamCreateTitle">Tạo phòng mới</h6>
                     <div class="pet-battle-room-head pet-room-stake">
@@ -15188,8 +15318,11 @@ const PetBattleGame=(()=>{
                     <small id="petTeamHpText${index}" class="pet-team-hp"></small>`:'';
                 const cycle=lobby&&member===uid&&!prepared&&pets.length>1?
                     '<button type="button" class="pet-battle-cycle" data-team-action="cycle" aria-label="Đổi thú cưng ra trận" title="Đổi thú cưng ra trận"><i class="bi bi-arrow-repeat" aria-hidden="true"></i></button>':'';
+                const slotKick=lobby&&member&&room.joined[member]
+                    ?(host&&member!==uid?`<button type="button" class="pet-team-kick" data-team-action="kick" data-value="${escapeHtml(member)}" aria-label="Đá người chơi ra khỏi phòng" title="Đá ra khỏi phòng">✕</button>`
+                    :member===uid?`<button type="button" class="pet-team-kick" data-team-action="leave-slot" aria-label="Rời phòng" title="Rời phòng">✕</button>`:''): '';
                 return `<div class="pet-team-slot pet-battle-side" data-team-side="${slotSide}"><small>${teamLabel(slotSide)} · ${index%2?'Sau':'Trước'}${member===uid?' · Bạn':''}</small>
-                    ${cycle}<strong>${bot?'Bot':escapeHtml(name(member))}</strong>
+                    ${cycle}${slotKick}<strong>${bot?'Bot':escapeHtml(name(member))}</strong>
                     <span id="petTeamPetName${index}" class="pet-team-pet-name"></span>
                     <div id="petTeamModel${index}" class="pet-battle-model pet-team-model${inCombat?'':' pet-battle-draft-model'}" aria-hidden="true" hidden>
                         <span id="petTeamArt${index}"></span>
@@ -15334,6 +15467,7 @@ const PetBattleGame=(()=>{
         if(blocked)notes.push('ĐỠ ĐÒN · CHẶN '+petBattleAmount(blocked)+' HP');
         if(dodged||hit&&turn.hits?.some(strike=>strike.dodged))notes.push('NÉ ĐÒN');
         if(hit&&!dodged&&(!blocked||turn.damage>0))notes.push(`${critical?'CHÍ MẠNG · ':''}−${petBattleAmount(turn.damage)}`);
+        if(hit&&turn.burnApplied)notes.push('THIÊU ĐỐT −'+petBattleAmount(turn.burnApplied)+' HP');
         if(attacking&&turn?.healed)notes.push(`HỒI +${petBattleAmount(turn.healed)} HP`);
         if(hit&&turn?.dodgeHealed)notes.push(`HỒI +${petBattleAmount(turn.dodgeHealed)} HP`);
         if(hit&&turn?.criticalHeal)notes.push('HỒI +'+petBattleAmount(turn.criticalHeal)+' HP');
@@ -15358,6 +15492,27 @@ const PetBattleGame=(()=>{
         damage.classList.toggle('is-critical',!!critical);
         damage.classList.toggle('is-heal',!!(support||attacking&&turn?.healed||hit&&(turn?.shieldHeal||turn?.dodgeHealed||turn?.criticalHeal)));
     }
+    function renderBattleStatusFx(statusFx,status,healing,turnKey,active){
+        statusFx.classList.toggle('is-burning',active&&!!status.burning);
+        const healKey=healing?turnKey:'';
+        if(statusFx.dataset.healTurn!==healKey){
+            statusFx.dataset.healTurn=healKey;
+            for(const icon of statusFx.querySelectorAll('.heal-sign')){
+                for(const animation of icon.getAnimations())animation.cancel();
+                if(healing&&!matchMedia('(prefers-reduced-motion: reduce)').matches)
+                    icon.animate([{opacity:0,transform:'translateY(8px)'},
+                        {opacity:1,offset:.2},{opacity:0,transform:'translateY(-58px)'}],
+                        {duration:820,delay:Number(icon.dataset.delay)});
+            }
+        }
+        statusFx.classList.toggle('is-healing',healing);
+        statusFx.classList.toggle('is-shielded',!!status.shielded);
+        statusFx.classList.toggle('is-evasive',!!status.evasion);
+        statusFx.classList.toggle('is-charged',!!status.charged);
+        statusFx.classList.toggle('is-armor-broken',!!status.armorBroken);
+        statusFx.classList.toggle('is-heal-blocked',!!status.healingBlocked);
+        statusFx.classList.toggle('is-reflecting',!!status.reflecting);
+    }
     function renderTeamCombat(room,play,now){
         const turn=play.last;
         const log=el('petTeamCombatLog');
@@ -15368,7 +15523,7 @@ const PetBattleGame=(()=>{
             log.innerHTML=room.turns.slice(Math.max(0,play.count-6),play.count).map(entry=>{
                 const attacker=room.players.find(player=>player.uid===entry.attacker),target=room.players.find(player=>player.uid===entry.defender);
                 const ally=room.players.find(player=>player.uid===entry.supportedUid);
-                const effects=[entry.specialName,entry.burnDamage?`Thiêu đốt −${petBattleAmount(entry.burnDamage)} HP`:'',
+                const effects=[entry.specialName,(entry.burnApplied||entry.burnDamage)?`Thiêu đốt −${petBattleAmount(entry.burnApplied||entry.burnDamage)} HP`:'',
                     entry.reflectedDamage?`Phản đòn −${petBattleAmount(entry.reflectedDamage)} HP`:'',ally?`Hỗ trợ ${ally.petName}`:''].filter(Boolean);
                 return `<li><strong>Lượt ${entry.index}</strong> · ${escapeHtml(attacker.petName)} → ${escapeHtml(target.petName)} · ${entry.dodged?'Né đòn':petBattleAmount(entry.damage)+' sát thương'}${effects.length?' · '+escapeHtml(effects.join(' · ')):''}</li>`;
             }).join('');
@@ -15405,11 +15560,26 @@ const PetBattleGame=(()=>{
                 bar.value=health;
                 el(`petTeamHpText${index}`).textContent=health<=0?'Đã bị hạ':`${petBattleAmount(health)} / ${petBattleAmount(room.maxHp[index])} HP`;
             }
+            const model=el(`petTeamModel${index}`);
+            const activePet=health>0&&!play.finished;
+            const casting=activePet&&attacking&&turn.special&&now-at<1200;
+            setElementAura(model,casting?player.element:'',player.appearance.level);
+            let fx=model.querySelector('.pet-battle-status-fx');
+            if(!fx){
+                fx=el('petBattleStatusFx0').cloneNode(true);
+                fx.removeAttribute('id');
+                fx.className='pet-battle-status-fx';
+                delete fx.dataset.healTurn;
+                model.appendChild(fx);
+            }
+            const contact=now>=at+630;
+            const previous=room.turns[play.count-2]?.hp||room.maxHp;
+            const support=contact&&turn?.supportedUid===player.uid?Math.max(0,health-previous[index]):0;
+            const healing=activePet&&contact&&now-at<PET_BATTLE_STEP_MS&&Boolean(support||
+                attacking&&turn.healed||hit&&(turn.shieldHeal||turn.dodgeHealed||turn.criticalHeal));
+            renderBattleStatusFx(fx,activePet?status:{},healing,turnKey,activePet);
             const note=el(`petTeamHit${index}`);
             if(note){
-                const contact=now>=at+630;
-                const previous=room.turns[play.count-2]?.hp||room.maxHp;
-                const support=contact&&turn?.supportedUid===player.uid?Math.max(0,health-previous[index]):0;
                 const reflected=contact&&(turn?.reflectedUid?turn.reflectedUid===player.uid:attacking);
                 renderBattleDamage(note,turn,turnKey,{attacking,hit:hit&&contact,support,reflected,waiting:(!contact&&!turn?.burnDamage)||now>=at+PET_BATTLE_STEP_MS});
             }
@@ -15420,7 +15590,6 @@ const PetBattleGame=(()=>{
             const skill=attacking&&!burnKnockout?petBattleSkill(player.appearance):null;
             const targetIndex=skill?room.players.findIndex(other=>other.uid===turn.defender):-1;
             const melee=skill&&petUsesMelee(player.appearance.form,skill);
-            const model=el(`petTeamModel${index}`);
             model.closest('.pet-team-slot').classList.toggle('is-melee-striking',!!melee&&now-at<1150);
             const result=defeated?'defeat':play.finished&&player.team===room.winnerTeam?'victory':null;
             renderer.duelPose({facing,attackAt:skill?localAt:0,
@@ -15609,10 +15778,9 @@ const PetBattleGame=(()=>{
         assertPetQuotaAvailable();
         const rooms=collection(db,'petBattles'), now=Date.now();
         if(action==='list'){
-            const snapshots=await getDocs(query(rooms,where('participantUids','array-contains',uid),orderBy('__name__'),limitToLast(50)));
+            const snapshots=await getDocs(query(rooms,where('mode','==','teams'),limitToLast(50)));
             return {rooms:snapshots.docs.map(item=>({id:item.id,...item.data()}))
-                .filter(room=>room.mode==='teams'&&(room.status==='lobby'?
-                    room.phaseDeadline>now&&(room.joined[uid]||petTeamPendingInvite(room,uid,now)):room.joined[uid]))
+                .filter(room=>room.mode==='teams'&&room.status==='lobby'&&room.phaseDeadline>now)
                 .sort((a,b)=>b.createdMs-a.createdMs)};
         }
         const creation=action==='create';
@@ -15621,7 +15789,7 @@ const PetBattleGame=(()=>{
         if(action==='get'){
             const snapshot=await getDoc(roomRef);
             const room=snapshot.data();
-            if(room?.mode!=='teams'||!room.participantUids.includes(uid))throw new Error('Không tìm thấy phòng 2v2.');
+            if(room?.mode!=='teams'||(room.status==='lobby'&&!room.public&&!room.participantUids.includes(uid)))throw new Error('Không tìm thấy phòng 2v2.');
             return {match:{...room,id}};
         }
         const stakeValue=stake=>{
@@ -15637,7 +15805,7 @@ const PetBattleGame=(()=>{
                 if(participants.length>50||new Set(participants).size!==participants.length||participants.slice(1).some(member=>!directory.has(member)))throw new Error('Danh sách mời không hợp lệ.');
                 const owner=profileRef?(await tx.get(profileRef)).data():null;
                 const preview=owner?.uid===uid?petTeamPreview(owner,'',stamp):null;
-                const room={version:2,mode:'teams',challengerUid:uid,participantUids:participants,slots,openSeats:true,
+                const room={version:2,mode:'teams',public:true,challengerUid:uid,participantUids:participants,teamMembers:[uid],slots,openSeats:true,
                     names:Object.fromEntries(participants.map(member=>[member,directory.get(member)||(member===uid?currentUser.displayName:null)||'Thành viên'])),
                     joined:{[uid]:true},inviteExpires:Object.fromEntries(participants.slice(1).map(member=>[member,stamp+60000])),
                     previews:preview?{[uid]:preview}:{},ready:{},funded:{},captains:[null,null],swaps:{},targets:{},claims:{},xpChanges:{},
@@ -15647,11 +15815,25 @@ const PetBattleGame=(()=>{
                 return {match:{...room,id}};
             }
             const room=(await tx.get(roomRef)).data();
-            if(room?.mode!=='teams'||!room.participantUids.includes(uid))throw new Error('Không tìm thấy phòng 2v2.');
-            if(action==='cancel'&&room.challengerUid===uid&&room.status==='lobby'){
-                const status=stamp>=room.phaseDeadline?'expired':'cancelled';
-                tx.update(roomRef,{status});
-                return {match:{...room,id,status}};
+            if(room?.mode!=='teams')throw new Error('Không tìm thấy phòng 2v2.');
+            if(room.status==='lobby'&&!room.public&&!room.participantUids.includes(uid))throw new Error('Không tìm thấy phòng 2v2.');
+            if(action==='cancel'&&room.challengerUid===uid){
+                tx.delete(roomRef);
+                return {match:null,deleted:true};
+            }
+            if(action==='leave'&&room.status==='lobby'){
+                const result=petTeamLeave(room,uid);
+                if(result==='delete'){tx.delete(roomRef);return {match:null,deleted:true};}
+                tx.update(roomRef,room);
+                return {match:{...room,id}};
+            }
+            if(action==='kick'&&room.status==='lobby'&&room.challengerUid===uid){
+                const target=data.member;
+                if(!target||target===uid||!room.joined[target])throw new Error('Người này không còn trong phòng.');
+                const result=petTeamLeave(room,target);
+                if(result==='delete'){tx.delete(roomRef);return {match:null,deleted:true};}
+                tx.update(roomRef,room);
+                return {match:{...room,id}};
             }
             const slot=petTeamOpenSlots(room).indexOf(uid), side=Math.floor(slot/2), patch={};
             const ownProfile=async()=>{
@@ -15659,6 +15841,7 @@ const PetBattleGame=(()=>{
                 if(profile?.uid!==uid)throw new Error('Hồ sơ thú cưng chưa sẵn sàng.');
                 return profile;
             };
+            if(action==='fund'&&(room.status!=='funding'||room.funded[uid]))return {match:{...room,id}};
             if(action==='advance'||action==='fund'){
                 if(['lobby','funding'].includes(room.status)&&stamp>=room.phaseDeadline)room.status='expired';
                 else if(room.status==='team-rps'&&stamp>=room.phaseDeadline){
@@ -15686,11 +15869,16 @@ const PetBattleGame=(()=>{
                     patch.attendancePet=petBattleChangeWeight(owner.attendancePet,petId,-room.stakeGrams,stamp);
                     patch.petBattleLocks={...locks,[id]:{petId,stakeGrams:room.stakeGrams}};
                     room.funded[uid]={...fighter,team:side};
+                    const fundingUpdate={funded:room.funded};
                     if(room.slots.every(member=>room.funded[member]||room.bots?.[member])){
                         room.players=room.slots.map(member=>room.funded[member]);
                         room.players=room.players.map((player,index)=>player||petTeamBotFighter(room,index,room.players));
                         room.status='team-rps';room.phaseDeadline=stamp+30000;
+                        Object.assign(fundingUpdate,{players:room.players,status:room.status,phaseDeadline:room.phaseDeadline});
                     }
+                    tx.update(roomRef,fundingUpdate);
+                    tx.update(profileRef,patch);
+                    return {match:{...room,id},patch};
                 }else if(['finished','expired','cancelled'].includes(room.status)&&room.funded[uid]&&!room.claims[uid]){
                     const owner=await ownProfile(), player=room.funded[uid], lock=owner.petBattleLocks?.[id];
                     if(lock?.petId!==player.petId||lock.stakeGrams!==room.stakeGrams)throw new Error('Thông tin cược không khớp.');
@@ -15713,12 +15901,11 @@ const PetBattleGame=(()=>{
             }else if(room.status==='lobby'&&stamp<room.phaseDeadline){
                 if(action==='join'){
                     if(room.joined[uid]){
-                        if(!petTeamPendingInvite(room,uid,stamp))return {match:{...room,id}};
-                        room.inviteExpires[uid]=-room.inviteExpires[uid];
+                        if(room.inviteExpires?.[uid])room.inviteExpires[uid]=-room.inviteExpires[uid];
                         tx.update(roomRef,{inviteExpires:room.inviteExpires});
                         return {match:{...room,id}};
                     }
-                    if(!petTeamPendingInvite(room,uid,stamp))throw new Error(room.slots.includes(null)?'Lời mời không còn hiệu lực.':'Phòng đã đủ bốn người.');
+                    if(!room.slots.includes(null))throw new Error('Phòng đã đủ bốn người.');
                     petTeamJoin(room,uid);
                     if(room.inviteExpires?.[uid])room.inviteExpires[uid]=-room.inviteExpires[uid];
                     room.captains=petTeamCaptains(room);
@@ -15835,7 +16022,14 @@ const PetBattleGame=(()=>{
             }
             if(result.serverNow)teamRoom.clock=result.serverNow-Date.now();
             if(result.match&&action!=='decline'&&!(action==='advance'&&teamRoom.match?.id!==id))teamRoom.match=result.match;
-            if(result.match&&(['join','decline','cancel'].includes(action)||['cancelled','expired'].includes(result.match.status))){
+            if(result.deleted){
+                teamRoom.match=null;
+                teamRoom.notices=teamRoom.notices.filter(room=>room.id!==id);
+                teamRoom.rooms=teamRoom.rooms.filter(room=>room.id!==id);
+                teamRoom.listAt=0;
+                updateInvites();
+            }
+            if(result.match&&(['decline','cancel'].includes(action)||['cancelled','expired'].includes(result.match.status))){
                 teamRoom.notices=teamRoom.notices.filter(room=>room.id!==result.match.id);
                 teamRoom.rooms=teamRoom.rooms.filter(room=>room.id!==result.match.id);
                 teamRoom.listAt=0;
@@ -15982,6 +16176,14 @@ const PetBattleGame=(()=>{
             const {teamAction:action,value}=button.dataset;
             if(action==='stay'){el('petTeamResultDialog').close();return;}
             if(action==='result'){if(teamRoom.match)renderTeamResult(teamRoom.match,true);return;}
+            if(action==='kick'){
+                void requestTeamRoom('kick',{member:value});
+                return;
+            }
+            if(action==='leave-slot'){
+                void leaveTeamRoom(false,false);
+                return;
+            }
             if(action==='exit'){
                 void leaveTeamRoom(false,true);
                 return;
@@ -16055,7 +16257,11 @@ const PetBattleGame=(()=>{
             }
             if(action==='open'){
                 const invite=teamRoom.rooms.find(item=>item.id===value);
-                if(invite)void requestTeamRoom(invite.joined[state.uid]?'get':'join',{id:value});
+                if(invite){
+                    const full=Object.keys(invite.joined||{}).length>=4&&!invite.joined[state.uid];
+                    if(full){showTeamRequestMessage('Phòng đã đủ bốn người.');return;}
+                    void requestTeamRoom(invite.joined[state.uid]?'get':'join',{id:value});
+                }
                 return;
             }
             const stakeGrams=Math.round(Number(el('petTeamStake')?.value)*1000);
@@ -16074,9 +16280,9 @@ const PetBattleGame=(()=>{
     async function leaveTeamRoom(showList=false,completed=false){
         if(teamRoom.busy&&!completed)return;
         const room=teamRoom.match;
-        if(room?.status==='lobby'&&room.challengerUid===state.uid){
-            await requestTeamRoom('cancel');
-            if(teamRoom.match?.id===room.id&&!['cancelled','expired'].includes(teamRoom.match.status))return;
+        if(room){
+            await requestTeamRoom(room.challengerUid===state.uid?'cancel':'leave');
+            if(teamRoom.match?.id===room.id)return;
         }
         if(room&&(completed||['finished','cancelled','expired'].includes(room.status)||
             room.status==='fighting'&&petBattlePlayback(room,Date.now()+teamRoom.clock).finished)){
@@ -16275,6 +16481,17 @@ const PetBattleGame=(()=>{
             if(!mine()||state.uid!==uid)return;
             if(!PET_CLOUD_ENABLED&&!useRecipientQuery){
                 teamRoom.notices=snapshot.docs.map(doc=>({id:doc.id,...doc.data()})).filter(room=>room.mode==='teams');
+                for(const change of snapshot.docChanges()){
+                    if(change.type==='removed')continue;
+                    const room=change.doc.data();
+                    if(room.mode!=='teams'||room.status!=='funding'||!room.ready?.[uid]||room.funded?.[uid])continue;
+                    // A ready player can fund their seat even after closing the room dialog.
+                    void firestoreTeamRequest('fund',{id:change.doc.id},uid).catch(error=>{
+                        if(state.uid!==uid)return;
+                        console.warn('Không thể giữ cược 2v2.',error);
+                        if(teamRoom.match?.id===change.doc.id)showTeamRequestMessage(error.message);
+                    });
+                }
                 renderTeamMenuOption();
             }
             const invited=snapshot.docs.filter(doc=>{const room=doc.data();return room.opponentUid===uid&&room.status==='invited'&&room.expiresAt>Date.now();});
@@ -17128,21 +17345,9 @@ const PetBattleGame=(()=>{
             const status=play.last?.statuses?.[i]||{};
             setElementAura(el(`petBattleModel${i}`),spiritActive&&!hideGuardianIdentity?elementKey:'',p?.appearance.level,spiritActive&&hideGuardianIdentity);
             const statusFx=el(`petBattleStatusFx${i}`);
-            statusFx.classList.toggle('is-burning',!battleEnded&&!!status.burning);
             const healing=Boolean(attacking&&play.last?.healed||hit&&(play.last?.shieldHeal||play.last?.dodgeHealed||play.last?.criticalHeal));
             const turnKey=m.id+':'+play.count;
-            const healKey=healing?turnKey:'';
-            if(statusFx.dataset.healTurn!==healKey){
-                statusFx.dataset.healTurn=healKey;
-                for(const icon of statusFx.querySelectorAll('.heal-sign')){
-                    for(const animation of icon.getAnimations())animation.cancel();
-                    if(healing&&!matchMedia('(prefers-reduced-motion: reduce)').matches)
-                        icon.animate([{opacity:0,transform:'translateY(8px)'},
-                            {opacity:1,offset:.2},{opacity:0,transform:'translateY(-58px)'}],
-                            {duration:820,delay:Number(icon.dataset.delay)});
-                }
-            }
-            statusFx.classList.toggle('is-healing',healing);
+            renderBattleStatusFx(statusFx,status,healing,turnKey,!battleEnded);
             const cast=el('petBattleCast'+i);
             if(!inCombat||cast.dataset.room!==m.id){cast.hidden=true;cast.dataset.castTurn='';}
             cast.dataset.room=m.id;
@@ -17160,12 +17365,6 @@ const PetBattleGame=(()=>{
                     animation.onfinish=()=>{cast.hidden=true;};
                 }
             }
-            statusFx.classList.toggle('is-shielded',!!status.shielded);
-            statusFx.classList.toggle('is-evasive',!!status.evasion);
-            statusFx.classList.toggle('is-charged',!!status.charged);
-            statusFx.classList.toggle('is-armor-broken',!!status.armorBroken);
-            statusFx.classList.toggle('is-heal-blocked',!!status.healingBlocked);
-            statusFx.classList.toggle('is-reflecting',!!status.reflecting);
             const skill=attacking?strikeSkill:null;
             const melee=attacking&&closeStrike;
             const meleeOffset=melee?petMeleeOffset(el("petBattleModel"+i),el("petBattleModel"+(1-i))):null;
