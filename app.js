@@ -846,8 +846,8 @@ const PET_BATTLE_ELEMENTS = new Map([
 ]);
 const PET_BATTLE_SPIRITS={
     wood:{name:'Thanh Long',move:'Long Vũ Tái Sinh',icon:'bi-heart-pulse',passive:'+4% HP tối đa.',ultimate:'Hồi HP ngay và hồi thêm mạnh trong hai lượt kế tiếp.',color:'#48e0ad',motion:'slam',effect:'wave',ability:'heal'},
-    fire:{name:'Chu Tước',move:'Liệt Diễm Tam Thức',icon:'bi-fire',passive:'Đòn trúng gây Thiêu Đốt 2% HP tối đa của mục tiêu ngay lập tức. Mỗi đòn trúng áp dụng một lần.',ultimate:'Cùng đòn đặc biệt gây Thiêu Đốt 12% HP hiện tại của mục tiêu ngay lập tức.',color:'#ff633d',motion:'dive',effect:'fire',ability:'burn'},
-    water:{name:'Huyền Vũ',move:'Huyền Giáp Hộ Thân',icon:'bi-shield-shaded',passive:'Giảm 6% sát thương nhận.',ultimate:'Trong hai lượt đối thủ tấn công, chặn một đòn đến giới hạn khiên.',color:'#48c9ee',motion:'shield',effect:'wave',ability:'shield'},
+    fire:{name:'Chu Tước',move:'Liệt Diễm Tam Thức',icon:'bi-fire',passive:'Đòn trúng gây Thiêu Đốt 1,5% HP tối đa của mục tiêu ngay lập tức. Mỗi đòn trúng áp dụng một lần.',ultimate:'Cùng đòn đặc biệt gây Thiêu Đốt 9% HP hiện tại của mục tiêu ngay lập tức.',color:'#ff633d',motion:'dive',effect:'fire',ability:'burn'},
+    water:{name:'Huyền Vũ',move:'Huyền Giáp Hộ Thân',icon:'bi-shield-shaded',passive:'Giảm sát thương nhận, hiệu quả tăng thêm sau cấp 30.',ultimate:'Trong hai lượt đối thủ tấn công, chặn một đòn đến giới hạn khiên.',color:'#48c9ee',motion:'shield',effect:'wave',ability:'shield'},
     metal:{name:'Bạch Hổ',move:'Hổ Gầm Trời',icon:'bi-crosshair',passive:'Tăng 12 điểm phần trăm chí mạng; yếu trước né tránh và khiên.',ultimate:'Hai đòn trúng tiếp theo chắc chắn chí mạng với hệ số tăng thêm.',color:'#f5d477',motion:'claw',effect:'claw',ability:'critical'},
     kitsune:{name:'Cửu Vĩ Hồ',move:'Cửu Ảnh Mê Tung',icon:'bi-eye',passive:'Có 8% né đòn. Mỗi lần bị trúng tăng thêm 2,5 điểm phần trăm né (tối đa cộng thêm 30%).',ultimate:'Trong hai lượt đối thủ tấn công, tăng né. Né thành công hồi HP.',color:'#fb7185',motion:'dive',effect:'wind',ability:'evasion'},
     pixiu:{name:'Tỳ Hưu',move:'Tích Lũy Chiêu Tài',icon:'bi-coin',passive:'Tích trữ 22% sát thương gây ra, tối đa bằng 13% HP tối đa của bản thân.',ultimate:'Giải phóng lượng sát thương tích trữ. Phần cộng thêm không chí mạng.',color:'#f5c451',motion:'shield',effect:'wave',ability:'charge'},
@@ -963,6 +963,7 @@ function petTeamLeave(room,uid){
     const slot=room.slots.indexOf(uid);
     if(slot>=0)room.slots[slot]=null;
     delete room.joined[uid];delete room.ready[uid];delete room.previews?.[uid];delete room.funded?.[uid];delete room.swaps?.[uid];
+    delete room.inviteExpires?.[uid];
     room.participantUids=room.participantUids.filter(member=>member!==uid);
     room.teamMembers=[...room.participantUids];
     room.captains=petTeamCaptains(room);
@@ -1020,11 +1021,15 @@ function petFireBalance(level){
     return petGuardianLevelScale(level);
 }
 const PET_WOOD_HEAL_NOW=.025,PET_WOOD_HEAL_OVER_TIME=.010,PET_CENTAUR_SHIELD_HEAL=.01,PET_QILIN_ULTIMATE_REFLECT=.403;
-const PET_FIRE_PASSIVE_RATE=.02,PET_FIRE_ULTIMATE_RATE=.12;
+const PET_FIRE_PASSIVE_RATE=.015,PET_FIRE_ULTIMATE_RATE=.09;
 function petBurnDamage(effect,hp,maxHp){
     return {ultimate:0,passive:0,total:0};
 }
-function petWaterReduction(scale){return .06*scale;}
+function petWaterHighLevelBonus(level){
+    return Math.min(1,Math.max(0,(level-30)/20));
+}
+function petWaterReduction(level){return (.06+.03*petWaterHighLevelBonus(level))*petGuardianLevelScale(level);}
+function petWaterShieldRate(level){return .10+.04*petWaterHighLevelBonus(level);}
 const PET_WATER_CARRY_RATE=.033;
 function petQilinHealRate(scale){return .015*scale;}
 function petQilinReflection(scale,ultimate=0){return Math.min(.35,.14*scale+PET_QILIN_ULTIMATE_REFLECT*ultimate);}
@@ -1048,7 +1053,7 @@ function petUltimateDetail(element,level){
     return ({
         wood:()=>`Giải Thiêu Đốt khi kích hoạt. Hồi ${fmt(100*PET_WOOD_HEAL_NOW*factor)}% HP tối đa ngay, rồi ${fmt(100*PET_WOOD_HEAL_OVER_TIME*factor)}% mỗi lượt.`,
         fire:()=>`Gây Thiêu Đốt ${fmt(100*PET_FIRE_ULTIMATE_RATE*petGuardianLevelScale(level))}% HP hiện tại cùng đòn đặc biệt, cộng với Thiêu Đốt nội tại.`,
-        water:()=>`Chặn tối đa ${fmt(10*factor)}% HP tối đa.${bonus>=2?` Giữ một phần khiên còn lại, tối đa ${fmt(100*PET_WATER_CARRY_RATE)}% HP tối đa, cho lượt kế tiếp.`:''}`,
+        water:()=>`Chặn tối đa ${fmt(100*petWaterShieldRate(level)*factor)}% HP tối đa.${bonus>=2?` Giữ một phần khiên còn lại, tối đa ${fmt(100*PET_WATER_CARRY_RATE)}% HP tối đa, cho lượt kế tiếp.`:''}`,
         metal:()=>`Đòn chí mạng gây ×${fmt(1.5*(1+.15*factor))} sát thương.`,
         kitsune:()=>`Tăng ${fmt(20*factor)} điểm phần trăm né và hồi ${fmt(100*petFoxDodgeHealRate(level)*factor)}% HP tối đa mỗi lần né.`,
         pixiu:()=>`Giải phóng ×${fmt(1.55*factor)} lượng tích trữ, tối đa ${fmt(25*petGuardianLevelScale(level))}% HP bản thân.`,
@@ -1064,7 +1069,7 @@ function petGuardianPassiveDetail(element,level){
     const pct=value=>Number((value*scale).toFixed(2)).toLocaleString('vi-VN');
     return ({
         wood:`+${pct(4)}% HP tối đa.`,
-        water:`Giảm ${pct(6)}% sát thương nhận.`,
+        water:`Giảm ${Number((100*petWaterReduction(level)).toFixed(2)).toLocaleString('vi-VN')}% sát thương nhận.`,
         metal:`Tăng ${pct(12)} điểm phần trăm chí mạng.`,
         kitsune:`Có ${pct(8)}% né đòn. Mỗi lần bị trúng tăng ${pct(2.5)} điểm phần trăm né, tối đa cộng thêm ${pct(30)}%.`,
         pixiu:`Tích trữ ${pct(22)}% sát thương gây ra, tối đa bằng ${pct(13)}% HP tối đa.`,
@@ -1209,7 +1214,7 @@ function petBattleSimulation(players,firstUid,matchId=''){
                 petFoxDodgeHealRate(players[defender].appearance.level)*rivalUltimate*foxDodges*(1-(target.healingReduction>0?target.healingReduction:0))));
             foxHealed=foxHeal;hp[defender]=petBattleNumber(hp[defender]+foxHeal);
         }
-        let damageReduction=rival==='water'?1-petWaterReduction(rivalPassiveScale):rival==='centaur'?1-(hp[defender]/maxHp[defender]<.5?.06* rivalPassiveScale:.04*rivalPassiveScale):1;
+        let damageReduction=rival==='water'?1-petWaterReduction(players[defender].appearance.level):rival==='centaur'?1-(hp[defender]/maxHp[defender]<.5?.06* rivalPassiveScale:.04*rivalPassiveScale):1;
         if(rival==='centaur'&&target.shieldHp>0)damageReduction*=1-.08*rivalPassiveScale;
         if(guard?.centaur&&damage>0){damageReduction*=.85;delete guard.centaur;}
         if(assist?.fire&&target.burned)damageReduction*=1.08;
@@ -1277,7 +1282,7 @@ function petBattleSimulation(players,firstUid,matchId=''){
             hp[defender]=petBattleNumber(hp[defender]+centaurHeal);target.shieldHeal=centaurHeal;
             target.shieldTurns=0;
         }
-        if(special&&element==='water'){self.blockDamage=petBattleNumber(maxHp[attacker]*.10*ultimate);self.blockTurns=2;}
+        if(special&&element==='water'){self.blockDamage=petBattleNumber(maxHp[attacker]*petWaterShieldRate(players[attacker].appearance.level)*ultimate);self.blockTurns=2;}
         if(special&&element==='metal')self.criticalTurns=2;
         if(special&&element==='kitsune')self.evasion=2;
         if(special&&element==='griffin')target.armorBreak=2;
@@ -15306,7 +15311,8 @@ const PetBattleGame=(()=>{
                 const prepared=room.ready[member];
                 const bot=!!room.bots?.[member];
                 const ownSlot=member===uid;
-                const info=prepared||bot?'Đã sẵn sàng':'Đang chuẩn bị';
+                const slotReady=Boolean(prepared)||bot;
+                const info=slotReady?'Đã sẵn sàng':'Đang chuẩn bị';
                 const captain=room.captains[slotSide]===member;
                 const readyAction=lobby&&ownSlot&&room.joined[member]?
                     (prepared?teamButton('unready','Bỏ sẵn sàng'):teamButton('ready','Sẵn sàng')):'';
@@ -15326,11 +15332,11 @@ const PetBattleGame=(()=>{
                     <span id="petTeamPetName${index}" class="pet-team-pet-name"></span>
                     <div id="petTeamModel${index}" class="pet-battle-model pet-team-model${inCombat?'':' pet-battle-draft-model'}" aria-hidden="true" hidden>
                         <span id="petTeamArt${index}"></span>
+                        ${lobby&&slotReady?'<b class="pet-team-ready-stamp" aria-hidden="true">SẴN SÀNG</b>':''}
                     </div>
-                    ${lobby&&prepared?'<b class="pet-team-ready-stamp" aria-hidden="true">SẴN SÀNG</b>':''}
                     ${inCombat?`<span id="petTeamHit${index}" class="pet-battle-damage"></span>`:''}
-                    ${health}<div class="pet-team-slot-meta"><span id="petTeamPower${index}" class="pet-power-badge" hidden></span><span class="pet-battle-ready-tag${prepared?' visually-hidden':bot?' is-ready':''}" ${lobby?'':'hidden'}>${info}${captain?' · Đại diện':''}</span>
-                        ${lobby&&prepared&&captain?'<span class="pet-battle-ready-tag" aria-hidden="true">Đại diện</span>':''}</div>
+                    ${health}<div class="pet-team-slot-meta"><span id="petTeamPower${index}" class="pet-power-badge" hidden></span><span class="pet-battle-ready-tag${slotReady?' visually-hidden':''}" ${lobby?'':'hidden'}>${info}${captain?' · Đại diện':''}</span>
+                        ${lobby&&slotReady&&captain?'<span class="pet-battle-ready-tag" aria-hidden="true">Đại diện</span>':''}</div>
                     ${readyAction?'<div class="pet-battle-actions pet-team-slot-ready">'+readyAction+'</div>':''}
                     ${guardian?`<small class="pet-team-guardian">${escapeHtml(guardian.icon+' '+guardian.label)}</small>`:''}
                     ${inCombat?`<div class="pet-team-status-lines"><small id="petTeamCast${index}" class="pet-team-guardian" hidden></small><small id="petTeamEffects${index}" hidden></small><small id="petTeamMatchup${index}" hidden></small></div>`:''}
@@ -15351,8 +15357,7 @@ const PetBattleGame=(()=>{
                 ${host?(teamRoom.stakeEditor?`<div class="pet-room-stake-edit"><input id="petTeamStake" aria-label="Mức cược mới theo kg" type="number" min="0.1" step="0.1" value="${room.stakeGrams/1000}">
                 ${teamButton('stake','Lưu')}${teamButton('edit-stake','Đóng')}</div>`:teamButton('edit-stake','Đổi mức cược')):''}</div>`;
             const ended=room.status==='finished'||playback.finished;
-            const roomActions=ended?teamButton('result','Xem kết quả'):
-                lobby?inviteMore+(host?teamButton('cancel','Hủy phòng'):'')+teamButton('back','Danh sách phòng'):
+            const roomActions=lobby?inviteMore+(host?teamButton('cancel','Hủy phòng'):'')+teamButton('back','Danh sách phòng'):
                 teamButton('back','Danh sách phòng');
             const arenaClass='pet-team-grid pet-battle-arena pet-team-formation'+(inCombat?'':' pet-team-formation-preview');
             const liveLog=inCombat&&!ended?'<details id="petTeamLiveLog" class="pet-team-live-log"><summary>Diễn biến trận đấu</summary><ul id="petTeamCombatLog" class="pet-battle-log"></ul></details>':'';
@@ -15430,9 +15435,7 @@ const PetBattleGame=(()=>{
         el('petTeamResultTitle').textContent=draw?'HÒA TRẬN':won?'THẮNG TRẬN':'THUA TRẬN';
         dialog.dataset.outcome=draw?'draw':won?'win':'loss';
         el('petTeamResultSummary').textContent=claimed?payout+(xp?' · '+(xp>0?'+':'')+xp+' EXP':''):'Đang đồng bộ kết quả và kg cược…';
-        el('petTeamResultClaim').hidden=claimed||PET_CLOUD_ENABLED;
         el('petTeamResultRematch').hidden=!claimed||room.challengerUid!==state.uid;
-        el('petTeamResultClaim').disabled=el('petTeamResultRematch').disabled=teamRoom.busy;
         if(first){
             dialog.dataset.room=room.id;
             el('petTeamResultDetail').open=false;
@@ -15817,21 +15820,23 @@ const PetBattleGame=(()=>{
             const room=(await tx.get(roomRef)).data();
             if(room?.mode!=='teams')throw new Error('Không tìm thấy phòng 2v2.');
             if(room.status==='lobby'&&!room.public&&!room.participantUids.includes(uid))throw new Error('Không tìm thấy phòng 2v2.');
-            if(action==='cancel'&&room.challengerUid===uid){
-                tx.delete(roomRef);
-                return {match:null,deleted:true};
-            }
-            if(action==='leave'&&room.status==='lobby'){
-                const result=petTeamLeave(room,uid);
-                if(result==='delete'){tx.delete(roomRef);return {match:null,deleted:true};}
-                tx.update(roomRef,room);
+            if(['cancel','leave'].includes(action)){
+                if(room.status!=='lobby')return {match:{...room,id}};
+                if(room.challengerUid===uid){
+                    tx.update(roomRef,{status:'cancelled'});
+                    return {match:{...room,id,status:'cancelled'}};
+                }
+                if(action==='cancel')throw new Error('Chỉ chủ phòng mới có thể hủy phòng.');
+                if(room.joined[uid]){
+                    petTeamLeave(room,uid);
+                    tx.update(roomRef,room);
+                }
                 return {match:{...room,id}};
             }
             if(action==='kick'&&room.status==='lobby'&&room.challengerUid===uid){
                 const target=data.member;
                 if(!target||target===uid||!room.joined[target])throw new Error('Người này không còn trong phòng.');
-                const result=petTeamLeave(room,target);
-                if(result==='delete'){tx.delete(roomRef);return {match:null,deleted:true};}
+                petTeamLeave(room,target);
                 tx.update(roomRef,room);
                 return {match:{...room,id}};
             }
@@ -16280,9 +16285,10 @@ const PetBattleGame=(()=>{
     async function leaveTeamRoom(showList=false,completed=false){
         if(teamRoom.busy&&!completed)return;
         const room=teamRoom.match;
-        if(room){
-            await requestTeamRoom(room.challengerUid===state.uid?'cancel':'leave');
-            if(teamRoom.match?.id===room.id)return;
+        if(room?.status==='lobby'){
+            const result=await requestTeamRoom(room.challengerUid===state.uid?'cancel':'leave');
+            if(!result||teamRoom.match&&teamRoom.match.id!==room.id)return;
+            if(!result.deleted&&result.match?.status==='lobby'&&result.match.joined[state.uid])return;
         }
         if(room&&(completed||['finished','cancelled','expired'].includes(room.status)||
             room.status==='fighting'&&petBattlePlayback(room,Date.now()+teamRoom.clock).finished)){
@@ -17254,7 +17260,6 @@ const PetBattleGame=(()=>{
         el('petBattleFinish').hidden=!terminal;el('petBattleFinish').disabled=state.busy||awaitingClaim;
         const endDelay=PET_CLOUD_ENABLED&&m?.status==='fighting'
             ?Date.now()-petBattleTime(m.startedAt)-2000-m.turns.length*PET_BATTLE_STEP_MS:Infinity;
-        el('petBattleClaim').hidden=!awaitingClaim||endDelay<15000||!(petBattleClaimAmount(m,state.uid)!==null||roomExpired(m));
         if(draft||incoming||configuring)setup(m);
         el('petBattleAddOpponent').disabled=state.busy||!el('petBattlePet').value;
         el('petBattleSetup').querySelectorAll('button').forEach(button=>button.disabled=state.busy);
@@ -17594,7 +17599,6 @@ const PetBattleGame=(()=>{
             renderDraft();
         }));
         el('petBattleCancel').addEventListener('click',()=>mutate('cancel'));
-        el('petBattleClaim').addEventListener('click',()=>match()?.bot?mutateBot('claim'):mutate('claim'));
         dialog.querySelectorAll('[data-pet-rps]').forEach(button=>button.addEventListener('click',()=>choose(button.dataset.petRps)));el('petBattleRetry').addEventListener('click',()=>{
             try{assertPetQuotaAvailable();}catch(error){fail(error);return;}
             state.cooldown=0;state.failedSubs.clear();state.inviteFailed=false;state.message='';el('petBattleRetry').hidden=true;sync();process();

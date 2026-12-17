@@ -117,7 +117,10 @@ service cloud.firestore {
 
       allow update: if isPetAdmin() && validAdminBotGrant();
 
-      allow delete: if false;
+      allow delete: if signedIn()
+        && battleParticipant(resource.data)
+        && (resource.data.mode != 'teams'
+          || request.auth.uid == resource.data.challengerUid);
     }
 
     match /petProfiles/{uid} {
@@ -155,12 +158,14 @@ service cloud.firestore {
         && (
           !exists(/databases/$(database)/documents/petBattles/$(battleId))
           || battleParticipant(resource.data)
+          || (resource.data.mode == 'teams'
+            && resource.data.status == 'lobby'
+            && resource.data.get('public', false) == true)
         );
 
       allow list: if signedIn()
         && request.query.limit != null
-        && request.query.limit <= 50
-        && request.auth.uid in resource.data.participantUids;
+        && request.query.limit <= 50;
 
       allow create: if signedIn()
         && request.resource.data.version == 1
@@ -207,6 +212,8 @@ service cloud.firestore {
       allow create: if battleParticipant(request.resource.data)
         && request.resource.data.version == 2
         && request.resource.data.mode == 'teams'
+        && request.resource.data.public == true
+        && request.resource.data.teamMembers == [request.auth.uid]
         && request.resource.data.challengerUid == request.auth.uid
         && validTeamInvites(request.resource.data.participantUids)
         && request.resource.data.get('openSeats', false) == true
@@ -281,16 +288,33 @@ service cloud.firestore {
             : after.status == 'funding' && after.diff(before).affectedKeys().hasOnly(['funded']));
       }
 
+      function removedTeamMember(before, after, member) {
+        return before.status == 'lobby' && after.status == 'lobby'
+          && member != before.challengerUid
+          && (member == request.auth.uid || request.auth.uid == before.challengerUid)
+          && before.joined.get(member, false) == true
+          && !(member in after.joined)
+          && after.participantUids == before.participantUids.removeAll([member])
+          && !(member in after.get('inviteExpires', {}));
+      }
+
+      function validTeamRemoval(before, after) {
+        let removed = before.participantUids.removeAll(after.participantUids);
+        return removed.size() == 1 && removedTeamMember(before, after, removed[0]);
+      }
+
       function validTeamUpdate(before, after) {
         return before.version == 2 && after.version == 2
           && before.mode == 'teams' && after.mode == 'teams'
           && after.challengerUid == before.challengerUid
           && validTeamInvites(after.participantUids)
           && (after.participantUids == before.participantUids
+            || validTeamRemoval(before, after)
             || (before.status == 'lobby' && after.status == 'lobby'
-              && request.auth.uid == before.challengerUid
+              && before.get('public', false) == true
               && after.participantUids.size() == before.participantUids.size() + 1
-              && after.participantUids.hasAll(before.participantUids)))
+              && after.participantUids.hasAll(before.participantUids)
+              && after.participantUids.hasAll([request.auth.uid])))
           && validTeamSeats(before, after)
           && after.createdAt == before.createdAt && after.createdMs == before.createdMs
           && validTeamStake(after.stakeGrams)
@@ -300,7 +324,9 @@ service cloud.firestore {
             || request.auth.uid == before.challengerUid)
           && validTeamTransition(before.status, after.status)
           && validTeamInviteUpdate(before, after)
-          && after.joined.diff(before.joined).affectedKeys().hasOnly([request.auth.uid])
+          && (before.status != 'lobby'
+            || after.joined.diff(before.joined).affectedKeys().hasOnly([request.auth.uid])
+            || request.auth.uid == before.challengerUid)
           && after.funded.diff(before.funded).affectedKeys().hasOnly([request.auth.uid])
           && after.claims.diff(before.claims).affectedKeys().hasOnly([request.auth.uid])
           && after.xpChanges.diff(before.xpChanges).affectedKeys().hasOnly([request.auth.uid])
@@ -318,10 +344,18 @@ service cloud.firestore {
           || (before.status == 'lobby' && after.status == 'lobby'
             && after.participantUids.hasAll(newInvites.keys())
             && (request.auth.uid == before.challengerUid
+              || (changed.hasOnly([request.auth.uid]) && removedTeamMember(before, after, request.auth.uid))
               || (changed.hasOnly([request.auth.uid])
                 && oldInvites.get(request.auth.uid, 0) >= 0
                 && newInvites.get(request.auth.uid, 1) == -oldInvites.get(request.auth.uid, 0))));
       }
+
+      allow update: if battleParticipant(resource.data)
+        && resource.data.version == 2 && resource.data.mode == 'teams'
+        && resource.data.status == 'lobby'
+        && resource.data.challengerUid == request.auth.uid
+        && request.resource.data.status == 'cancelled'
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status']);
 
       allow update: if battleParticipant(resource.data)
         && ((

@@ -17298,8 +17298,9 @@ body.theme-dark .pet-power-badge { border-color:#fbbf2480; background:linear-gra
     background:#11192852;
 }
 .pet-team-formation-preview .pet-team-slot .pet-team-model {
-    height:clamp(82px,15vw,168px); margin:0;
+    height:clamp(98px,16vw,188px); margin:10px 0 0;
 }
+.pet-team-formation .pet-team-slot > .pet-team-model > svg.pet-model-crown { top:2%; }
 .pet-team-formation-preview .pet-team-slot-vacant { align-content:center; }
 .pet-team-formation-preview .pet-battle-add-opponent {
     min-height:0; width:auto; max-width:100%; padding:.35rem .5rem;
@@ -17309,7 +17310,7 @@ body.theme-dark .pet-power-badge { border-color:#fbbf2480; background:linear-gra
 }
 .pet-team-slot-ready button[data-team-action="ready"] { background:#d6b773; border-color:#bb954d; color:#17202a; font-weight:700; }
 .pet-team-rps-confirmation { color:#86efac; font-size:.75rem; font-weight:700; overflow-wrap:anywhere; }
-.pet-team-slot > .pet-team-ready-stamp {
+.pet-team-model > .pet-team-ready-stamp {
     position:absolute; top:50%; left:50%; z-index:6;
     transform:translate(-50%,-50%) rotate(-7deg);
     padding:.25em .48em; border:.14em solid currentColor; border-radius:.08em;
@@ -17330,7 +17331,7 @@ body.theme-dark .pet-power-badge { border-color:#fbbf2480; background:linear-gra
     .pet-team-formation-preview .pet-team-slot-meta .pet-battle-ready-tag { font-size:.58rem; }
 }
 .pet-team-formation::before {
-    inset:3% -18% -17%;
+    inset:-5% -18% -17%;
     background:
         repeating-linear-gradient(90deg,transparent 0 38px,#a6c9d326 39px 40px),
         repeating-linear-gradient(0deg,transparent 0 23px,#a6c9d32e 24px 25px),

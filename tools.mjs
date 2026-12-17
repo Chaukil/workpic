@@ -1354,10 +1354,10 @@ test('guardian combat effects, durations and visible statuses follow the selecte
  assert.ok(dragonTurns[4].healed>0&&dragonTurns[4].healed<=dragon.maxHp[0]*.03+.01,'Dragon heals three percent on the next turn');
 
  const phoenix=battle('fire','metal'),fireTurn=phoenix.turns.find(turn=>turn.special==='fire'&&turn.burnApplied>0);
- const firePassive=Number((phoenix.maxHp[1]*.02).toFixed(2));
+ const firePassive=Number((phoenix.maxHp[1]*.015).toFixed(2));
  assert.equal(phoenix.turns[0].burnApplied,firePassive);
  const hpBeforeBurn=fireTurn.hp[1]+fireTurn.burnApplied;
- assert.equal(fireTurn.burnApplied,Number((firePassive+hpBeforeBurn*.12).toFixed(2)));
+ assert.equal(fireTurn.burnApplied,Number((firePassive+hpBeforeBurn*.09).toFixed(2)));
  assert.equal(fireTurn.statuses[1].burning,true,'burn is displayed on the affected pet');
  const ascendedPhoenix=petBattleSimulation(['fire','wood'].map((element,i)=>({
   ...fighter(i?'b':'a',element),appearance:{level:40,branch:'fish'}
@@ -1760,7 +1760,7 @@ test('Firestore-only 2v2 reserves and settles each own profile with no callable'
  const start=source.indexOf('    async function firestoreTeamRequest(');
  const end=source.indexOf('    async function requestTeamRoom(',start);
  const users=['a','b','c','d'];
- const seatHelpers=new Function(helperSource+'\nreturn {petTeamOpenSlots,petTeamJoin,petTeamPreview,petTeamPendingInvite,petTeamInviteRetryAt,petTeamToggleBot,petTeamCaptains,petTeamBotFighter,petTeamRpsChoices,petBattleEndAt};')();
+ const seatHelpers=new Function(helperSource+'\nreturn {petTeamOpenSlots,petTeamJoin,petTeamLeave,petTeamPreview,petTeamPendingInvite,petTeamInviteRetryAt,petTeamToggleBot,petTeamCaptains,petTeamBotFighter,petTeamRpsChoices,petBattleEndAt};')();
  let clock=Date.UTC(2026,11,6), active='';
  class Clock extends Date{static now(){return clock;}}
  const docs=new Map(), profileRef=()=>`users/${active}`;
@@ -1768,6 +1768,9 @@ test('Firestore-only 2v2 reserves and settles each own profile with no callable'
  const snapshot=id=>({data:()=>structuredClone(docs.get(id))});
  const context=vm.createContext({
   Date:Clock, crypto, db:{}, collection:(_db,name)=>name, doc:(collection,id)=>`${collection}/${id}`,
+  query:rooms=>rooms, where:()=>null, limitToLast:()=>null,
+  getDocs:async rooms=>({docs:[...docs.keys()].filter(key=>key.startsWith(rooms+'/'))
+   .map(key=>({id:key.slice(rooms.length+1),...snapshot(key)}))}),
   ownRef:profileRef, getDoc:async id=>snapshot(id), serverTimestamp:()=>clock, currentUser:{},
   profileRows:()=>[...users,'absent'].map(uid=>({uid,displayName:uid})), assertPetQuotaAvailable(){},
   ...seatHelpers,
@@ -1821,6 +1824,11 @@ test('Firestore-only 2v2 reserves and settles each own profile with no callable'
  const rejoined=await doAction('b','join');
  assert.equal(seatHelpers.petTeamPendingInvite(rejoined.match,'b',clock),false);
  assert.deepEqual(Array.from(rejoined.match.slots),['a','absent','b','c']);
+ const departed=await doAction('b','leave');
+ assert.equal(departed.match.slots[2],null);
+ assert.equal(departed.match.participantUids.includes('b'),false);
+ assert.equal(Object.hasOwn(departed.match.inviteExpires,'b'),false);
+ await doAction('b','join');
  assert.deepEqual(Object.keys(docs.get(`petBattles/${id}`).previews),['a']);
  const guestId=attendancePetRecords(docs.get('users/a').attendancePet,clock)[1].id;
  const changed=await doAction('a','preview',{petId:guestId});
@@ -1905,8 +1913,9 @@ test('Firestore-only 2v2 reserves and settles each own profile with no callable'
  const cancelAction=(action,data={})=>request('c',action,{id:cancelledLobby.id,...data});
  for(const index of [1,2,3])await cancelAction('bot-slot',{index});
  const {match:closed}=await cancelAction('cancel');
- assert.equal(closed,null);
- assert.equal(docs.get(`petBattles/${cancelledLobby.id}`),undefined);
+ assert.equal(closed.status,'cancelled');
+ assert.equal(docs.get(`petBattles/${cancelledLobby.id}`).status,'cancelled');
+ assert.equal((await request('c','list')).rooms.some(room=>room.id===cancelledLobby.id),false);
  for(const index of [1,2,3])await soloAction('bot-slot',{index});
  const soloPet=attendancePetRecords(docs.get('users/c').attendancePet,clock)[0];
  await soloAction('ready',{petId:soloPet.id,element:'water',stakeGrams:100});
@@ -1947,7 +1956,7 @@ test('2v2 exits finished Bot rooms and remembers the dismissal',async()=>{
  const teamRoom={match:room,rooms:[room],notices:[room]};
  const items=new Map();
  let closed=false;
- const context=vm.createContext({teamRoom,state:{uid:'a'},el:()=>({close(){closed=true;}}),requestTeamRoom:async()=>{teamRoom.match=null;return {match:null};},
+ const context=vm.createContext({teamRoom,state:{uid:'a'},el:()=>({close(){closed=true;}}),requestTeamRoom:async()=>assert.fail('Closing a finished room must preserve the battle document'),
   localStorage:{getItem:key=>items.get(key),setItem:(key,value)=>items.set(key,value)}});
  vm.runInContext(storage+leave,context);
  await context.leaveTeamRoom(false,true);
@@ -3569,7 +3578,7 @@ try {
   const dialog=el('petTeamResultDialog');
   check(dialog.open&&!el('petTeamResultDetail').open&&el('petTeamResultRematch').hidden,'2v2 opens one compact result dialog while claims are pending');
   fixture.claims.a=true;renderTeamResult(fixture);
-  check(el('petTeamResultClaim').hidden&&!el('petTeamResultRematch').hidden&&el('petTeamResultTeams').children.length===2,'settled team result shows both teams and rematch');
+  check(!el('petTeamResultRematch').hidden&&el('petTeamResultTeams').children.length===2,'settled team result shows both teams and rematch');
   dialog.close();renderTeamResult(fixture);check(!dialog.open,'room refresh respects Stay');
   renderTeamResult(fixture,true);check(dialog.open&&dialog.scrollWidth<=dialog.clientWidth+1,'result can reopen without horizontal overflow');
   dialog.close();dialog.remove();
