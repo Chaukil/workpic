@@ -201,7 +201,7 @@ async function settle(id, expectedAt = null, uid = null) {
 }
 
 function validateElement(value) {
-    if (!['metal', 'wood', 'water', 'fire', 'earth'].includes(value)) throw new HttpsError('invalid-argument', 'Chọn bổ trợ ngũ hành.');
+    if (typeof value !== 'string' || !Object.hasOwn(PET_TEAM_ASSIST, value)) throw new HttpsError('invalid-argument', 'Chọn hộ mệnh hợp lệ.');
 }
 
 function teamTargetPhase(firstTeam, now) {

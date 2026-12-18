@@ -51,8 +51,8 @@ console.log(`Deploy dist/: index.html (${((await stat('dist/index.html')).size /
 
     "test": async () => {
 const helperSource = fs.readFileSync('app.js', 'utf8').replace(/\r\n/g,'\n').split('// BEGIN SHARED HELPERS\n')[1].split('// END SHARED HELPERS')[0];
-const helperModule = helperSource + '\nexport { convertWorkHoursRows, resolveApiUrl, vietnameseLunar, dateKey, monthPair, holidaysForYear, personalEventOccurs, checklistFromText, compareScheduleEntries, reconcileChildren, reconcileMarkup, createScheduleCache, jobColorStyle, advanceStormWater, scoopStormWater, loadStormWater, saveStormWater, attendancePetDay, newAttendancePet, attendancePetView, transitionAttendancePet, adjustAdminPet, attendancePetMotion, attendancePetTravelBounds, attendancePetCatalog, attendancePetScale, ATTENDANCE_PET_BRANCHES, normalizePetNickname, attendancePetRecords, attendancePetSelected, attendancePetHouseholdDay, transitionPetHousehold, attendancePetWeight, attendancePetActivityTime, buildPetComparison, unchangedPetAdminAction, petBattleBudget, petBattleStats, petBattleMaxHp, petBattlePower, petBattleRps, petBattleSimulation, petBattlePlayback, petBattleChangeWeight, petBattleFighter, petBattleClaimAmount, petBattleSettleXp, petBattleCompletePet, petBattleHistoryFighters, petBattleRecordResult, petBotBattleUsage, petBotSpendTurn, petBattleMatchup,  petBattleEffectiveStats, makePetBattleBot, petBotBuildStats, petTeamJoin, petTeamLeave, petBattleSpirit, petGuardianPassiveDetail, petBattleSkill, petGuardianAscension, petGuardianLevelScale, petUltimateTuning, petBattleCommitment };';
-const { convertWorkHoursRows, resolveApiUrl, vietnameseLunar, dateKey, monthPair, holidaysForYear, personalEventOccurs, checklistFromText, compareScheduleEntries, reconcileChildren, reconcileMarkup, createScheduleCache, jobColorStyle, advanceStormWater, scoopStormWater, loadStormWater, saveStormWater, attendancePetDay, newAttendancePet, attendancePetView, transitionAttendancePet, adjustAdminPet, attendancePetMotion, attendancePetTravelBounds, attendancePetCatalog, attendancePetScale, ATTENDANCE_PET_BRANCHES, normalizePetNickname, attendancePetRecords, attendancePetSelected, attendancePetHouseholdDay, transitionPetHousehold, attendancePetWeight, attendancePetActivityTime, buildPetComparison, unchangedPetAdminAction, petBattleBudget, petBattleStats, petBattleMaxHp, petBattlePower, petBattleRps, petBattleSimulation, petBattlePlayback, petBattleChangeWeight, petBattleFighter, petBattleClaimAmount, petBattleSettleXp, petBattleCompletePet, petBattleHistoryFighters, petBattleRecordResult, petBotBattleUsage, petBotSpendTurn, petBattleMatchup,  petBattleEffectiveStats, makePetBattleBot, petBotBuildStats, petTeamJoin, petTeamLeave, petBattleSpirit, petGuardianPassiveDetail, petBattleSkill, petGuardianAscension, petGuardianLevelScale, petUltimateTuning, petBattleCommitment } = await import('data:text/javascript;base64,' + Buffer.from(helperModule).toString('base64'));
+const helperModule = helperSource + '\nexport { convertWorkHoursRows, resolveApiUrl, vietnameseLunar, dateKey, monthPair, holidaysForYear, personalEventOccurs, checklistFromText, compareScheduleEntries, reconcileChildren, reconcileMarkup, createScheduleCache, jobColorStyle, advanceStormWater, scoopStormWater, loadStormWater, saveStormWater, attendancePetDay, newAttendancePet, attendancePetView, transitionAttendancePet, adjustAdminPet, attendancePetMotion, attendancePetTravelBounds, attendancePetCatalog, attendancePetScale, ATTENDANCE_PET_BRANCHES, normalizePetNickname, attendancePetRecords, attendancePetSelected, attendancePetHouseholdDay, transitionPetHousehold, attendancePetWeight, attendancePetActivityTime, buildPetComparison, unchangedPetAdminAction, petBattleBudget, petBattleStats, petBattleMaxHp, petBattlePower, petBattleRps, petBattleSimulation, petBattlePlayback, petBattleChangeWeight, petBattleFighter, petBattleClaimAmount, petBattleSettleXp, petBattleCompletePet, petBattleHistoryFighters, petBattleRecordResult, petBotBattleUsage, petBotSpendTurn, petBattleMatchup,  petBattleEffectiveStats, makePetBattleBot, petBotBuildStats, petTeamJoin, petTeamLeave, petBattleSpirit, petGuardianPassiveDetail, petTeamGuardianAssist, petTeamRoleStats, petBattleSkill, petGuardianAscension, petGuardianLevelScale, petUltimateTuning, petBattleCommitment };';
+const { convertWorkHoursRows, resolveApiUrl, vietnameseLunar, dateKey, monthPair, holidaysForYear, personalEventOccurs, checklistFromText, compareScheduleEntries, reconcileChildren, reconcileMarkup, createScheduleCache, jobColorStyle, advanceStormWater, scoopStormWater, loadStormWater, saveStormWater, attendancePetDay, newAttendancePet, attendancePetView, transitionAttendancePet, adjustAdminPet, attendancePetMotion, attendancePetTravelBounds, attendancePetCatalog, attendancePetScale, ATTENDANCE_PET_BRANCHES, normalizePetNickname, attendancePetRecords, attendancePetSelected, attendancePetHouseholdDay, transitionPetHousehold, attendancePetWeight, attendancePetActivityTime, buildPetComparison, unchangedPetAdminAction, petBattleBudget, petBattleStats, petBattleMaxHp, petBattlePower, petBattleRps, petBattleSimulation, petBattlePlayback, petBattleChangeWeight, petBattleFighter, petBattleClaimAmount, petBattleSettleXp, petBattleCompletePet, petBattleHistoryFighters, petBattleRecordResult, petBotBattleUsage, petBotSpendTurn, petBattleMatchup,  petBattleEffectiveStats, makePetBattleBot, petBotBuildStats, petTeamJoin, petTeamLeave, petBattleSpirit, petGuardianPassiveDetail, petTeamGuardianAssist, petTeamRoleStats, petBattleSkill, petGuardianAscension, petGuardianLevelScale, petUltimateTuning, petBattleCommitment } = await import('data:text/javascript;base64,' + Buffer.from(helperModule).toString('base64'));
 
 
 
@@ -1233,11 +1233,28 @@ test('ten guardians keep unique mechanics and give one percent to generated affi
  assert.equal(petBattleEffectiveStats({element:'centaur',stats},{element:'metal'}),stats);
 });
 
-test('all ten selectable guardians have unique, accurately described abilities',()=>{
+test('all twelve selectable guardians have unique abilities and five elements each have an attack and defense role',()=>{
  const stats={attack:10,magic:10,defense:20,physicalReduction:10,magicReduction:10,dodge:10,luck:10,health:20};
  const fighter=(uid,element)=>({uid,petId:uid,element,stats,appearance:{level:1}});
- const guardians=['wood','fire','water','metal','kitsune','pixiu','griffin','cerberus','centaur','qilin'];
- assert.deepEqual(guardians.map(key=>petBattleSpirit(key).name),['Thanh Long','Chu Tước','Huyền Vũ','Bạch Hổ','Cửu Vĩ Hồ','Tỳ Hưu','Griffin','Cerberus','Nhân Mã','Kỳ Lân']);
+ const guardians=['wood','fire','water','metal','kitsune','pixiu','griffin','cerberus','centaur','qilin','stardeer','cloudwhale'];
+ assert.deepEqual(guardians.map(key=>petBattleSpirit(key).name),['Thanh Long','Chu Tước','Huyền Vũ','Bạch Hổ','Cửu Vĩ Hồ','Tỳ Hưu','Griffin','Cerberus','Nhân Mã','Kỳ Lân','Tinh Lộc','Vân Kình']);
+ const elementRoles=[
+  ['metal','metal','pixiu'],['wood','griffin','wood'],['water','cerberus','water'],
+  ['fire','fire','kitsune'],['earth','qilin','centaur']
+ ];
+ for(const [element,attack,defense] of elementRoles){
+  assert.equal(petBattleSpirit(attack).role,'attack',`${element} has one attack guardian`);
+  assert.equal(petBattleSpirit(defense).role,'defense',`${element} has one defensive guardian`);
+ }
+ assert.equal(petTeamRoleStats('pixiu',1).defense>petTeamRoleStats('pixiu',1).attack,true);
+ assert.equal(petTeamRoleStats('qilin',1).attack+petTeamRoleStats('qilin',1).magic>petTeamRoleStats('qilin',1).defense,true);
+ const ally={};
+ assert.equal(petTeamGuardianAssist('pixiu',ally,[100,100],100,1),true);
+ assert.equal(ally.tideAllyShield,4,'Tỳ Hưu gives its teammate a defensive shield');
+ for(const neutral of ['stardeer','cloudwhale'])for(const guardian of guardians){
+  assert.equal(petBattleMatchup(neutral,guardian),'');
+  assert.equal(petBattleMatchup(guardian,neutral),'');
+ }
  assert.equal(new Set(guardians.map(key=>petBattleSpirit(key).ability)).size,guardians.length);
  assert.equal(petGuardianLevelScale(50),1.245);
  const pixiuLv50=petGuardianPassiveDetail('pixiu',50);
@@ -1406,6 +1423,7 @@ test('guardian combat effects, durations and visible statuses follow the selecte
  const pixiu=battle('pixiu','wood'),pixiuUlt=pixiu.turns.find(turn=>turn.special==='pixiu');
  assert.equal(pixiuUlt.hits,undefined);
  assert.equal(pixiu.turns[2].statuses[0].charged,true,'Tỳ Hưu visibly accumulates damage before releasing it');
+ assert.equal(pixiuUlt.statuses[0].shielded,true,'Tỳ Hưu converts accumulated damage into a shield');
  const griffin=battle('griffin','wood'),griffinUlt=griffin.turns.find(turn=>turn.special==='griffin');
  assert.equal(griffinUlt.statuses[1].armorBroken,true,'Griffin exposes the opponent armor');
  const fragile={attack:10,defense:3,health:70};
@@ -1747,8 +1765,16 @@ test('2v2 fronts absorb all damage until the rear takes over',()=>{
   const defender=previous[opposingFront]>0?opposingFront:opposingFront+1;
   assert.equal(turn.defender,players[defender].uid);
   promoted ||= defender%2===1;
-  for(const front of [0,2])if(previous[front]>0)assert.ok(turn.hp[front+1]>=previous[front+1]);
-  rearAttackReflected ||= turn.attacker==='a2'&&turn.reflectedUid==='a1';
+  for(const front of [0,2]){
+   if(previous[front]>0&&!(attacker===front+1&&turn.reflectedDamage)){
+    assert.ok(turn.hp[front+1]>=previous[front+1]);
+   }
+  }
+  if(turn.attacker==='a2'&&turn.reflectedDamage&&previous[0]>0){
+   assert.equal(turn.hp[0],previous[0]);
+   assert.equal(turn.hp[1],Number(Math.max(0,previous[1]-turn.reflectedDamage).toFixed(2)));
+   rearAttackReflected=true;
+  }
   previous=turn.hp;
  }
  assert.ok(promoted);
@@ -1756,11 +1782,11 @@ test('2v2 fronts absorb all damage until the rear takes over',()=>{
 });
 
 test('2v2 turn limit compares the percentage of team HP remaining',()=>{
- const stats={attack:1,magic:1,defense:25,magicReduction:15,physicalReduction:15,dodge:12,luck:1};
+ const stats={attack:1,magic:1,defense:20,magicReduction:10,physicalReduction:10,dodge:15,luck:1};
  const players=['a1','a2','b1','b2'].map((uid,index)=>({
-  uid,stats:{...stats,health:index<2?24:12},appearance:{level:1},element:'wood'
+  uid,stats:{...stats,health:index<2?24:20},appearance:{level:1}
  }));
- const fight=petBattleSimulation(players,'a1','limit');
+ const fight=petBattleSimulation(players,'a1','limit-6');
  assert.equal(fight.turns.length,200);
  const [a1,a2,b1,b2]=fight.turns.at(-1).hp;
  const [maxA1,maxA2,maxB1,maxB2]=fight.maxHp;
@@ -1768,6 +1794,18 @@ test('2v2 turn limit compares the percentage of team HP remaining',()=>{
  assert.ok(a1+a2>b1+b2);
  assert.ok((a1+a2)/(maxA1+maxA2)<(b1+b2)/(maxB1+maxB2));
  assert.equal(fight.winnerTeam,1);
+});
+
+test('2v2 guardian balance uses level-scaled skill values and displays the reflection cap',()=>{
+ const {petTeamGuardianTraits,petQilinReflection,petUltimateDetail}=new Function(helperSource+
+  '\nreturn {petTeamGuardianTraits,petQilinReflection,petUltimateDetail};')();
+ const early=petTeamGuardianTraits(1), late=petTeamGuardianTraits(50);
+ assert.equal(petQilinReflection(1.245,0,late),.25);
+ assert.equal(petQilinReflection(1.245,1,late),.40);
+ assert.equal(petQilinReflection(1.245,1),.35);
+ assert.ok(early.waterReduction<late.waterReduction);
+ assert.ok(early.metalCritical>late.metalCritical);
+ assert.match(petUltimateDetail('qilin',50,true),/40%.*3 lượt/);
 });
 
 test('Firestore-only 2v2 reserves and settles each own profile with no callable', async () => {
@@ -3141,7 +3179,7 @@ try {
     botPicker.value='bot:new';botPicker.dispatchEvent(new Event('change'));
     check(!document.getElementById('petBattleBotSlot').hidden&&!document.getElementById('petBattleStatComparison').hidden,'bot stats and model are visible in the draft');
     const guardianButtons=[...document.querySelectorAll('[data-battle-element]')];
-    check(guardianButtons.length===10&&!document.querySelector('[data-battle-element="earth"]')&&!document.querySelector('[data-battle-element="sphinx"]')&&document.getElementById('petBattleGuardianAdvice').textContent.includes('Đối thủ:'),'only the ten listed guardians remain selectable');
+    check(guardianButtons.length===12&&document.querySelector('[data-battle-element="stardeer"]')&&document.querySelector('[data-battle-element="cloudwhale"]')&&document.getElementById('petBattleGuardianAdvice').textContent.includes('Đối thủ:'),'twelve guardians are selectable, including both neutral options');
     check(guardianButtons.every(button=>button.classList.contains('pet-guardian-button')&&button.querySelector('.pet-guardian-icon')&&button.querySelector('.pet-guardian-affinity')),'guardian choices use uniform icon, name and affinity cards');
     document.querySelector('[data-bot-difficulty="medium"]').click();
     check(document.querySelector('[data-bot-difficulty="medium"]').getAttribute('aria-pressed')==='true'&&document.getElementById('petBattleBotName').textContent.includes('108 điểm'),'medium Bot button changes the live opponent to 108 points');

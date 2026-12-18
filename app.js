@@ -844,18 +844,22 @@ const PET_BATTLE_ELEMENTS = new Map([
     ['cerberus', {label:'Thủy · Cerberus', icon:'🐺', color:'#8b83f6', affinity:'water', gives:'wood', overcomes:'fire'}],
     ['centaur', {label:'Thổ · Nhân Mã', icon:'♞', color:'#d9a441', affinity:'earth', gives:'metal', overcomes:'water'}],
     ['qilin', {label:'Thổ · Kỳ Lân', icon:'🦄', color:'#c084fc', affinity:'earth', gives:'metal', overcomes:'water'}],
+    ['stardeer', {label:'Trung lập · Tinh Lộc', icon:'🦌', color:'#92e6ec'}],
+    ['cloudwhale', {label:'Trung lập · Vân Kình', icon:'🐋', color:'#a5b4fc'}],
 ]);
 const PET_BATTLE_SPIRITS={
-    wood:{name:'Thanh Long',move:'Long Vũ Tái Sinh',icon:'bi-heart-pulse',passive:'+4% HP tối đa.',ultimate:'Hồi HP ngay và hồi thêm mạnh trong hai lượt kế tiếp.',color:'#48e0ad',motion:'slam',effect:'wave',ability:'heal'},
-    fire:{name:'Chu Tước',move:'Liệt Diễm Tam Thức',icon:'bi-fire',passive:'Đòn trúng gây Thiêu Đốt 1,5% HP tối đa của mục tiêu ngay lập tức. Mỗi đòn trúng áp dụng một lần.',ultimate:'Cùng đòn đặc biệt gây Thiêu Đốt 9% HP hiện tại của mục tiêu ngay lập tức.',color:'#ff633d',motion:'dive',effect:'fire',ability:'burn'},
-    water:{name:'Huyền Vũ',move:'Huyền Giáp Hộ Thân',icon:'bi-shield-shaded',passive:'Giảm sát thương nhận, hiệu quả tăng thêm sau cấp 30.',ultimate:'Trong hai lượt đối thủ tấn công, chặn một đòn đến giới hạn khiên.',color:'#48c9ee',motion:'shield',effect:'wave',ability:'shield'},
-    metal:{name:'Bạch Hổ',move:'Hổ Gầm Trời',icon:'bi-crosshair',passive:'Tăng 12 điểm phần trăm chí mạng; yếu trước né tránh và khiên.',ultimate:'Hai đòn trúng tiếp theo chắc chắn chí mạng với hệ số tăng thêm.',color:'#f5d477',motion:'claw',effect:'claw',ability:'critical'},
-    kitsune:{name:'Cửu Vĩ Hồ',move:'Cửu Ảnh Mê Tung',icon:'bi-eye',passive:'Có 8% né đòn. Mỗi lần bị trúng tăng thêm 2,5 điểm phần trăm né (tối đa cộng thêm 30%).',ultimate:'Trong hai lượt đối thủ tấn công, tăng né. Né thành công hồi HP.',color:'#fb7185',motion:'dive',effect:'wind',ability:'evasion'},
-    pixiu:{name:'Tỳ Hưu',move:'Tích Lũy Chiêu Tài',icon:'bi-coin',passive:'Tích trữ 22% sát thương gây ra, tối đa bằng 13% HP tối đa của bản thân.',ultimate:'Giải phóng lượng sát thương tích trữ. Phần cộng thêm không chí mạng.',color:'#f5c451',motion:'shield',effect:'wave',ability:'charge'},
-    griffin:{name:'Griffin',move:'Thiên Ưng Liệt Trảo',icon:'bi-wind',passive:'Tăng 15% sát thương gây ra.',ultimate:'Phá giáp trong hai đòn tiếp theo. Phòng thủ có thể xuống âm.',color:'#c4a878',motion:'dive',effect:'wind',ability:'pierce'},
-    cerberus:{name:'Cerberus',move:'Tam Đầu U Minh Viêm',icon:'bi-emoji-angry',passive:'Đòn trúng làm giảm 25% hiệu quả hồi máu của đối thủ ngay lập tức. Hiệu ứng áp dụng trong suốt trận.',ultimate:'Cắn hai lần. Mỗi cú tính né và chí mạng riêng.',color:'#8b83f6',motion:'bite',effect:'fire',ability:'hellfire'},
-    centaur:{name:'Nhân Mã',move:'Thiên Mã Hộ Thể',icon:'bi-shield-plus',passive:'Giảm 4% sát thương nhận; khi HP dưới 50%, tổng giảm sát thương tăng lên 6%.',ultimate:'Tạo khiên ngay, giảm thêm 8% sát thương nhận khi khiên còn. Hồi 1% HP tối đa khi khiên vỡ.',color:'#d9a441',motion:'slam',effect:'wave',ability:'guardian-shield'},
-    qilin:{name:'Kỳ Lân',move:'Lân Giáp Phản Chấn',icon:'bi-arrow-repeat',passive:'Phản lại 14% sát thương thực nhận lên đối thủ; sát thương phản không thể chí mạng.',ultimate:'Tăng phản sát thương trong hai lượt đối thủ tấn công. Chỉ khi chí mạng, hồi HP tối đa trong thời gian đó.',color:'#c084fc',motion:'slam',effect:'wave',ability:'reflection'},
+    wood:{name:'Thanh Long',role:'defense',move:'Long Vũ Tái Sinh',icon:'bi-heart-pulse',passive:'+4% HP tối đa.',ultimate:'Hồi HP ngay và hồi thêm mạnh trong hai lượt kế tiếp.',color:'#48e0ad',motion:'slam',effect:'wave',ability:'heal'},
+    fire:{name:'Chu Tước',role:'attack',move:'Liệt Diễm Tam Thức',icon:'bi-fire',passive:'Đòn trúng gây Thiêu Đốt 1,5% HP tối đa của mục tiêu ngay lập tức. Mỗi đòn trúng áp dụng một lần.',ultimate:'Cùng đòn đặc biệt gây Thiêu Đốt 9% HP hiện tại của mục tiêu ngay lập tức.',color:'#ff633d',motion:'dive',effect:'fire',ability:'burn'},
+    water:{name:'Huyền Vũ',role:'defense',move:'Huyền Giáp Hộ Thân',icon:'bi-shield-shaded',passive:'Giảm sát thương nhận, hiệu quả tăng thêm sau cấp 30.',ultimate:'Trong hai lượt đối thủ tấn công, chặn một đòn đến giới hạn khiên.',color:'#48c9ee',motion:'shield',effect:'wave',ability:'shield'},
+    metal:{name:'Bạch Hổ',role:'attack',move:'Hổ Gầm Trời',icon:'bi-crosshair',passive:'Tăng 12 điểm phần trăm chí mạng; yếu trước né tránh và khiên.',ultimate:'Hai đòn trúng tiếp theo chắc chắn chí mạng với hệ số tăng thêm.',color:'#f5d477',motion:'claw',effect:'claw',ability:'critical'},
+    kitsune:{name:'Cửu Vĩ Hồ',role:'defense',move:'Cửu Ảnh Mê Tung',icon:'bi-eye',passive:'Có 8% né đòn. Mỗi lần bị trúng tăng thêm 2,5 điểm phần trăm né (tối đa cộng thêm 30%).',ultimate:'Trong hai lượt đối thủ tấn công, tăng né. Né thành công hồi HP.',color:'#fb7185',motion:'dive',effect:'wind',ability:'evasion'},
+    pixiu:{name:'Tỳ Hưu',role:'defense',move:'Kim Giáp Tụ Tài',icon:'bi-coin',passive:'Tích trữ 22% sát thương gây ra, tối đa bằng 13% HP tối đa của bản thân.',ultimate:'Chuyển lượng tích trữ thành khiên, tối đa bằng 24% HP tối đa.',color:'#f5c451',motion:'shield',effect:'wave',ability:'charge'},
+    griffin:{name:'Griffin',role:'attack',move:'Thiên Ưng Liệt Trảo',icon:'bi-wind',passive:'Tăng 15% sát thương gây ra.',ultimate:'Phá giáp trong hai đòn tiếp theo. Phòng thủ có thể xuống âm.',color:'#c4a878',motion:'dive',effect:'wind',ability:'pierce'},
+    cerberus:{name:'Cerberus',role:'attack',move:'Tam Đầu U Minh Viêm',icon:'bi-emoji-angry',passive:'Đòn trúng làm giảm 25% hiệu quả hồi máu của đối thủ ngay lập tức. Hiệu ứng áp dụng trong suốt trận.',ultimate:'Cắn hai lần. Mỗi cú tính né và chí mạng riêng.',color:'#8b83f6',motion:'bite',effect:'fire',ability:'hellfire'},
+    centaur:{name:'Nhân Mã',role:'defense',move:'Thiên Mã Hộ Thể',icon:'bi-shield-plus',passive:'Giảm 4% sát thương nhận; khi HP dưới 50%, tổng giảm sát thương tăng lên 6%.',ultimate:'Tạo khiên ngay, giảm thêm 8% sát thương nhận khi khiên còn. Hồi 1% HP tối đa khi khiên vỡ.',color:'#d9a441',motion:'slam',effect:'wave',ability:'guardian-shield'},
+    qilin:{name:'Kỳ Lân',role:'attack',move:'Lân Giáp Phản Chấn',icon:'bi-arrow-repeat',passive:'Phản lại 14% sát thương thực nhận lên đối thủ; sát thương phản không thể chí mạng.',ultimate:'Tăng phản sát thương trong hai lượt đối thủ tấn công. Chỉ khi chí mạng, hồi HP tối đa trong thời gian đó.',color:'#c084fc',motion:'slam',effect:'wave',ability:'reflection'},
+    stardeer:{name:'Tinh Lộc',role:'support',move:'Tinh Ấn Hộ Mệnh',icon:'bi-stars',passive:'Đòn trúng tích tối đa hai Tinh Ấn. Khi nhận đòn trúng, tiêu một ấn để chặn sát thương tối đa bằng 3% HP bản thân.',ultimate:'Tiêu Tinh Ấn để gây sát thương theo HP tối đa của mục tiêu và gỡ một hiệu ứng xấu trên bản thân.',color:'#92e6ec',motion:'dive',effect:'wind',ability:'star-seal'},
+    cloudwhale:{name:'Vân Kình',role:'support',move:'Vân Hải Triều Dâng',icon:'bi-water',passive:'Sau hai lượt bị đánh trúng, đòn trúng kế tiếp gây thêm sát thương theo HP tối đa của mục tiêu và hồi 2% HP bản thân.',ultimate:'Tạo khiên bằng 6% HP tối đa. Khi khiên vỡ, sóng đánh trả thú vừa phá khiên một lần.',color:'#a5b4fc',motion:'shield',effect:'wave',ability:'tide'},
 };
 function petBattleSpirit(element){return PET_BATTLE_SPIRITS[element]||null;}
 const PET_TEAM_ASSIST={
@@ -864,11 +868,13 @@ const PET_TEAM_ASSIST={
     water:'Chặn sát thương của đòn trúng kế tiếp lên đồng đội, tối đa 4% HP tối đa.',
     fire:'Đồng đội gây thêm 8% sát thương trong lượt đánh kế tiếp nếu mục tiêu đang bị thiêu đốt.',
     kitsune:'+10 điểm phần trăm né cho lần tiếp theo đồng đội bị tấn công.',
-    pixiu:'Tiếp sức để đồng đội gây thêm sát thương bằng 2% HP tối đa của họ trong lượt đánh kế tiếp nếu đánh trúng.',
+    pixiu:'Tạo cho đồng đội khiên bằng 4% HP tối đa.',
     griffin:'Đồng đội bỏ qua 15% phòng thủ dương của mục tiêu trong lượt đánh kế tiếp.',
     cerberus:'Lượt đánh kế tiếp của đồng đội nếu trúng sẽ giảm hồi máu mục tiêu 20% trong 2 lượt, giữ hiệu ứng mạnh hơn nếu đã có.',
     centaur:'Đồng đội giảm 15% sát thương của đòn trúng kế tiếp.',
-    qilin:'Đồng đội phản thêm 10% sát thương thực nhận từ đòn trúng kế tiếp.'
+    qilin:'Đồng đội phản thêm 10% sát thương thực nhận từ đòn trúng kế tiếp.',
+    stardeer:'Hồi cho đồng đội tối đa 4% HP tối đa.',
+    cloudwhale:'Tạo cho đồng đội khiên bằng 4% HP tối đa.'
 };
 const PET_TEAM_STATS={
     attack:'Sát thương vật lý',magic:'Sát thương phép',defense:'Phòng thủ',magicReduction:'Giảm sát thương phép',
@@ -1008,15 +1014,90 @@ function petTeamReadyIssues(view,element,stats,stakeGrams){
     return issues;
 }
 function petTeamGuardianAssist(element,ally,hp,maxHp,index){
-    if(element==='wood'){
+    if(element==='wood'||element==='stardeer'){
         const reduction=ally.healingReduction>0?ally.healingReduction:0;
-        const heal=Math.min(maxHp-hp[index],petBattleNumber(maxHp*.05*(1-reduction)));
+        const heal=Math.min(maxHp-hp[index],petBattleNumber(maxHp*(element==='wood'?.05:.04)*(1-reduction)));
         hp[index]=petBattleNumber(hp[index]+heal);
         return heal>0;
+    }
+    if(element==='cloudwhale'||element==='pixiu'){
+        ally.tideAllyShield=petBattleNumber(maxHp*.04);
+        return true;
     }
     ally.teamAssist??={};
     ally.teamAssist[element]=true;
     return true;
+}
+const PET_TEAM_SKILL_LEVELS=[1,15,29,30,39,40,50];
+const PET_TEAM_SKILL_VALUES={
+    wood:[.06,.06,.06,.06,.06,.06,.06], water:[.06,.06,.06,.06,.06,.06,.06],
+    kitsune:[.12,.12,.12,.12,.12,.12,.12], centaur:[.06,.06,.06,.06,.06,.06,.06],
+    qilin:[.045,.045,.045,.045,.045,.045,.045], stardeer:[.05,.05,.05,.05,.05,.05,.05],
+    cloudwhale:[.05,.05,.05,.05,.05,.05,.05], fire:[1,1,1,1,1,1,1], metal:[1,1,1,1,1,1,1],
+    pixiu:[1,1,1,1,1,1,1], griffin:[1,1,1,1,1,1,1], cerberus:[1,1,1,1,1,1,1]
+};
+function petTeamSkillValue(element,level){
+    const values=PET_TEAM_SKILL_VALUES[element];
+    if(!Array.isArray(values))return 0;
+    const capped=Math.min(PET_LEVEL_CAP,Math.max(1,Number(level)||1));
+    const upper=PET_TEAM_SKILL_LEVELS.findIndex(value=>value>=capped);
+    if(upper===0)return values[0];
+    const lower=upper-1;
+    const fraction=(capped-PET_TEAM_SKILL_LEVELS[lower])/(PET_TEAM_SKILL_LEVELS[upper]-PET_TEAM_SKILL_LEVELS[lower]);
+    return values[lower]+(values[upper]-values[lower])*fraction;
+}
+const PET_TEAM_DEFENSIVE_SPIRITS=new Set(Object.entries(PET_BATTLE_SPIRITS)
+    .filter(([,spirit])=>spirit.role==='defense').map(([element])=>element));
+function petTeamRoleStats(element,level){
+    const fields=Object.keys(PET_TEAM_STATS);
+    const result=Object.fromEntries(fields.map(key=>[key,1]));
+    const available=petBattleBudget(level)-fields.length;
+    if(element==='stardeer'||element==='cloudwhale'){
+        const weights=[22,22,11,10,10,8,5,12];
+        let remaining=available;
+        fields.forEach((key,index)=>{
+            const points=index===fields.length-1?remaining:Math.floor(available*weights[index]/100);
+            result[key]+=points;
+            remaining-=points;
+        });
+        return result;
+    }
+    const primary=PET_TEAM_DEFENSIVE_SPIRITS.has(element)
+        ?['defense','magicReduction','physicalReduction','dodge','health']:['attack','magic'];
+    primary.forEach((key,index)=>result[key]+=Math.floor(available/primary.length)+Number(index<available%primary.length));
+    return result;
+}
+function petTeamGuardReaction(element,stats,level){
+    if(!PET_TEAM_DEFENSIVE_SPIRITS.has(element)||!Object.hasOwn(stats||{},'magic'))return 0;
+    const defense=stats.defense+stats.magicReduction+stats.physicalReduction+stats.dodge+stats.health-5;
+    const invested=defense+stats.attack+stats.magic+stats.luck-3;
+    return invested>0?petTeamSkillValue(element,level)*Math.min(1,Math.max(0,(defense/invested-.55)/.40)):0;
+}
+function petGuardianEffectDamage(hp,maxHp,index,rate){
+    const amount=petBattleNumber(Math.min(hp[index],maxHp[index]*rate));
+    hp[index]=petBattleNumber(hp[index]-amount);
+    return amount;
+}
+function petTeamGuardianTraits(level){
+    const progress=(Math.max(1,Math.min(PET_LEVEL_CAP,Number(level)||1))-1)/(PET_LEVEL_CAP-1);
+    return {
+        qilinReflection:.17+.08*progress,
+        qilinReflectCap:.40,
+        qilinReflectTurns:3,
+        qilinCriticalHeal:.02+.015*progress,
+        waterReduction:.01+.03*progress,
+        waterShield:.01+.03*progress,
+        centaurShield:.045+.03*progress,
+        centaurShieldReduction:.09+.04*progress,
+        metalCritical:.10-.02*progress,
+        metalUltimateCritical:.10,
+        pixiuStorage:.20-.04*progress,
+        pixiuRelease:1.8,
+        griffinDamage:.10-.02*progress,
+        griffinArmorBreak:.70-.10*progress,
+        cerberusHealBlock:.20-.06*progress,
+        cerberusBite:.78-.15*progress
+    };
 }
 const PET_ULTIMATE_TUNING={
     wood:[1.0,.65,1.05],water:[.58,.45,2.881],metal:[.65,.95,1.390],kitsune:[.84,.98,.466],
@@ -1042,7 +1123,10 @@ function petWaterReduction(level){return (.06+.03*petWaterHighLevelBonus(level))
 function petWaterShieldRate(level){return .10+.04*petWaterHighLevelBonus(level);}
 const PET_WATER_CARRY_RATE=.033;
 function petQilinHealRate(scale){return .015*scale;}
-function petQilinReflection(scale,ultimate=0){return Math.min(.35,.14*scale+PET_QILIN_ULTIMATE_REFLECT*ultimate);}
+function petQilinReflection(scale,ultimate=0,teamTraits){
+    return Math.min(teamTraits?.qilinReflectCap??.35,
+        (teamTraits?.qilinReflection??.14*scale)+PET_QILIN_ULTIMATE_REFLECT*ultimate);
+}
 function petFoxDodgeHealRate(level){
     const progress=Math.min(1,Math.max(0,(level-25)/4));
     return .012+.018*progress;
@@ -1056,39 +1140,61 @@ function petUltimateTuning(element,level){
     const baseBuff=({wood:1.005,kitsune:1.01,metal:1.01})[element]||1;
     return (values[index]+(values[index+1]-values[index])*fraction)*baseBuff*ascension;
 }
-function petUltimateDetail(element,level){
+function petUltimateDetail(element,level,teams=false){
     const factor=petUltimateTuning(element,level);
     const bonus=petGuardianAscension(level);
+    const traits=teams?petTeamGuardianTraits(level):null;
+    const skill=teams?petTeamSkillValue(element,level):1;
     const fmt=value=>Number(value.toFixed(2)).toLocaleString('vi-VN');
     return ({
         wood:()=>`Giải Thiêu Đốt khi kích hoạt. Hồi ${fmt(100*PET_WOOD_HEAL_NOW*factor)}% HP tối đa ngay, rồi ${fmt(100*PET_WOOD_HEAL_OVER_TIME*factor)}% mỗi lượt.`,
-        fire:()=>`Gây Thiêu Đốt ${fmt(100*PET_FIRE_ULTIMATE_RATE*petGuardianLevelScale(level))}% HP hiện tại cùng đòn đặc biệt, cộng với Thiêu Đốt nội tại.`,
-        water:()=>`Chặn tối đa ${fmt(100*petWaterShieldRate(level)*factor)}% HP tối đa.${bonus>=2?` Giữ một phần khiên còn lại, tối đa ${fmt(100*PET_WATER_CARRY_RATE)}% HP tối đa, cho lượt kế tiếp.`:''}`,
-        metal:()=>`Đòn chí mạng gây ×${fmt(1.5*(1+.15*factor))} sát thương.`,
+        fire:()=>`Gây Thiêu Đốt ${fmt(100*PET_FIRE_ULTIMATE_RATE*petGuardianLevelScale(level)*skill)}% HP hiện tại cùng đòn đặc biệt, cộng với Thiêu Đốt nội tại.`,
+        water:()=>`Chặn tối đa ${fmt(100*(petWaterShieldRate(level)+(traits?.waterShield||0))*factor)}% HP tối đa.${bonus>=2?` Giữ một phần khiên còn lại, tối đa ${fmt(100*PET_WATER_CARRY_RATE)}% HP tối đa, cho lượt kế tiếp.`:''}`,
+        metal:()=>`Hai đòn trúng kế tiếp chắc chắn chí mạng với hệ số ×${fmt(1+(.5+1.5*(traits?.metalUltimateCritical??.15)*factor)*skill)}.`,
         kitsune:()=>`Tăng ${fmt(20*factor)} điểm phần trăm né và hồi ${fmt(100*petFoxDodgeHealRate(level)*factor)}% HP tối đa mỗi lần né.`,
-        pixiu:()=>`Giải phóng ×${fmt(1.55*factor)} lượng tích trữ, tối đa ${fmt(25*petGuardianLevelScale(level))}% HP bản thân.`,
-        griffin:()=>`Giảm ${fmt(75*factor)}% Phòng thủ hoặc ít nhất ${fmt(18*factor)} điểm. Phòng thủ thấp nhất là −65.`,
-        cerberus:()=>`Mỗi cú cắn gây ${fmt(112*factor)}% sát thương đòn thường.`,
-        centaur:()=>`Khiên bằng ${fmt(3.5*factor)}% HP tối đa. Khi còn khiên, giảm thêm ${fmt(8*petGuardianLevelScale(level))}% sát thương nhận. Khi vỡ, hồi ${fmt(100*PET_CENTAUR_SHIELD_HEAL*factor)}% HP tối đa.`,
-        qilin:()=>`Phản ${fmt(100*petQilinReflection(bonus,factor))}% sát thương thực nhận. Chỉ khi chí mạng, hồi ${fmt(100*petQilinHealRate(bonus))}% HP tối đa trong thời gian phản chấn.`
+        pixiu:()=>`Chuyển lượng tích trữ thành khiên, tối đa ${fmt(24*petGuardianLevelScale(level))}% HP tối đa.`,
+        griffin:()=>`Giảm ${fmt(100*(traits?.griffinArmorBreak??.75)*factor*skill)}% Phòng thủ hoặc ít nhất ${fmt((traits?14:18)*factor*skill)} điểm. Phòng thủ thấp nhất là −65.`,
+        cerberus:()=>`Mỗi cú cắn gây ${fmt(100*(traits?.cerberusBite??1.12)*factor*skill)}% sát thương đòn thường.`,
+        centaur:()=>`Khiên bằng ${fmt(100*(traits?.centaurShield??.035)*factor)}% HP tối đa. Khi còn khiên, giảm thêm ${fmt(100*(traits?.centaurShieldReduction??.08)*petGuardianLevelScale(level))}% sát thương nhận. Khi vỡ, hồi ${fmt(100*PET_CENTAUR_SHIELD_HEAL*factor)}% HP tối đa.`,
+        qilin:()=>traits
+            ?`Phản ${fmt(100*petQilinReflection(petGuardianLevelScale(level),factor,traits))}% sát thương thực nhận trong ${traits.qilinReflectTurns} lượt địch tấn công. Khi nhận đòn chí mạng, hồi ${fmt(100*traits.qilinCriticalHeal)}% HP tối đa.`
+            :`Phản ${fmt(100*petQilinReflection(bonus,factor))}% sát thương thực nhận. Chỉ khi chí mạng, hồi ${fmt(100*petQilinHealRate(bonus))}% HP tối đa trong thời gian phản chấn.`,
+        stardeer:()=>`Khi đánh trúng, tiêu các ấn để gây thêm ${fmt(100*(teams?skill:.02))}% HP tối đa mục tiêu mỗi ấn. Gỡ một hiệu ứng xấu trên bản thân.`,
+        cloudwhale:()=>`Tạo khiên bằng 6% HP tối đa bản thân. Khi vỡ, đánh trả thú phá khiên một lần, gây ${fmt(100*(teams?skill:.02))}% HP tối đa của thú đó.`
     })[element]?.()||'';
 }
-function petGuardianPassiveDetail(element,level){
+function petGuardianPassiveDetail(element,level,teams=false,stats){
     const passive=petBattleSpirit(element)?.passive||'';
     const scale=petGuardianLevelScale(level);
     const pct=value=>Number((value*scale).toFixed(2)).toLocaleString('vi-VN');
-    return ({
+    const traits=teams?petTeamGuardianTraits(level):null;
+    const percent=value=>Number((value*100).toFixed(2)).toLocaleString('vi-VN');
+    const skill=teams?petTeamSkillValue(element,level):1;
+    const base=({
         wood:`+${pct(4)}% HP tối đa.`,
-        water:`Giảm ${Number((100*petWaterReduction(level)).toFixed(2)).toLocaleString('vi-VN')}% sát thương nhận.`,
-        metal:`Tăng ${pct(12)} điểm phần trăm chí mạng.`,
+        water:`Giảm ${percent(petWaterReduction(level)+(traits?.waterReduction||0))}% sát thương nhận.`,
+        metal:`Tăng ${pct(100*(traits?.metalCritical??.12)*skill)} điểm phần trăm chí mạng.`,
         kitsune:`Có ${pct(8)}% né đòn. Mỗi lần bị trúng tăng ${pct(2.5)} điểm phần trăm né, tối đa cộng thêm ${pct(30)}%.`,
-        pixiu:`Tích trữ ${pct(22)}% sát thương gây ra, tối đa bằng ${pct(13)}% HP tối đa.`,
-        griffin:`Tăng ${pct(15)}% sát thương gây ra.`,
-        cerberus:`Đòn trúng giảm ${pct(25)}% hiệu quả hồi máu của đối thủ trong suốt trận.`,
+        pixiu:`Tích trữ ${pct(100*(traits?.pixiuStorage??.22))}% sát thương gây ra, tối đa bằng ${pct(13)}% HP tối đa; dùng để tạo khiên.`,
+        griffin:`Tăng ${pct(100*(traits?.griffinDamage??.15)*skill)}% sát thương gây ra.`,
+        cerberus:`Đòn trúng giảm ${pct(100*(traits?.cerberusHealBlock??.25))}% hiệu quả hồi máu của đối thủ trong suốt trận.`,
         centaur:`Giảm ${pct(4)}% sát thương nhận. Khi HP dưới 50%, tổng giảm ${pct(6)}%.`,
-        qilin:`Phản lại ${pct(14)}% sát thương thực nhận. Sát thương phản không chí mạng.`,
-        fire:`Đòn trúng gây Thiêu Đốt ${pct(100*PET_FIRE_PASSIVE_RATE)}% HP tối đa mục tiêu ngay lập tức. Mỗi đòn trúng áp dụng một lần.`
+        qilin:`Phản lại ${percent(traits?.qilinReflection??.14*scale)}% sát thương thực nhận. Sát thương phản không chí mạng.`,
+        fire:`Đòn trúng gây Thiêu Đốt ${pct(100*PET_FIRE_PASSIVE_RATE*skill)}% HP tối đa mục tiêu ngay lập tức. Mỗi đòn trúng áp dụng một lần.`,
+        cloudwhale:`Sau hai lượt bị đánh trúng, đòn trúng kế tiếp gây thêm ${percent(teams?skill:.02)}% HP tối đa mục tiêu và hồi 2% HP tối đa bản thân.`
     })[element]||passive;
+    if(!teams||!PET_TEAM_DEFENSIVE_SPIRITS.has(element))return base;
+    const effect=petTeamGuardReaction(element,stats,level);
+    if(!effect)return base+' Dồn thêm điểm thủ để kích hoạt kỹ năng phòng ngự 2v2.';
+    const trigger={
+        wood:'Sau mỗi hai lượt đánh trúng',
+        water:'Sau mỗi hai lượt bị đánh trúng',
+        kitsune:'Mỗi lần né toàn bộ đòn đánh',
+        centaur:'Sau mỗi hai lượt bị đánh trúng hoặc khi khiên vỡ',
+        qilin:'Sau mỗi hai lượt bị đánh trúng',
+        pixiu:'Sau mỗi hai lượt bị đánh trúng'
+    }[element];
+    return `${base} ${trigger}, gây thêm ${percent(effect)}% HP tối đa của mục tiêu.`;
 }
 function petBattleMatchup(playerElement,opponentElement){
     const playerType=PET_BATTLE_ELEMENTS.get(playerElement),opponentType=PET_BATTLE_ELEMENTS.get(opponentElement);
@@ -1145,6 +1251,9 @@ function petBattleSimulation(players,firstUid,matchId=''){
     const opposite=index=>teamBattle?(index+2)%4:1-index;
     const team=index=>Math.floor(index/2);
     const stats=players.map((player,index)=>petBattleEffectiveStats(player,players[opposite(index)]));
+    const teamTraits=teamBattle?players.map(player=>petTeamGuardianTraits(player.appearance.level)):[];
+    const teamSkill=teamBattle?players.map(player=>petTeamSkillValue(player.element,player.appearance.level)):[];
+    const guardReaction=teamBattle?players.map(player=>petTeamGuardReaction(player.element,player.stats,player.appearance.level)):[];
     const hp=stats.map((value,index)=>petBattleNumber(petBattleMaxHp(value,players[index].appearance)*(players[index].element==='wood'?1+.04*petGuardianLevelScale(players[index].appearance.level):1))),maxHp=[...hp],turns=[];
     const effects=players.map(()=>({count:0,regen:0,criticalTurns:0,foxDodgeBonus:0,evasion:0,storedDamage:0,armorBreak:0,healingReduction:0,blockDamage:0,blockTurns:0,shieldHp:0,shieldTurns:0,reflectTurns:0,burned:false}));
     let attacker=players.findIndex(p=>p.uid===firstUid);
@@ -1167,6 +1276,7 @@ function petBattleSimulation(players,firstUid,matchId=''){
         const a=teamBattle?petBattleEffectiveStats(players[attacker],players[defender]):stats[attacker];
         const d=teamBattle?petBattleEffectiveStats(players[defender],players[attacker]):stats[defender],attack=a.attack;
         const self=effects[attacker],target=effects[defender],element=players[attacker].element,rival=players[defender].element;
+        const traits=teamTraits[attacker], rivalTraits=teamTraits[defender];
         const modern=Object.hasOwn(a,'magic')||Object.hasOwn(d,'magic');
         const damageScale=petGuardianLevelScale(players[attacker].appearance.level);
         const spirit=petBattleSpirit(element);
@@ -1195,16 +1305,21 @@ function petBattleSimulation(players,firstUid,matchId=''){
         for(let hit=0;hit<hits;hit++){
             const dodgeChance=Math.min(.75,(d.dodge||0)/200+(rival==='kitsune'?.08*rivalPassiveScale:0)+target.foxDodgeBonus+(target.evasion>0?.2*rivalUltimate:0)+(guard?.kitsune?.10:0));
             const hitDodged=modern&&roll()<dodgeChance;
-            const critChance=Math.min(.75,Math.max(0,Math.min(.35,(a.luck||0)/200)+(element==='metal'?.12*passiveScale:0)+(assist?.metal?.10:0)));
+            const critChance=Math.min(.75,Math.max(0,Math.min(.35,(a.luck||0)/200)+(element==='metal'?(traits?.metalCritical??.12)*passiveScale*(teamSkill[attacker]??1):0)+(assist?.metal?.10:0)));
             const guaranteed=self.criticalTurns>0&&!hitDodged;
             const hitCritical=!hitDodged&&(guaranteed||roll()<critChance);
-            const hitMultiplier=hitCritical?1.5*(guaranteed&&element==='metal'?1+.15*ultimate:1):1;
-            const hitDefense=d.defense-(target.armorBreak>0?Math.min(d.defense+65,Math.max(18,d.defense*.75)*ultimate):0)-
+            const hitMultiplier=hitCritical?(guaranteed&&element==='metal'
+                ?1+(.5+1.5*(traits?.metalUltimateCritical??.15)*ultimate)*(teamSkill[attacker]??1):1.5):1;
+            const armorBreak=target.armorBreakPower;
+            const hitDefense=d.defense-(target.armorBreak>0?Math.min(d.defense+65,
+                Math.max(armorBreak?.minimum??18,d.defense*(armorBreak?.rate??.75))*(armorBreak?.factor??ultimate)):0)-
                 (assist?.griffin?Math.max(0,d.defense)*.15:0);
             const defenseMultiplier=100/(100+hitDefense);
             const hitPhysical=modern?(5+attack*2)*defenseMultiplier*100/(100+(d.physicalReduction||0)*2):(10+attack*2)*defenseMultiplier;
             const hitMagic=modern?(a.magic||0)*2*defenseMultiplier*100/(100+(d.magicReduction||0)*2):0;
-            let hitDamage=hitDodged?0:Math.max(1,Math.round((modern?hitPhysical+hitMagic:hitPhysical)*damageScale*hitMultiplier*(element==='griffin'?1+.15*passiveScale:1)*(element==='cerberus'&&special?1.12*ultimate:1)));
+            const griffinBonus=element==='griffin'?1+(traits?.griffinDamage??.15)*passiveScale*(teamSkill[attacker]??1):1;
+            const bite=element==='cerberus'&&special?(traits?.cerberusBite??1.12)*ultimate*(teamSkill[attacker]??1):1;
+            const hitDamage=hitDodged?0:Math.max(1,Math.round((modern?hitPhysical+hitMagic:hitPhysical)*damageScale*hitMultiplier*griffinBonus*bite));
             if(target.armorBreak>0)target.armorBreak--;
             if(hitDodged&&rival==='kitsune'){
                 target.foxDodgeBonus=0;
@@ -1224,28 +1339,40 @@ function petBattleSimulation(players,firstUid,matchId=''){
                 petFoxDodgeHealRate(players[defender].appearance.level)*rivalUltimate*foxDodges*(1-(target.healingReduction>0?target.healingReduction:0))));
             foxHealed=foxHeal;hp[defender]=petBattleNumber(hp[defender]+foxHeal);
         }
-        let damageReduction=rival==='water'?1-petWaterReduction(players[defender].appearance.level):rival==='centaur'?1-(hp[defender]/maxHp[defender]<.5?.06* rivalPassiveScale:.04*rivalPassiveScale):1;
-        if(rival==='centaur'&&target.shieldHp>0)damageReduction*=1-.08*rivalPassiveScale;
+        let damageReduction=rival==='water'?1-petWaterReduction(players[defender].appearance.level)-(rivalTraits?.waterReduction||0):
+            rival==='centaur'?1-(hp[defender]/maxHp[defender]<.5?.06*rivalPassiveScale:.04*rivalPassiveScale):1;
+        if(rival==='centaur'&&target.shieldHp>0)damageReduction*=1-(rivalTraits?.centaurShieldReduction??.08)*rivalPassiveScale;
         if(guard?.centaur&&damage>0){damageReduction*=.85;delete guard.centaur;}
         if(assist?.fire&&target.burned)damageReduction*=1.08;
         damage=petBattleNumber(damage*damageReduction);
-        if(assist?.pixiu&&landed)damage=petBattleNumber(damage+maxHp[attacker]*.02);
         if(element==='pixiu'&&damage>0){
             const pixiuScale=petGuardianLevelScale(players[attacker].appearance.level);
-            const released=special?Math.min(maxHp[attacker]*.25*pixiuScale,self.storedDamage*1.55*ultimate):0;
-            self.storedDamage=special?0:Math.min(maxHp[attacker]*.13*pixiuScale,self.storedDamage+damage*.22*pixiuScale);
-            if(special&&landed)damage=petBattleNumber(damage+released);
+            const shield=special?Math.min(maxHp[attacker]*.24*pixiuScale,self.storedDamage*(traits?.pixiuRelease??1.8)*ultimate):0;
+            self.storedDamage=special&&landed?0:Math.min(maxHp[attacker]*.13*pixiuScale,self.storedDamage+damage*(traits?.pixiuStorage??.22)*pixiuScale);
+            if(special&&landed)self.shieldHp=Math.max(self.shieldHp,petBattleNumber(shield));
         }
         let blocked=0,absorbed=0,shieldBroken=false;
         let teamBlocked=0;
-        if(guard?.water&&landed){
-            teamBlocked=Math.min(damage,petBattleNumber(maxHp[defender]*.04));
+        if(target.tideAllyShield>0&&damage>0){
+            teamBlocked=Math.min(damage,target.tideAllyShield);
             damage-=teamBlocked;
+            target.tideAllyShield=petBattleNumber(target.tideAllyShield-teamBlocked);
+        }
+        if(guard?.water&&landed){
+            const assistBlock=Math.min(damage,petBattleNumber(maxHp[defender]*.04));
+            teamBlocked+=assistBlock;
+            damage-=assistBlock;
             delete guard.water;
         }
+        if(rival==='stardeer'&&target.starSeals>0&&damage>0){
+            blocked=Math.min(damage,petBattleNumber(maxHp[defender]*.03));
+            damage-=blocked;
+            target.starSeals--;
+        }
         if(target.blockDamage>0&&damage>0){
-            blocked=Math.min(damage,target.blockDamage);
-            damage-=blocked;target.blockDamage=rivalBonus>=2?petBattleNumber(Math.min(target.blockDamage-blocked,maxHp[defender]*PET_WATER_CARRY_RATE)):0;
+            const shieldBlock=Math.min(damage,target.blockDamage);
+            blocked+=shieldBlock;
+            damage-=shieldBlock;target.blockDamage=rivalBonus>=2?petBattleNumber(Math.min(target.blockDamage-shieldBlock,maxHp[defender]*PET_WATER_CARRY_RATE)):0;
         }
         if(target.blockTurns>0&&!--target.blockTurns)target.blockDamage=0;
         if(target.shieldHp>0){
@@ -1257,33 +1384,71 @@ function petBattleSimulation(players,firstUid,matchId=''){
         const damageTaken=Math.min(hp[defender],damage);
         hp[defender]=Math.max(0,petBattleNumber(hp[defender]-damage));
         const reflectedDamage=damageTaken>0&&(rival==='qilin'||guard?.qilin)
-            ?petBattleNumber(damageTaken*((rival==='qilin'?petQilinReflection(rivalPassiveScale,target.reflectTurns>0?rivalUltimate:0):0)+(guard?.qilin?.10:0))):0;
+            ?petBattleNumber(damageTaken*((rival==='qilin'?petQilinReflection(rivalPassiveScale,target.reflectTurns>0?rivalUltimate:0,rivalTraits):0)+(guard?.qilin?.10:0))):0;
         if(guard?.qilin&&damageTaken>0)delete guard.qilin;
         if(guard?.kitsune)delete guard.kitsune;
-        const reflectedTo=teamBattle?frontOf(team(attacker)):attacker;
         if(reflectedDamage){
-            hp[reflectedTo]=Math.max(0,petBattleNumber(hp[reflectedTo]-reflectedDamage));
+            hp[attacker]=Math.max(0,petBattleNumber(hp[attacker]-reflectedDamage));
+        }
+        let guardianDamage=0, guardianCounter=0;
+        const reaction=guardReaction[defender];
+        if(reaction>0&&dodged&&rival==='kitsune'){
+            guardianCounter=petGuardianEffectDamage(hp,maxHp,attacker,reaction);
+        }
+        if(reaction>0&&landed&&['water','centaur','qilin','pixiu'].includes(rival)){
+            target.guardHits=(target.guardHits||0)+1;
+            if(target.guardHits===2||rival==='centaur'&&shieldBroken){
+                if(rival==='pixiu')target.shieldHp=Math.min(maxHp[defender]*.12,petBattleNumber((target.shieldHp||0)+maxHp[defender]*reaction));
+                else guardianCounter=petGuardianEffectDamage(hp,maxHp,attacker,reaction);
+                target.guardHits=0;
+            }
+        }
+        if(rival==='cloudwhale'){
+            if(landed)target.tideCharge=Math.min(2,(target.tideCharge||0)+1);
+            if(shieldBroken)guardianCounter=petGuardianEffectDamage(hp,maxHp,attacker,teamSkill[defender]??.02);
+        }
+        if(hp[attacker]>0&&landed){
+            if(guardReaction[attacker]>0&&element==='wood'){
+                self.guardHits=(self.guardHits||0)+1;
+                if(self.guardHits===2){
+                    guardianDamage=petGuardianEffectDamage(hp,maxHp,defender,guardReaction[attacker]);
+                    self.guardHits=0;
+                }
+            }
+            if(element==='stardeer'){
+                self.starSeals=Math.min(2,(self.starSeals||0)+1);
+                if(special){
+                    guardianDamage=petGuardianEffectDamage(hp,maxHp,defender,(teamSkill[attacker]??.02)*self.starSeals);
+                    self.starSeals=0;
+                }
+            }
+            if(element==='cloudwhale'&&self.tideCharge===2){
+                guardianDamage=petGuardianEffectDamage(hp,maxHp,defender,teamSkill[attacker]??.02);
+                healed=petBattleNumber(Math.min(maxHp[attacker]-hp[attacker],maxHp[attacker]*.02*(1-self.healingReduction)));
+                hp[attacker]=petBattleNumber(hp[attacker]+healed);
+                self.tideCharge=0;
+            }
         }
         const criticalHeal=rival==='qilin'&&target.reflectTurns>0&&critical&&damageTaken>0&&hp[defender]>0
-            ?Math.min(maxHp[defender]-hp[defender],petBattleNumber(maxHp[defender]*petQilinHealRate(rivalPassiveScale)*(1-(target.healingReduction>0?target.healingReduction:0)))):0;
+            ?Math.min(maxHp[defender]-hp[defender],petBattleNumber(maxHp[defender]*(rivalTraits?.qilinCriticalHeal??petQilinHealRate(rivalPassiveScale))*(1-(target.healingReduction>0?target.healingReduction:0)))):0;
         hp[defender]=petBattleNumber(hp[defender]+criticalHeal);
         if(target.reflectTurns>0)target.reflectTurns--;
         if(rival==='kitsune'&&landed>0)target.foxDodgeBonus=Math.min(.3*rivalPassiveScale,target.foxDodgeBonus+landed*.025*rivalPassiveScale);
         if(element==='cerberus'&&landed&&hp[defender]>0){
-            target.healingReduction=Math.max(target.healingReduction,.25*passiveScale);
+            target.healingReduction=Math.max(target.healingReduction,(traits?.cerberusHealBlock??.25)*passiveScale);
         }
         if(element==='fire'&&landed&&hp[defender]>0){
-            const levelScale=passiveScale;
+            const levelScale=passiveScale*(teamSkill[attacker]??1);
             appliedBurn=petBattleNumber(Math.min(hp[defender],petBattleNumber(maxHp[defender]*PET_FIRE_PASSIVE_RATE*levelScale)));
             if(special)appliedBurn=petBattleNumber(Math.min(hp[defender],appliedBurn+petBattleNumber(hp[defender]*PET_FIRE_ULTIMATE_RATE*levelScale)));
             hp[defender]=Math.max(0,petBattleNumber(hp[defender]-appliedBurn));
             target.burned=true;
         }
-        if(element==='wood'&&special){
+        if(element==='wood'&&special&&hp[attacker]>0){
             const healedNow=Math.min(maxHp[attacker]-hp[attacker],petBattleNumber(maxHp[attacker]*PET_WOOD_HEAL_NOW*ultimate*(1-(self.healingReduction>0?self.healingReduction:0))));
             healed+=healedNow;hp[attacker]=petBattleNumber(hp[attacker]+healedNow);self.regen=2;
         }
-        if(self.regen>0&&element==='wood'&&!special){
+        if(self.regen>0&&element==='wood'&&!special&&hp[attacker]>0){
             const reducedHeal=Math.min(maxHp[attacker]-hp[attacker],petBattleNumber(maxHp[attacker]*PET_WOOD_HEAL_OVER_TIME*ultimate*(1-(self.healingReduction>0?self.healingReduction:0))));
             healed+=reducedHeal;hp[attacker]=petBattleNumber(hp[attacker]+reducedHeal);self.regen--;
         }
@@ -1292,26 +1457,36 @@ function petBattleSimulation(players,firstUid,matchId=''){
             hp[defender]=petBattleNumber(hp[defender]+centaurHeal);target.shieldHeal=centaurHeal;
             target.shieldTurns=0;
         }
-        if(special&&element==='water'){self.blockDamage=petBattleNumber(maxHp[attacker]*petWaterShieldRate(players[attacker].appearance.level)*ultimate);self.blockTurns=2;}
+        if(special&&element==='water'){self.blockDamage=petBattleNumber(maxHp[attacker]*(petWaterShieldRate(players[attacker].appearance.level)+(traits?.waterShield||0))*ultimate);self.blockTurns=2;}
         if(special&&element==='metal')self.criticalTurns=2;
         if(special&&element==='kitsune')self.evasion=2;
-        if(special&&element==='griffin')target.armorBreak=2;
-        if(special&&element==='centaur'){self.shieldHp=petBattleNumber(maxHp[attacker]*.035*ultimate);self.shieldTurns=2;}
-        if(special&&element==='qilin')self.reflectTurns=2;
+        if(special&&element==='griffin'){
+            target.armorBreak=2;
+            if(traits)target.armorBreakPower={minimum:14,rate:traits.griffinArmorBreak,factor:ultimate*teamSkill[attacker]};
+        }
+        if(special&&element==='centaur'){self.shieldHp=petBattleNumber(maxHp[attacker]*(traits?.centaurShield??.035)*ultimate);self.shieldTurns=2;}
+        if(special&&element==='cloudwhale'&&hp[attacker]>0)self.shieldHp=petBattleNumber(maxHp[attacker]*.06);
+        if(special&&element==='stardeer'&&hp[attacker]>0){
+            if(self.healingReduction>0)self.healingReduction=0;
+            else if(self.armorBreak>0)self.armorBreak=0;
+            else self.burned=false;
+        }
+        if(special&&element==='qilin')self.reflectTurns=traits?.qilinReflectTurns??2;
         if(target.evasion>0)target.evasion--;
-        if(assist)for(const key of ['metal','fire','pixiu','griffin','cerberus'])delete assist[key];
+        if(assist)for(const key of ['metal','fire','griffin','cerberus'])delete assist[key];
         const ally=attacker^1;
-        const supported=teamBattle&&special&&hp[ally]>0&&petTeamGuardianAssist(element,effects[ally],hp,maxHp[ally],ally);
+        const supported=teamBattle&&special&&hp[attacker]>0&&hp[ally]>0&&petTeamGuardianAssist(element,effects[ally],hp,maxHp[ally],ally);
         const statuses=effects.map((effect,index)=>petBattleStatus(effect,players[index].element));
         turns.push({index:turns.length+1,attacker:players[attacker].uid,defender:players[defender].uid,damage,dodged,critical,
             physical:modern&&damage?physical:0,
             magic:modern&&damage?magic:0,
             ...(special?{special:players[attacker].element,specialName:spirit.move,spiritName:spirit.name,specialIcon:spirit.icon}:{}),...(burnCleansed?{burnCleansed:true}:{}),
-            ...(blocked||absorbed?{blocked:true,blockedDamage:petBattleNumber(blocked+absorbed)}:{}),...(reflectedDamage?{reflectedDamage,...(reflectedTo!==attacker?{reflectedUid:players[reflectedTo].uid}:{})}:{}),...(scorched?{burnDamage:scorched,burnPassiveDamage:burn.passive,burnUltimateDamage:burn.ultimate}:{}),
+            ...(blocked||absorbed?{blocked:true,blockedDamage:petBattleNumber(blocked+absorbed)}:{}),...(reflectedDamage?{reflectedDamage}:{}),...(scorched?{burnDamage:scorched,burnPassiveDamage:burn.passive,burnUltimateDamage:burn.ultimate}:{}),
             ...(appliedBurn?{burnApplied:appliedBurn}:{}),
             ...(healed?{healed}:{}),...(special&&element==='water'?{shielded:true}:{}),
             ...(foxHealed?{dodgeHealed:foxHealed}:{}),...(criticalHeal?{criticalHeal}:{}),
-            ...(special&&element==='centaur'?{shielded:true}:{}),...(hitResults.length>1?{hits:hitResults}:{}),
+            ...(special&&['centaur','cloudwhale'].includes(element)?{shielded:true}:{}),...(hitResults.length>1?{hits:hitResults}:{}),
+            ...(guardianDamage?{guardianDamage}:{}),...(guardianCounter?{guardianCounter}:{}),
             ...(target.shieldHeal?{shieldHeal:target.shieldHeal}:{}),
             ...(supported?{supportedUid:players[ally].uid}:{}),...(teamBlocked?{teamBlocked}:{}),
             statuses,
@@ -1333,7 +1508,7 @@ function petBattleStatus(effect,element){
     return {
         burning:effect.burned===true,
         healing:element==='wood'&&effect.regen>0,
-        shielded:effect.blockDamage>0||effect.shieldHp>0,
+        shielded:effect.blockDamage>0||effect.shieldHp>0||effect.tideAllyShield>0||effect.starSeals>0,
         evasion:effect.evasion>0||element==='kitsune'&&effect.foxDodgeBonus>0,
         charged:effect.storedDamage>0,
         armorBroken:effect.armorBreak>0,
@@ -1401,11 +1576,13 @@ const PET_BOT_GUARDIAN_WEIGHTS={
     water:{attack:8,magic:12,defense:20,magicReduction:18,physicalReduction:16,dodge:10,luck:5,health:11},
     metal:{attack:30,magic:5,defense:8,magicReduction:7,physicalReduction:10,dodge:7,luck:25,health:8},
     kitsune:{attack:13,magic:13,defense:8,magicReduction:8,physicalReduction:7,dodge:28,luck:16,health:7},
-    pixiu:{attack:22,magic:12,defense:12,magicReduction:8,physicalReduction:9,dodge:7,luck:8,health:22},
+    pixiu:{attack:10,magic:8,defense:22,magicReduction:16,physicalReduction:16,dodge:8,luck:5,health:15},
     griffin:{attack:29,magic:8,defense:14,magicReduction:7,physicalReduction:16,dodge:8,luck:9,health:9},
     cerberus:{attack:18,magic:18,defense:10,magicReduction:10,physicalReduction:8,dodge:9,luck:11,health:16},
     centaur:{attack:8,magic:8,defense:21,magicReduction:15,physicalReduction:18,dodge:7,luck:5,health:18},
-    qilin:{attack:10,magic:10,defense:18,magicReduction:14,physicalReduction:15,dodge:12,luck:8,health:13}
+    qilin:{attack:24,magic:15,defense:12,magicReduction:10,physicalReduction:10,dodge:9,luck:12,health:10},
+    stardeer:{attack:22,magic:22,defense:11,magicReduction:10,physicalReduction:10,dodge:8,luck:5,health:12},
+    cloudwhale:{attack:22,magic:22,defense:11,magicReduction:10,physicalReduction:10,dodge:8,luck:5,health:12}
 };
 function petBotBuildStats(element,budget,variant=0,role='balanced'){
     const statKeys=['attack','magic','defense','magicReduction','physicalReduction','dodge','luck','health'];
@@ -15504,6 +15681,8 @@ const PetBattleGame=(()=>{
         if(dodged||hit&&turn.hits?.some(strike=>strike.dodged))notes.push('NÉ ĐÒN');
         if(hit&&!dodged&&(!blocked||turn.damage>0))notes.push(`${critical?'CHÍ MẠNG · ':''}−${petBattleAmount(turn.damage)}`);
         if(hit&&turn.burnApplied)notes.push('THIÊU ĐỐT −'+petBattleAmount(turn.burnApplied)+' HP');
+        if(hit&&turn.guardianDamage)notes.push('HỘ MỆNH −'+petBattleAmount(turn.guardianDamage)+' HP');
+        if(attacking&&turn?.guardianCounter)notes.push('ĐÁNH TRẢ −'+petBattleAmount(turn.guardianCounter)+' HP');
         if(attacking&&turn?.healed)notes.push(`HỒI +${petBattleAmount(turn.healed)} HP`);
         if(hit&&turn?.dodgeHealed)notes.push(`HỒI +${petBattleAmount(turn.dodgeHealed)} HP`);
         if(hit&&turn?.criticalHeal)notes.push('HỒI +'+petBattleAmount(turn.criticalHeal)+' HP');
@@ -15682,7 +15861,7 @@ const PetBattleGame=(()=>{
                     <p><b>Hỗ trợ đồng đội</b><span id="petTeamAssist"></span></p></div>
             </article>
             <div class="pet-battle-stat-head"><strong>Phân bổ chỉ số · <span id="petTeamBudget"></span> điểm</strong>
-                ${teamButton('balance','Chia cân bằng')}</div>
+                ${teamButton('role-stats','Chia theo vai trò')}${teamButton('balance','Chia đều')}</div>
             <div class="pet-battle-stat-fields">
                 ${Object.entries(PET_TEAM_STATS).map(([key,label])=>`<label><span>${label}</span>
                     <input id="petTeam-${key}-number" class="pet-battle-stat-manual" type="number" min="1" step="1" data-team-stat="${key}" aria-label="${label}">
@@ -15780,8 +15959,8 @@ const PetBattleGame=(()=>{
         setup.querySelectorAll('[data-team-action="guardian"]').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.value===draft.element)));
         el('petTeamSpiritIcon').textContent=PET_BATTLE_ELEMENTS.get(draft.element)?.icon||'✦';
         el('petTeamSpiritName').textContent=spirit?.name||'Chọn hộ mệnh để xem kỹ năng';
-        el('petTeamPassive').textContent=spirit?.passive||'—';
-        el('petTeamUltimate').textContent=spirit?(petUltimateDetail(draft.element,view?.level||1)||spirit.ultimate):'—';
+        el('petTeamPassive').textContent=spirit?petGuardianPassiveDetail(draft.element,view?.level||1,true,draft.stats[draft.petId]):'—';
+        el('petTeamUltimate').textContent=spirit?(petUltimateDetail(draft.element,view?.level||1,true)||spirit.ultimate):'—';
         el('petTeamAssist').textContent=PET_TEAM_ASSIST[draft.element]||'—';
         const stats=draft.stats[draft.petId],budget=view?petBattleBudget(view.level):0;
         const used=Object.values(stats||{}).reduce((sum,value)=>sum+(Number.isFinite(value)?value:0),0);
@@ -16300,10 +16479,11 @@ const PetBattleGame=(()=>{
                 renderTeamSetup();
                 return;
             }
-            if(action==='balance'){
+            if(action==='balance'||action==='role-stats'){
                 const pet=attendancePetRecords(attendancePetData).find(record=>record.id===draft.petId);
                 if(pet){
-                    draft.stats[draft.petId]=petTeamBalancedStats(attendancePetView(pet).level);
+                    const level=attendancePetView(pet).level;
+                    draft.stats[draft.petId]=action==='role-stats'&&draft.element?petTeamRoleStats(draft.element,level):petTeamBalancedStats(level);
                     renderTeamSetup();
                 }
                 return;
