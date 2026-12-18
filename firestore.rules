@@ -221,6 +221,7 @@ service cloud.firestore {
         && request.resource.data.status == 'lobby'
         && request.resource.data.createdAt == request.time
         && validTeamStake(request.resource.data.stakeGrams)
+        && request.resource.data.get('stakeXp', 1) == 1
         && request.resource.data.joined.keys().hasOnly([request.auth.uid])
         && request.resource.data.joined[request.auth.uid] == true
         && request.resource.data.ready == {}
@@ -255,7 +256,8 @@ service cloud.firestore {
           && (after.get('bots', {}) == before.get('bots', {})
             || (before.status == 'lobby' && request.auth.uid == before.challengerUid))
           && (before.status != 'lobby'
-            ? after.slots == before.slots && after.get('openSeats', false) == before.get('openSeats', false)
+            ? after.slots == before.slots && after.joined == before.joined
+              && after.get('openSeats', false) == before.get('openSeats', false)
             : after.get('openSeats', false) == true
               && humans.toSet() == after.joined.keys().toSet()
               && occupied.size() == after.joined.size() + botKeys.size()
@@ -272,12 +274,25 @@ service cloud.firestore {
           || (before == 'fighting' && after == 'finished');
       }
 
+      function teamHasHumanOpponents(room) {
+        let humans = room.joined.keys();
+        return room.slots.size() == 4
+          && humans.hasAny([room.slots[0], room.slots[1]])
+          && humans.hasAny([room.slots[2], room.slots[3]]);
+      }
+
+      function validFundedTeamStake(room) {
+        return room.get('stakeXp', 1) == 1
+          && (teamHasHumanOpponents(room) || room.stakeGrams == 400);
+      }
+
       function validTeamFunding(before, after) {
         let uid = request.auth.uid;
         let paid = after.funded.keys();
         let humans = before.slots.removeAll(before.get('bots', {}).keys());
         let complete = paid.hasAll(humans);
         return before.version == 2 && before.mode == 'teams'
+          && validFundedTeamStake(before)
           && uid in humans && uid in before.ready && !(uid in before.funded)
           && after.funded.diff(before.funded).affectedKeys().hasOnly([uid])
           && after.funded[uid].uid == uid
@@ -303,9 +318,36 @@ service cloud.firestore {
         return removed.size() == 1 && removedTeamMember(before, after, removed[0]);
       }
 
+      function validTeamSurrender(before, after, firstSlot, losingTeam) {
+        let first = before.slots[firstSlot];
+        let second = before.slots[firstSlot + 1];
+        let uid = request.auth.uid;
+        let votes = after.get('surrenderVotes', {});
+        let agreed = votes.get(first, false) == true && votes.get(second, false) == true;
+        let fields = after.diff(before).affectedKeys();
+        let now = request.time.toMillis();
+        return uid in [first, second]
+          && before.joined.get(first, false) == true
+          && before.joined.get(second, false) == true
+          && votes.get(uid, null) is bool
+          && votes.diff(before.get('surrenderVotes', {})).affectedKeys().hasOnly([uid])
+          && after.get('surrenderedAt', now) < before.startedAt
+            + (before.get('introMs', 2000) == 5000 ? 5000 : 2000)
+            + (before.turns.size() - 1) * 1800 + 1000
+          && (agreed
+            ? after.status == 'finished'
+              && after.winnerTeam == 1 - losingTeam
+              && after.surrenderedAt is int
+              && after.surrenderedAt >= before.startedAt
+              && after.surrenderedAt >= now - 15000 && after.surrenderedAt <= now + 15000
+              && fields.hasOnly(['surrenderVotes', 'surrenderedAt', 'status', 'winnerTeam'])
+            : fields.hasOnly(['surrenderVotes']));
+      }
+
       function validTeamUpdate(before, after) {
         return before.version == 2 && after.version == 2
           && before.mode == 'teams' && after.mode == 'teams'
+          && !after.diff(before).affectedKeys().hasAny(['surrenderVotes', 'surrenderedAt'])
           && after.challengerUid == before.challengerUid
           && validTeamInvites(after.participantUids)
           && (after.participantUids == before.participantUids
@@ -318,8 +360,12 @@ service cloud.firestore {
           && validTeamSeats(before, after)
           && after.createdAt == before.createdAt && after.createdMs == before.createdMs
           && validTeamStake(after.stakeGrams)
+          && after.get('stakeXp', 1) == before.get('stakeXp', 1)
+          && (before.status != 'lobby' || after.status != 'funding' || validFundedTeamStake(after))
           && (after.stakeGrams == before.stakeGrams
-            || (before.status == 'lobby' && request.auth.uid == before.challengerUid))
+            || (before.status == 'lobby' && after.status == 'lobby' && request.auth.uid == before.challengerUid)
+            || (before.status == 'lobby' && after.status == 'funding'
+              && !teamHasHumanOpponents(after) && after.stakeGrams == 400))
           && (after.status != 'cancelled' || before.status == 'cancelled'
             || request.auth.uid == before.challengerUid)
           && validTeamTransition(before.status, after.status)
@@ -349,6 +395,12 @@ service cloud.firestore {
                 && oldInvites.get(request.auth.uid, 0) >= 0
                 && newInvites.get(request.auth.uid, 1) == -oldInvites.get(request.auth.uid, 0))));
       }
+
+      allow update: if battleParticipant(resource.data)
+        && resource.data.version == 2 && resource.data.mode == 'teams'
+        && resource.data.status == 'fighting'
+        && (validTeamSurrender(resource.data, request.resource.data, 0, 0)
+          || validTeamSurrender(resource.data, request.resource.data, 2, 1));
 
       allow update: if battleParticipant(resource.data)
         && resource.data.version == 2 && resource.data.mode == 'teams'

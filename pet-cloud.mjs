@@ -18,7 +18,7 @@ const helpers = await import('data:text/javascript;base64,' + Buffer.from(shared
         petBattleSettleXp, petBattleCompletePet, petBattleHistoryFighters, makePetBattleBot,
         petBotBattleUsage, petBotSpendTurn, petBattleRecordResult, petBattleRps, PET_TEAM_ASSIST,
         petTeamOpenSlots, petTeamMoveToOpenSlot, petTeamJoin, petTeamPreview, petTeamPendingInvite,
-        petTeamToggleBot, petTeamCaptains, petTeamBotFighter, petTeamInviteRetryAt, petBattleEndAt, PET_BATTLE_STEP_MS };
+        petTeamToggleBot, petTeamCaptains, petTeamBotFighter, petTeamInviteRetryAt, petTeamStakeGrams, petBattleEndAt, PET_BATTLE_STEP_MS };
 `).toString('base64'));
 const { ATTENDANCE_PET_BRANCHES, attendancePetActivityTime, attendancePetRecords,
     attendancePetView, buildPetComparison, transitionPetHousehold, petBattleFighter,
@@ -26,7 +26,7 @@ const { ATTENDANCE_PET_BRANCHES, attendancePetActivityTime, attendancePetRecords
     petBattleSettleXp, petBattleCompletePet, petBattleHistoryFighters, makePetBattleBot,
     petBotBattleUsage, petBotSpendTurn, petBattleRecordResult, petBattleRps, PET_TEAM_ASSIST,
     petTeamOpenSlots, petTeamMoveToOpenSlot, petTeamJoin, petTeamPreview, petTeamPendingInvite,
-    petTeamToggleBot, petTeamCaptains, petTeamBotFighter, petTeamInviteRetryAt, petBattleEndAt, PET_BATTLE_STEP_MS } = helpers;
+    petTeamToggleBot, petTeamCaptains, petTeamBotFighter, petTeamInviteRetryAt, petTeamStakeGrams, petBattleEndAt, PET_BATTLE_STEP_MS } = helpers;
 
 initializeApp();
 const db = getFirestore();
@@ -143,7 +143,8 @@ function settleProfile(profile, player, match, id, endedAt, now, finished) {
     const teams = match.mode === 'teams';
     const decided = teams ? match.winnerTeam !== null : !!match.winnerUid;
     const won = teams ? match.winnerTeam === player.team : match.winnerUid === player.uid;
-    const amount = finished && decided ? (won ? lock.stakeGrams * 2 : 0) : lock.stakeGrams;
+    const stake = teams ? Math.min(lock.stakeGrams, petTeamStakeGrams(match)) : lock.stakeGrams;
+    const amount = lock.stakeGrams + (finished && decided ? (won ? stake : -stake) : 0);
     let pet = amount ? petBattleChangeWeight(profile.attendancePet, player.petId, amount, now) : profile.attendancePet;
     let xpChange = 0;
     if (finished) {
@@ -224,7 +225,7 @@ async function teamBattle(uid, data) {
     if (action === 'list') {
         const rooms = await battles.where('mode', '==', 'teams')
             .select('mode', 'public', 'joined', 'challengerUid', 'names', 'status', 'createdMs', 'phaseDeadline', 'stakeGrams',
-                'participantUids', 'inviteExpires', 'bots').get();
+                'participantUids', 'inviteExpires', 'bots', 'slots').get();
         const now = Date.now();
         return { rooms: rooms.docs.map(doc => ({ id: doc.id, ...doc.data() }))
             .filter(room => room.mode === 'teams' && room.status === 'lobby' && room.phaseDeadline > now)
@@ -269,6 +270,7 @@ async function teamBattle(uid, data) {
         if (match?.mode !== 'teams') {
             throw new HttpsError('not-found', 'Không tìm thấy phòng 2v2.');
         }
+        const previousStake = petTeamStakeGrams(match);
         if (action === 'cancel' && uid === match.challengerUid) {
             tx.delete(ref);
             return { match: null, deleted: true };
@@ -284,6 +286,7 @@ async function teamBattle(uid, data) {
             match.participantUids=(match.participantUids||[]).filter(member=>member!==uid);
             match.teamMembers=[...match.participantUids];
             match.captains=petTeamCaptains(match);
+            if (petTeamStakeGrams(match) !== previousStake) match.ready = {};
             if (!Object.keys(match.joined).length) {
                 tx.delete(ref);
                 return { match: null, deleted: true };
@@ -300,6 +303,7 @@ async function teamBattle(uid, data) {
             match.participantUids=(match.participantUids||[]).filter(member=>member!==target);
             match.teamMembers=[...match.participantUids];
             match.captains=petTeamCaptains(match);
+            if (petTeamStakeGrams(match) !== previousStake) match.ready = {};
             tx.update(ref,match);
             return { match:{ id, ...match } };
         }
@@ -368,19 +372,21 @@ async function teamBattle(uid, data) {
                 match.previews = { ...match.previews, [uid]: preview };
             }
             else if (action === 'ready') {
-                if (data.stakeGrams !== match.stakeGrams) throw new HttpsError('failed-precondition', 'Mức cược đã thay đổi.');
+                if (data.stakeGrams !== previousStake) throw new HttpsError('failed-precondition', 'Mức cược đã thay đổi.');
                 if (typeof data.element !== 'string' || !Object.hasOwn(PET_TEAM_ASSIST, data.element)) {
                     throw new HttpsError('invalid-argument', 'Chọn thần thú hộ mệnh hợp lệ.');
                 }
                 const profileId = match.cloudProfiles ? uid : requireId(data.profileId);
                 const profileRef = (match.cloudProfiles ? profiles : legacy).doc(profileId);
                 const owner = (await tx.get(profileRef)).data();
-                const { player } = teamFighter(owner, uid, profileId, requireId(data.petId), data.element, match.stakeGrams, now, data.stats);
+                const { player } = teamFighter(owner, uid, profileId, requireId(data.petId), data.element, previousStake, now, data.stats);
                 match.ready[uid] = { profileId, petId: data.petId, element: data.element, stats: player.stats };
                 match.previews = { ...match.previews, [uid]: petTeamPreview(owner, data.petId, now, player.stats) };
             } else throw new HttpsError('invalid-argument', 'Thao tác phòng chờ không hợp lệ.');
 
             match.captains = petTeamCaptains(match);
+            const stake = petTeamStakeGrams(match);
+            if (stake !== previousStake) match.ready = {};
             if (match.status === 'lobby' && match.slots.every(member => member && (match.ready[member] || match.bots?.[member])) && match.captains.every(Boolean)) {
                 const snapshots = await Promise.all(match.slots.map(member => match.bots?.[member] ? null :
                     tx.get((match.cloudProfiles ? profiles : legacy).doc(match.ready[member].profileId))));
@@ -389,7 +395,7 @@ async function teamBattle(uid, data) {
                     if (!snapshot) return null;
                     const member = match.slots[index], { petId, element, stats } = match.ready[member];
                     try {
-                        return teamFighter(snapshot.data(), member, snapshot.id, petId, element, match.stakeGrams, now, stats);
+                        return teamFighter(snapshot.data(), member, snapshot.id, petId, element, stake, now, stats);
                     } catch {
                         invalid.push(member);
                         return null;
@@ -399,6 +405,7 @@ async function teamBattle(uid, data) {
                     invalid.forEach(member => delete match.ready[member]);
                     match.notice = 'Một số thú cưng đã thay đổi trạng thái hoặc không đủ cân nặng. Hãy chọn lại và bấm Sẵn sàng.';
                 } else {
+                    match.stakeGrams = stake;
                     match.notice = '';
                     const people = fighters.map((fighter, index) => fighter ? { ...fighter.player, team: Math.floor(index / 2) } : null);
                     match.players = people.map((player, index) => player || petTeamBotFighter(match, index, people));
