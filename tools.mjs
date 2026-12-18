@@ -3221,6 +3221,21 @@ try {
     const guardianButtons=[...document.querySelectorAll('[data-battle-element]')];
     check(guardianButtons.length===15&&document.querySelector('[data-battle-element="stardeer"]')&&document.querySelector('[data-battle-element="cloudwhale"]')&&document.getElementById('petBattleGuardianAdvice').textContent.includes('Đối thủ:'),'fifteen guardians are selectable, including both neutral options');
     check(guardianButtons.every(button=>button.classList.contains('pet-guardian-button')&&button.querySelector('.pet-guardian-icon')&&button.querySelector('.pet-guardian-affinity')),'guardian choices use uniform icon, name and affinity cards');
+    const guardianGrid=document.querySelector('.pet-guardian-groups');
+    for(const [key,element] of [['baize','Mộc'],['butterfly','Thủy'],['kuiniu','Thổ']]){
+      const card=guardianGrid.querySelector('[data-battle-element="'+key+'"]');
+      check(card.closest('.pet-guardian-group').getAttribute('aria-label')===element,'guardian is grouped with its element: '+key);
+    }
+    const guardianFieldset=guardianGrid.closest('fieldset');
+    for(const [width,columns] of [[960,6],[700,3],[360,2],[255,1]]){
+      guardianFieldset.style.width=width+'px';
+      check(getComputedStyle(guardianGrid).gridTemplateColumns.split(' ').length===columns,'guardian grid reflows at '+width+'px');
+      if(columns===6){
+        const firstCards=[...guardianGrid.children].map(group=>group.querySelector('button').getBoundingClientRect());
+        check(firstCards.every(card=>card.top===firstCards[0].top&&card.height===firstCards[0].height),'guardian cards align across all six columns');
+      }
+    }
+    guardianFieldset.style.removeProperty('width');
     document.querySelector('[data-bot-difficulty="medium"]').click();
     check(document.querySelector('[data-bot-difficulty="medium"]').getAttribute('aria-pressed')==='true'&&document.getElementById('petBattleBotName').textContent.includes('108 điểm'),'medium Bot button changes the live opponent to 108 points');
     document.querySelector('[data-bot-difficulty="hard"]').click();
@@ -3249,7 +3264,7 @@ try {
       const choice=document.querySelector('[data-battle-element="'+key+'"]');
       choice.click();
       check(choice.getAttribute('aria-pressed')==='true'&&document.getElementById('petBattleElement').value===key
-        &&document.getElementById('petBattleSpiritName').textContent===name&&choice.textContent.includes('Trung lập'),
+        &&document.getElementById('petBattleSpiritName').textContent===name&&choice.closest('.pet-guardian-group')?.getAttribute('aria-label')==='Trung lập',
       'neutral guardian can be selected and shows its detail');
     }
     check([0,1].every(side=>{

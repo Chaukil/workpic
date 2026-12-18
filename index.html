@@ -21,7 +21,7 @@
         rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
-    <link rel="stylesheet" href="styles.css?v=20261218-guardian-timing">
+    <link rel="stylesheet" href="styles.css?v=20261218-guardian-grid">
     <style>
         #userProfileModal.modal .modal-dialog {
             width: min(860px, calc(100% - 20px));
@@ -2575,34 +2575,40 @@ Thứ 6 hàng tuần gửi báo cáo cho sếp."></textarea>
             <fieldset class="pet-battle-elements">
                 <legend>Chọn thần thú hộ mệnh</legend>
                 <input type="hidden" id="petBattleElement" hidden>
-                <div class="pet-guardian-pair" style="--guardian-color:#e2e8f0">
-                    <button type="button" class="pet-guardian-button" data-battle-element="metal" aria-pressed="false"><span class="pet-guardian-icon" aria-hidden="true">⚔</span><span class="pet-guardian-name">Bạch Hổ</span><span class="pet-guardian-affinity">Kim · chí mạng</span><span class="pet-guardian-move"></span><span class="pet-guardian-role">Công</span></button>
-                    <button type="button" class="pet-guardian-button is-defensive" data-battle-element="pixiu" aria-pressed="false"><span class="pet-guardian-icon" aria-hidden="true">🪙</span><span class="pet-guardian-name">Tỳ Hưu</span><span class="pet-guardian-affinity">Kim · tạo khiên</span><span class="pet-guardian-move"></span><span class="pet-guardian-role">Thủ</span></button>
-                </div>
-                <div class="pet-guardian-pair" style="--guardian-color:#4ade80">
-                    <button type="button" class="pet-guardian-button" data-battle-element="griffin" aria-pressed="false"><span class="pet-guardian-icon" aria-hidden="true">🦅</span><span class="pet-guardian-name">Griffin</span><span class="pet-guardian-affinity">Mộc · phá giáp</span><span class="pet-guardian-move"></span><span class="pet-guardian-role">Công</span></button>
-                    <button type="button" class="pet-guardian-button is-defensive" data-battle-element="wood" aria-pressed="false"><span class="pet-guardian-icon" aria-hidden="true">🐉</span><span class="pet-guardian-name">Thanh Long</span><span class="pet-guardian-affinity">Mộc · hồi phục</span><span class="pet-guardian-move"></span><span class="pet-guardian-role">Thủ</span></button>
-                </div>
-                <div class="pet-guardian-pair" style="--guardian-color:#38bdf8">
-                    <button type="button" class="pet-guardian-button" data-battle-element="cerberus" aria-pressed="false"><span class="pet-guardian-icon" aria-hidden="true">🐺</span><span class="pet-guardian-name">Cerberus</span><span class="pet-guardian-affinity">Thủy · tam kích</span><span class="pet-guardian-move"></span><span class="pet-guardian-role">Công</span></button>
-                    <button type="button" class="pet-guardian-button is-defensive" data-battle-element="water" aria-pressed="false"><span class="pet-guardian-icon" aria-hidden="true">🐢</span><span class="pet-guardian-name">Huyền Vũ</span><span class="pet-guardian-affinity">Thủy · khiên</span><span class="pet-guardian-move"></span><span class="pet-guardian-role">Thủ</span></button>
-                    <button type="button" class="pet-guardian-button is-defensive" data-battle-element="butterfly" aria-pressed="false"><span class="pet-guardian-icon" aria-hidden="true">🦋</span><span class="pet-guardian-name">Huyền Điệp</span><span class="pet-guardian-affinity">Thủy · trì hoãn sát thương</span><span class="pet-guardian-move"></span><span class="pet-guardian-role">Thủ</span></button>
-                </div>
-                <div class="pet-guardian-pair" style="--guardian-color:#fb7185">
-                    <button type="button" class="pet-guardian-button" data-battle-element="fire" aria-pressed="false"><span class="pet-guardian-icon" aria-hidden="true">🔥</span><span class="pet-guardian-name">Chu Tước</span><span class="pet-guardian-affinity">Hỏa · thiêu đốt</span><span class="pet-guardian-move"></span><span class="pet-guardian-role">Công</span></button>
-                    <button type="button" class="pet-guardian-button is-defensive" data-battle-element="kitsune" aria-pressed="false"><span class="pet-guardian-icon" aria-hidden="true">🦊</span><span class="pet-guardian-name">Cửu Vĩ Hồ</span><span class="pet-guardian-affinity">Hỏa · né tránh</span><span class="pet-guardian-move"></span><span class="pet-guardian-role">Thủ</span></button>
-                </div>
-                <div class="pet-guardian-pair" style="--guardian-color:#c084fc">
-                    <button type="button" class="pet-guardian-button" data-battle-element="qilin" aria-pressed="false"><span class="pet-guardian-icon" aria-hidden="true">🦄</span><span class="pet-guardian-name">Kỳ Lân</span><span class="pet-guardian-affinity">Thổ · phản đòn</span><span class="pet-guardian-move"></span><span class="pet-guardian-role">Công</span></button>
-                    <button type="button" class="pet-guardian-button is-defensive" data-battle-element="centaur" aria-pressed="false"><span class="pet-guardian-icon" aria-hidden="true">♞</span><span class="pet-guardian-name">Nhân Mã</span><span class="pet-guardian-affinity">Thổ · phòng thủ</span><span class="pet-guardian-move"></span><span class="pet-guardian-role">Thủ</span></button>
-                </div>
-                <div class="pet-guardian-pair" style="--guardian-color:#92e6ec">
-                    <button type="button" class="pet-guardian-button" data-battle-element="stardeer" aria-pressed="false"><span class="pet-guardian-icon" aria-hidden="true">🦌</span><span class="pet-guardian-name">Tinh Lộc</span><span class="pet-guardian-affinity">Trung lập · Tinh Ấn</span><span class="pet-guardian-move"></span><span class="pet-guardian-role">Hỗ trợ</span></button>
-                    <button type="button" class="pet-guardian-button" data-battle-element="cloudwhale" aria-pressed="false"><span class="pet-guardian-icon" aria-hidden="true">🐋</span><span class="pet-guardian-name">Vân Kình</span><span class="pet-guardian-affinity">Trung lập · khiên sóng</span><span class="pet-guardian-move"></span><span class="pet-guardian-role">Hỗ trợ</span></button>
-                </div>
-                <div class="pet-guardian-pair">
-                    <button type="button" class="pet-guardian-button" data-battle-element="baize" aria-pressed="false"><span class="pet-guardian-icon" aria-hidden="true">🦁</span><span class="pet-guardian-name">Bạch Trạch</span><span class="pet-guardian-affinity">Mộc · lùi tuyệt chiêu</span><span class="pet-guardian-move"></span><span class="pet-guardian-role">Hỗ trợ</span></button>
-                    <button type="button" class="pet-guardian-button" data-battle-element="kuiniu" aria-pressed="false"><span class="pet-guardian-icon" aria-hidden="true">🐂</span><span class="pet-guardian-name">Quỳ Ngưu</span><span class="pet-guardian-affinity">Thổ · sát thương phép</span><span class="pet-guardian-move"></span><span class="pet-guardian-role">Công</span></button>
+                <div class="pet-guardian-groups">
+                    <div class="pet-guardian-group" role="group" aria-label="Kim" style="--guardian-color:#e2e8f0">
+                        <span class="pet-guardian-group-name" aria-hidden="true">Kim</span>
+                        <button type="button" class="pet-guardian-button" data-battle-element="metal" aria-pressed="false"><span class="pet-guardian-icon" aria-hidden="true">⚔</span><span class="pet-guardian-name">Bạch Hổ</span><span class="pet-guardian-affinity">chí mạng</span><span class="pet-guardian-role">Công</span></button>
+                        <button type="button" class="pet-guardian-button is-defensive" data-battle-element="pixiu" aria-pressed="false"><span class="pet-guardian-icon" aria-hidden="true">🪙</span><span class="pet-guardian-name">Tỳ Hưu</span><span class="pet-guardian-affinity">tạo khiên</span><span class="pet-guardian-role">Thủ</span></button>
+                    </div>
+                    <div class="pet-guardian-group" role="group" aria-label="Mộc" style="--guardian-color:#4ade80">
+                        <span class="pet-guardian-group-name" aria-hidden="true">Mộc</span>
+                        <button type="button" class="pet-guardian-button" data-battle-element="griffin" aria-pressed="false"><span class="pet-guardian-icon" aria-hidden="true">🦅</span><span class="pet-guardian-name">Griffin</span><span class="pet-guardian-affinity">phá giáp</span><span class="pet-guardian-role">Công</span></button>
+                        <button type="button" class="pet-guardian-button is-defensive" data-battle-element="wood" aria-pressed="false"><span class="pet-guardian-icon" aria-hidden="true">🐉</span><span class="pet-guardian-name">Thanh Long</span><span class="pet-guardian-affinity">hồi phục</span><span class="pet-guardian-role">Thủ</span></button>
+                        <button type="button" class="pet-guardian-button" data-battle-element="baize" aria-pressed="false"><span class="pet-guardian-icon" aria-hidden="true">🦁</span><span class="pet-guardian-name">Bạch Trạch</span><span class="pet-guardian-affinity">lùi tuyệt chiêu</span><span class="pet-guardian-role">Hỗ trợ</span></button>
+                    </div>
+                    <div class="pet-guardian-group" role="group" aria-label="Thủy" style="--guardian-color:#38bdf8">
+                        <span class="pet-guardian-group-name" aria-hidden="true">Thủy</span>
+                        <button type="button" class="pet-guardian-button" data-battle-element="cerberus" aria-pressed="false"><span class="pet-guardian-icon" aria-hidden="true">🐺</span><span class="pet-guardian-name">Cerberus</span><span class="pet-guardian-affinity">tam kích</span><span class="pet-guardian-role">Công</span></button>
+                        <button type="button" class="pet-guardian-button is-defensive" data-battle-element="water" aria-pressed="false"><span class="pet-guardian-icon" aria-hidden="true">🐢</span><span class="pet-guardian-name">Huyền Vũ</span><span class="pet-guardian-affinity">khiên</span><span class="pet-guardian-role">Thủ</span></button>
+                        <button type="button" class="pet-guardian-button is-defensive" data-battle-element="butterfly" aria-pressed="false"><span class="pet-guardian-icon" aria-hidden="true">🦋</span><span class="pet-guardian-name">Huyền Điệp</span><span class="pet-guardian-affinity">trì hoãn sát thương</span><span class="pet-guardian-role">Thủ</span></button>
+                    </div>
+                    <div class="pet-guardian-group" role="group" aria-label="Hỏa" style="--guardian-color:#fb7185">
+                        <span class="pet-guardian-group-name" aria-hidden="true">Hỏa</span>
+                        <button type="button" class="pet-guardian-button" data-battle-element="fire" aria-pressed="false"><span class="pet-guardian-icon" aria-hidden="true">🔥</span><span class="pet-guardian-name">Chu Tước</span><span class="pet-guardian-affinity">thiêu đốt</span><span class="pet-guardian-role">Công</span></button>
+                        <button type="button" class="pet-guardian-button is-defensive" data-battle-element="kitsune" aria-pressed="false"><span class="pet-guardian-icon" aria-hidden="true">🦊</span><span class="pet-guardian-name">Cửu Vĩ Hồ</span><span class="pet-guardian-affinity">né tránh</span><span class="pet-guardian-role">Thủ</span></button>
+                    </div>
+                    <div class="pet-guardian-group" role="group" aria-label="Thổ" style="--guardian-color:#c084fc">
+                        <span class="pet-guardian-group-name" aria-hidden="true">Thổ</span>
+                        <button type="button" class="pet-guardian-button" data-battle-element="qilin" aria-pressed="false"><span class="pet-guardian-icon" aria-hidden="true">🦄</span><span class="pet-guardian-name">Kỳ Lân</span><span class="pet-guardian-affinity">phản đòn</span><span class="pet-guardian-role">Công</span></button>
+                        <button type="button" class="pet-guardian-button is-defensive" data-battle-element="centaur" aria-pressed="false"><span class="pet-guardian-icon" aria-hidden="true">♞</span><span class="pet-guardian-name">Nhân Mã</span><span class="pet-guardian-affinity">phòng thủ</span><span class="pet-guardian-role">Thủ</span></button>
+                        <button type="button" class="pet-guardian-button" data-battle-element="kuiniu" aria-pressed="false"><span class="pet-guardian-icon" aria-hidden="true">🐂</span><span class="pet-guardian-name">Quỳ Ngưu</span><span class="pet-guardian-affinity">sát thương phép</span><span class="pet-guardian-role">Công</span></button>
+                    </div>
+                    <div class="pet-guardian-group" role="group" aria-label="Trung lập" style="--guardian-color:#92e6ec">
+                        <span class="pet-guardian-group-name" aria-hidden="true">Trung lập</span>
+                        <button type="button" class="pet-guardian-button" data-battle-element="stardeer" aria-pressed="false"><span class="pet-guardian-icon" aria-hidden="true">🦌</span><span class="pet-guardian-name">Tinh Lộc</span><span class="pet-guardian-affinity">Tinh Ấn</span><span class="pet-guardian-role">Hỗ trợ</span></button>
+                        <button type="button" class="pet-guardian-button" data-battle-element="cloudwhale" aria-pressed="false"><span class="pet-guardian-icon" aria-hidden="true">🐋</span><span class="pet-guardian-name">Vân Kình</span><span class="pet-guardian-affinity">khiên sóng</span><span class="pet-guardian-role">Hỗ trợ</span></button>
+                    </div>
                 </div>
             </fieldset>
             <article id="petBattleSpiritInfo" class="pet-battle-spirit-info" aria-live="polite" aria-atomic="true">
@@ -2610,7 +2616,7 @@ Thứ 6 hàng tuần gửi báo cáo cho sếp."></textarea>
                 <div class="pet-battle-spirit-copy">
                     <strong id="petBattleSpiritName">Chọn hộ mệnh để xem kỹ năng</strong>
                     <p><b>Nội tại</b><span id="petBattleSpiritPassive">Chọn một thần thú bên trên.</span></p>
-                    <p><b>Tuyệt chiêu</b><span id="petBattleSpiritUltimate">Kỹ năng đặc biệt kích hoạt ở đòn đánh thứ 4.</span></p>
+                    <p><b id="petBattleSpiritMove">Tuyệt chiêu</b><span id="petBattleSpiritUltimate">Kỹ năng đặc biệt kích hoạt ở đòn đánh thứ 4.</span></p>
                 </div>
             </article>
             <p id="petBattleGuardianAdvice" class="pet-battle-guardian-advice" aria-live="polite"></p>
@@ -2857,7 +2863,7 @@ Thứ 6 hàng tuần gửi báo cáo cho sếp."></textarea>
 </div>
     <div class="noel-fairy-lights noel-global-lights" aria-hidden="true"><svg viewBox="0 0 280 98" focusable="false"><use href="#noel-wire-strand"/></svg><svg viewBox="0 0 280 98" focusable="false"><use href="#noel-wire-strand"/></svg><svg viewBox="0 0 280 98" focusable="false"><use href="#noel-wire-strand"/></svg><svg viewBox="0 0 280 98" focusable="false"><use href="#noel-wire-strand"/></svg><svg viewBox="0 0 280 98" focusable="false"><use href="#noel-wire-strand"/></svg><svg viewBox="0 0 280 98" focusable="false"><use href="#noel-wire-strand"/></svg><svg viewBox="0 0 280 98" focusable="false"><use href="#noel-wire-strand"/></svg><svg viewBox="0 0 280 98" focusable="false"><use href="#noel-wire-strand"/></svg></div>
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
-    <script type="module" src="app.js?v=20261218-guardian-timing"></script>
+    <script type="module" src="app.js?v=20261218-guardian-grid"></script>
 </body>
 
 </html>

@@ -15940,7 +15940,6 @@ const PetBattleGame=(()=>{
             button.dataset.teamAction='guardian';
             button.dataset.value=key;
             button.setAttribute('aria-pressed','false');
-            button.querySelector('.pet-guardian-move').textContent=PET_BATTLE_SPIRITS[key].move;
         }
         return `<section class="pet-battle-setup" id="petTeamSetup">
             ${guardians.outerHTML}
@@ -15948,7 +15947,7 @@ const PetBattleGame=(()=>{
                 <span id="petTeamSpiritIcon" class="pet-battle-spirit-icon" aria-hidden="true"></span>
                 <div class="pet-battle-spirit-copy"><strong id="petTeamSpiritName"></strong>
                     <p><b>Nội tại</b><span id="petTeamPassive"></span></p>
-                    <p><b>Tuyệt chiêu</b><span id="petTeamUltimate"></span></p>
+                    <p><b id="petTeamSpiritMove">Tuyệt chiêu</b><span id="petTeamUltimate"></span></p>
                     <p><b>Hỗ trợ đồng đội</b><span id="petTeamAssist"></span></p></div>
             </article>
             <div class="pet-battle-stat-head"><strong>Phân bổ chỉ số · <span id="petTeamBudget"></span> điểm</strong>
@@ -16051,6 +16050,7 @@ const PetBattleGame=(()=>{
         el('petTeamSpiritIcon').textContent=PET_BATTLE_ELEMENTS.get(draft.element)?.icon||'✦';
         el('petTeamSpiritName').textContent=spirit?.name||'Chọn hộ mệnh để xem kỹ năng';
         el('petTeamPassive').textContent=spirit?petGuardianPassiveDetail(draft.element,view?.level||1,true,draft.stats[draft.petId]):'—';
+        el('petTeamSpiritMove').textContent=spirit?.move||'Tuyệt chiêu';
         el('petTeamUltimate').textContent=spirit?(petUltimateDetail(draft.element,view?.level||1,true)||spirit.ultimate):'—';
         el('petTeamAssist').textContent=PET_TEAM_ASSIST[draft.element]||'—';
         const stats=draft.stats[draft.petId],budget=view?petBattleBudget(view.level):0;
@@ -17002,6 +17002,7 @@ const PetBattleGame=(()=>{
         el('petBattleSpiritName').textContent=spirit?.name||'Chọn hộ mệnh để xem kỹ năng';
         const guardianLevel=attendancePetView(attendancePetSelected(attendancePetData,el('petBattlePet').value)).level;
         el('petBattleSpiritPassive').textContent=spirit?petGuardianPassiveDetail(element,guardianLevel,true,draftStats()):'Chọn một thần thú bên trên.';
+        el('petBattleSpiritMove').textContent=spirit?.move||'Tuyệt chiêu';
         el('petBattleSpiritUltimate').textContent=spirit?(petUltimateDetail(element,guardianLevel,true)||spirit.ultimate):'—';
         el('petBattleSpiritIcon').textContent=PET_BATTLE_ELEMENTS.get(element)?.icon||'✦';
         el('petBattleRoleStats').disabled=state.busy||!pet.value||!spirit;
@@ -17020,7 +17021,6 @@ const PetBattleGame=(()=>{
             button.classList.toggle('is-recommended',recommended);
             button.dataset.matchupLabel={generates:'TƯƠNG SINH +1%',overcomes:'KHẮC ĐỐI THỦ',countered:'BỊ KHẮC −1%'}[relation]||'';
             button.classList.toggle('is-countered',relation==='countered');
-            button.querySelector('.pet-guardian-move').textContent=petBattleSpirit(key).move;
             button.title=effect||'';
         }
         const advice=el('petBattleGuardianAdvice');
