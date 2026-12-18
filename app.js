@@ -845,6 +845,9 @@ const PET_BATTLE_ELEMENTS = new Map([
     ['centaur', {label:'Thổ · Nhân Mã', icon:'♞', color:'#d9a441', affinity:'earth', gives:'metal', overcomes:'water'}],
     ['qilin', {label:'Thổ · Kỳ Lân', icon:'🦄', color:'#c084fc', affinity:'earth', gives:'metal', overcomes:'water'}],
     ['stardeer', {label:'Trung lập · Tinh Lộc', icon:'🦌', color:'#92e6ec'}],
+    ['butterfly', {label:'Thủy · Huyền Điệp', icon:'🦋', color:'#38bdf8', affinity:'water', gives:'wood', overcomes:'fire'}],
+    ['baize', {label:'Mộc · Bạch Trạch', icon:'🦁', color:'#4ade80', affinity:'wood', gives:'fire', overcomes:'earth'}],
+    ['kuiniu', {label:'Thổ · Quỳ Ngưu', icon:'🐂', color:'#c084fc', affinity:'earth', gives:'metal', overcomes:'water'}],
     ['cloudwhale', {label:'Trung lập · Vân Kình', icon:'🐋', color:'#a5b4fc'}],
 ]);
 const PET_BATTLE_SPIRITS={
@@ -857,8 +860,11 @@ const PET_BATTLE_SPIRITS={
     griffin:{name:'Griffin',role:'attack',move:'Thiên Ưng Liệt Trảo',icon:'bi-wind',passive:'Tăng 15% sát thương gây ra.',ultimate:'Phá giáp trong hai đòn tiếp theo. Phòng thủ có thể xuống âm.',color:'#c4a878',motion:'dive',effect:'wind',ability:'pierce'},
     cerberus:{name:'Cerberus',role:'attack',move:'Tam Đầu U Minh Viêm',icon:'bi-emoji-angry',passive:'Đòn trúng làm giảm 25% hiệu quả hồi máu của đối thủ ngay lập tức. Hiệu ứng áp dụng trong suốt trận.',ultimate:'Cắn hai lần. Mỗi cú tính né và chí mạng riêng.',color:'#8b83f6',motion:'bite',effect:'fire',ability:'hellfire'},
     centaur:{name:'Nhân Mã',role:'defense',move:'Thiên Mã Hộ Thể',icon:'bi-shield-plus',passive:'Giảm 4% sát thương nhận; khi HP dưới 50%, tổng giảm sát thương tăng lên 6%.',ultimate:'Tạo khiên ngay, giảm thêm 8% sát thương nhận khi khiên còn. Hồi 1% HP tối đa khi khiên vỡ.',color:'#d9a441',motion:'slam',effect:'wave',ability:'guardian-shield'},
-    qilin:{name:'Kỳ Lân',role:'attack',move:'Lân Giáp Phản Chấn',icon:'bi-arrow-repeat',passive:'Phản lại 14% sát thương thực nhận lên đối thủ; sát thương phản không thể chí mạng.',ultimate:'Tăng phản sát thương trong hai lượt đối thủ tấn công. Chỉ khi chí mạng, hồi HP tối đa trong thời gian đó.',color:'#c084fc',motion:'slam',effect:'wave',ability:'reflection'},
+    qilin:{name:'Kỳ Lân',role:'attack',move:'Lân Giáp Phản Chấn',icon:'bi-arrow-repeat',passive:'Phản lại 13% sát thương thực nhận lên đối thủ; sát thương phản không thể chí mạng.',ultimate:'Tăng phản sát thương trong hai lượt đối thủ tấn công. Chỉ khi chí mạng, hồi HP tối đa trong thời gian đó.',color:'#c084fc',motion:'slam',effect:'wave',ability:'reflection'},
     stardeer:{name:'Tinh Lộc',role:'support',move:'Tinh Ấn Hộ Mệnh',icon:'bi-stars',passive:'Đòn trúng tích tối đa hai Tinh Ấn. Khi nhận đòn trúng, tiêu một ấn để chặn sát thương tối đa bằng 3% HP bản thân.',ultimate:'Tiêu Tinh Ấn để gây sát thương theo HP tối đa của mục tiêu và gỡ một hiệu ứng xấu trên bản thân.',color:'#92e6ec',motion:'dive',effect:'wind',ability:'star-seal'},
+    baize:{name:'Bạch Trạch',role:'support',move:'Đoạn Nhịp',icon:'bi-hourglass-split',passive:'Thấu Chiêu: ghi nhớ nhịp tung chiêu của đối thủ sau khi họ dùng tuyệt chiêu.',ultimate:'Lùi tuyệt chiêu kế tiếp của mục tiêu đã ghi nhớ thêm 1 lượt đánh. Mỗi chu kỳ tuyệt chiêu của mục tiêu chỉ bị lùi một lần.',color:'#4ade80',motion:'shield',effect:'wave',ability:'ultimate-delay'},
+    butterfly:{name:'Huyền Điệp',role:'defense',move:'Thoát Kén',icon:'bi-shield',passive:'Kén Mộng: trì hoãn 15% sát thương nhận từ đòn trúng sau khi trừ khiên, chia đều vào hai lượt đánh kế tiếp của bản thân.',ultimate:'Xóa một nửa sát thương còn nợ trước khi trừ HP của lượt này.',color:'#38bdf8',motion:'shield',effect:'wave',ability:'deferred-damage'},
+    kuiniu:{name:'Quỳ Ngưu',role:'attack',move:'Lôi Ấn Chấn Địa',icon:'bi-lightning-charge',passive:'Mỗi đòn trúng tích một Lôi Ấn, tối đa hai ấn.',ultimate:'Khi tuyệt chiêu trúng, tiêu các Lôi Ấn đã tích. Mỗi ấn cộng thêm 20% sát thương phép của đòn đánh.',color:'#c084fc',motion:'slam',effect:'wave',ability:'thunder-seals'},
     cloudwhale:{name:'Vân Kình',role:'support',move:'Vân Hải Triều Dâng',icon:'bi-water',passive:'Sau hai lượt bị đánh trúng, đòn trúng kế tiếp gây thêm sát thương theo HP tối đa của mục tiêu và hồi 2% HP bản thân.',ultimate:'Tạo khiên bằng 6% HP tối đa. Khi khiên vỡ, sóng đánh trả thú vừa phá khiên một lần.',color:'#a5b4fc',motion:'shield',effect:'wave',ability:'tide'},
 };
 function petBattleSpirit(element){return PET_BATTLE_SPIRITS[element]||null;}
@@ -874,6 +880,9 @@ const PET_TEAM_ASSIST={
     centaur:'Đồng đội giảm 15% sát thương của đòn trúng kế tiếp.',
     qilin:'Đồng đội phản thêm 10% sát thương thực nhận từ đòn trúng kế tiếp.',
     stardeer:'Hồi cho đồng đội tối đa 4% HP tối đa.',
+    baize:'Khi lùi tuyệt chiêu, tăng 8% sát thương đòn trúng kế tiếp của đồng đội lên mục tiêu đó.',
+    butterfly:'Đồng đội trì hoãn 10% sát thương từ đòn trúng kế tiếp trong hai lượt đánh.',
+    kuiniu:'Tăng 10% sát thương phép trong lượt đánh kế tiếp của đồng đội.',
     cloudwhale:'Tạo cho đồng đội khiên bằng 4% HP tối đa.'
 };
 const PET_TEAM_STATS={
@@ -930,8 +939,8 @@ function petTeamToggleBot(room,index){
         if(Object.keys(bots).length>=3)throw new Error('Phòng 2v2 chỉ có thể thêm tối đa ba Bot.');
         const id=`team-bot-${index}`;
         const guardians=index%2===0
-            ?['water','centaur','wood','kitsune','qilin']
-            :['metal','griffin','fire','pixiu','cerberus'];
+            ?['water','centaur','wood','kitsune','pixiu','stardeer','cloudwhale']
+            :['metal','griffin','fire','qilin','cerberus','stardeer','cloudwhale'];
         bots[id]=guardians[Math.floor(Math.random()*guardians.length)];
         room.slots[index]=id;
     }else throw new Error('Ô này đã có người chơi.');
@@ -1013,7 +1022,7 @@ function petTeamReadyIssues(view,element,stats,stakeGrams){
     }
     return issues;
 }
-function petTeamGuardianAssist(element,ally,hp,maxHp,index){
+function petTeamGuardianAssist(element,ally,hp,maxHp,index,targetIndex){
     if(element==='wood'||element==='stardeer'){
         const reduction=ally.healingReduction>0?ally.healingReduction:0;
         const heal=Math.min(maxHp-hp[index],petBattleNumber(maxHp*(element==='wood'?.05:.04)*(1-reduction)));
@@ -1025,16 +1034,24 @@ function petTeamGuardianAssist(element,ally,hp,maxHp,index){
         return true;
     }
     ally.teamAssist??={};
-    ally.teamAssist[element]=true;
+    ally.teamAssist[element]=element==='baize'?targetIndex:true;
     return true;
 }
-const PET_TEAM_SKILL_LEVELS=[1,15,29,30,39,40,50];
+// Values for each guardian's skill at the listed level checkpoints.
+const PET_TEAM_SKILL_LEVELS=[1,2,3,4,5,6,7,8,10,12,15,17,22,29,30,39,40,50];
 const PET_TEAM_SKILL_VALUES={
-    wood:[.06,.06,.06,.06,.06,.06,.06], water:[.06,.06,.06,.06,.06,.06,.06],
-    kitsune:[.12,.12,.12,.12,.12,.12,.12], centaur:[.06,.06,.06,.06,.06,.06,.06],
-    qilin:[.045,.045,.045,.045,.045,.045,.045], stardeer:[.05,.05,.05,.05,.05,.05,.05],
-    cloudwhale:[.05,.05,.05,.05,.05,.05,.05], fire:[1,1,1,1,1,1,1], metal:[1,1,1,1,1,1,1],
-    pixiu:[1,1,1,1,1,1,1], griffin:[1,1,1,1,1,1,1], cerberus:[1,1,1,1,1,1,1]
+    wood:       [.294, .2465, .222, .1927, .185, .1606, .1501, .1289, .11696, .10501, .0871, .08081, .0651, .0464, .0393, .0334, .0285, .0237],
+    water:      [.2698, .244, .2321, .1993, .1844, .164, .1546, .1423, .12775, .11249, .1005, .09504, .0814, .0723, .0758, .0701, .07, .0637],
+    kitsune:    [.4326, .3388, .3294, .3062, .2617, .2486, .237, .2002, .17903, .15786, .1261, .12179, .111, .0944, .0937, .0704, .0634, .0526],
+    centaur:    [.2462, .2405, .1999, .193, .177, .1622, .1514, .1387, .12096, .109, .0989, .09313, .0787, .0701, .0694, .0641, .0654, .0641],
+    pixiu:      [.3044, .247, .2399, .1984, .1909, .1703, .1571, .1434, .13143, .11946, .1015, .0957, .0812, .0726, .0737, .0694, .0713, .0687],
+    qilin:      [.3296, .276, .3846, .4816, .3631, .4583, .605, .5106, .54929, .58797, .646, .66131, .6996, .7901, .9412, 1.31, 1.31, 1.27],
+    stardeer:   [.2816, .2845, .2564, .2189, .1902, .1409, .1311, .1177, .10679, .092, .0795, .07473, .0628, .0475, .0489, .0459, .0499, .0449],
+    cloudwhale: [.1313, .1218, .1048, .094, .0903, .073, .0604, .0548, .04891, .04303, .0342, .03214, .027, .0194, .0218, .0206, .0259, .0246],
+    fire:       [.2821, .3715, .4023, .4236, .4729, .4658, .493, .4834, .48537, .48734, .4903, .5, .6042, .5806, .6579, .752, .8427, 1.0201],
+    metal:      [.2829, .3361, .339, .4282, .4417, .4948, .4099, .4724, .45323, .50351, .4053, .525, .7218, .8461, .9188, 1.1438, 1.19, 1.3181],
+    griffin:    [.258, .4017, .4453, .419, .6287, .6996, .653, .7228, .72409, .72537, .7273, .83087, 1.0898, 1.4537, 1.4255, 1.6155, 1.4215, 1.4462],
+    cerberus:   [.7687, .8376, .86, 1.0343, 1.0238, 1.1003, .9975, .9691, 1.04393, 1.11876, 1.231, 1.27054, 1.3694, 1.8971, 1.3316, 1.6256, 1.3222, 1.7792]
 };
 function petTeamSkillValue(element,level){
     const values=PET_TEAM_SKILL_VALUES[element];
@@ -1052,7 +1069,7 @@ function petTeamRoleStats(element,level){
     const fields=Object.keys(PET_TEAM_STATS);
     const result=Object.fromEntries(fields.map(key=>[key,1]));
     const available=petBattleBudget(level)-fields.length;
-    if(element==='stardeer'||element==='cloudwhale'){
+    if(petBattleSpirit(element)?.role==='support'){
         const weights=[22,22,11,10,10,8,5,12];
         let remaining=available;
         fields.forEach((key,index)=>{
@@ -1060,6 +1077,11 @@ function petTeamRoleStats(element,level){
             result[key]+=points;
             remaining-=points;
         });
+        return result;
+    }
+    if(element==='kuiniu'){
+        result.magic+=available-Math.floor(available/4);
+        result.attack+=Math.floor(available/4);
         return result;
     }
     const primary=PET_TEAM_DEFENSIVE_SPIRITS.has(element)
@@ -1081,7 +1103,7 @@ function petGuardianEffectDamage(hp,maxHp,index,rate){
 function petTeamGuardianTraits(level){
     const progress=(Math.max(1,Math.min(PET_LEVEL_CAP,Number(level)||1))-1)/(PET_LEVEL_CAP-1);
     return {
-        qilinReflection:.17+.08*progress,
+        qilinReflection:.13+.08*progress,
         qilinReflectCap:.40,
         qilinReflectTurns:3,
         qilinCriticalHeal:.02+.015*progress,
@@ -1123,10 +1145,11 @@ function petWaterReduction(level){return (.06+.03*petWaterHighLevelBonus(level))
 function petWaterShieldRate(level){return .10+.04*petWaterHighLevelBonus(level);}
 const PET_WATER_CARRY_RATE=.033;
 function petQilinHealRate(scale){return .015*scale;}
-function petQilinReflection(scale,ultimate=0,teamTraits){
+function petQilinReflection(scale,ultimate=0,teamTraits,skill=1){
     return Math.min(teamTraits?.qilinReflectCap??.35,
-        (teamTraits?.qilinReflection??.14*scale)+PET_QILIN_ULTIMATE_REFLECT*ultimate);
+        (teamTraits?.qilinReflection??.13*scale)*skill+PET_QILIN_ULTIMATE_REFLECT*ultimate);
 }
+function petQilinChargeDamage(skill){return Math.max(0,skill-1)*.18;}
 function petFoxDodgeHealRate(level){
     const progress=Math.min(1,Math.max(0,(level-25)/4));
     return .012+.018*progress;
@@ -1157,7 +1180,8 @@ function petUltimateDetail(element,level,teams=false){
         cerberus:()=>`Mỗi cú cắn gây ${fmt(100*(traits?.cerberusBite??1.12)*factor*skill)}% sát thương đòn thường.`,
         centaur:()=>`Khiên bằng ${fmt(100*(traits?.centaurShield??.035)*factor)}% HP tối đa. Khi còn khiên, giảm thêm ${fmt(100*(traits?.centaurShieldReduction??.08)*petGuardianLevelScale(level))}% sát thương nhận. Khi vỡ, hồi ${fmt(100*PET_CENTAUR_SHIELD_HEAL*factor)}% HP tối đa.`,
         qilin:()=>traits
-            ?`Phản ${fmt(100*petQilinReflection(petGuardianLevelScale(level),factor,traits))}% sát thương thực nhận trong ${traits.qilinReflectTurns} lượt địch tấn công. Khi nhận đòn chí mạng, hồi ${fmt(100*traits.qilinCriticalHeal)}% HP tối đa.`
+            ?`Phản ${fmt(100*petQilinReflection(petGuardianLevelScale(level),factor,traits,skill))}% sát thương thực nhận trong ${traits.qilinReflectTurns} lượt địch tấn công. Khi nhận đòn chí mạng, hồi ${fmt(100*traits.qilinCriticalHeal)}% HP tối đa.${
+                petQilinChargeDamage(skill)>0?` Nếu đã phản đòn, lần dùng tuyệt chiêu trúng tiếp theo giải phóng Lân Ấn, gây thêm ${fmt(100*petQilinChargeDamage(skill))}% HP tối đa của mục tiêu.`:''}`
             :`Phản ${fmt(100*petQilinReflection(bonus,factor))}% sát thương thực nhận. Chỉ khi chí mạng, hồi ${fmt(100*petQilinHealRate(bonus))}% HP tối đa trong thời gian phản chấn.`,
         stardeer:()=>`Khi đánh trúng, tiêu các ấn để gây thêm ${fmt(100*(teams?skill:.02))}% HP tối đa mục tiêu mỗi ấn. Gỡ một hiệu ứng xấu trên bản thân.`,
         cloudwhale:()=>`Tạo khiên bằng 6% HP tối đa bản thân. Khi vỡ, đánh trả thú phá khiên một lần, gây ${fmt(100*(teams?skill:.02))}% HP tối đa của thú đó.`
@@ -1179,20 +1203,19 @@ function petGuardianPassiveDetail(element,level,teams=false,stats){
         griffin:`Tăng ${pct(100*(traits?.griffinDamage??.15)*skill)}% sát thương gây ra.`,
         cerberus:`Đòn trúng giảm ${pct(100*(traits?.cerberusHealBlock??.25))}% hiệu quả hồi máu của đối thủ trong suốt trận.`,
         centaur:`Giảm ${pct(4)}% sát thương nhận. Khi HP dưới 50%, tổng giảm ${pct(6)}%.`,
-        qilin:`Phản lại ${percent(traits?.qilinReflection??.14*scale)}% sát thương thực nhận. Sát thương phản không chí mạng.`,
+        qilin:`Phản lại ${percent(petQilinReflection(scale,0,traits,skill))}% sát thương thực nhận. Sát thương phản không chí mạng.`,
         fire:`Đòn trúng gây Thiêu Đốt ${pct(100*PET_FIRE_PASSIVE_RATE*skill)}% HP tối đa mục tiêu ngay lập tức. Mỗi đòn trúng áp dụng một lần.`,
         cloudwhale:`Sau hai lượt bị đánh trúng, đòn trúng kế tiếp gây thêm ${percent(teams?skill:.02)}% HP tối đa mục tiêu và hồi 2% HP tối đa bản thân.`
     })[element]||passive;
-    if(!teams||!PET_TEAM_DEFENSIVE_SPIRITS.has(element))return base;
+    if(!teams||!PET_TEAM_DEFENSIVE_SPIRITS.has(element)||element==='butterfly')return base;
     const effect=petTeamGuardReaction(element,stats,level);
-    if(!effect)return base+' Dồn thêm điểm thủ để kích hoạt kỹ năng phòng ngự 2v2.';
+    if(!effect)return base+' Dồn thêm điểm thủ để kích hoạt kỹ năng phòng ngự.';
     const trigger={
         wood:'Sau mỗi hai lượt đánh trúng',
         water:'Sau mỗi hai lượt bị đánh trúng',
         kitsune:'Mỗi lần né toàn bộ đòn đánh',
         centaur:'Sau mỗi hai lượt bị đánh trúng hoặc khi khiên vỡ',
-        qilin:'Sau mỗi hai lượt bị đánh trúng',
-        pixiu:'Sau mỗi hai lượt bị đánh trúng'
+        pixiu:'Sau mỗi hai lượt bị đánh trúng, tạo khiên bằng 3% HP bản thân và đánh trả'
     }[element];
     return `${base} ${trigger}, gây thêm ${percent(effect)}% HP tối đa của mục tiêu.`;
 }
@@ -1243,7 +1266,19 @@ function petBattleRps(first,second){
     const choices=['rock','paper','scissors'];if(!choices.includes(first)||!choices.includes(second))throw new Error('Lựa chọn oẳn tù tì không hợp lệ.');
     return first===second?null:({rock:'scissors',paper:'rock',scissors:'paper'}[first]===second?0:1);
 }
-function petBattleSimulation(players,firstUid,matchId=''){
+function petCleanseGuardianDebuff(effect){
+    if(effect.healingReduction>0){
+        effect.healingReduction=0;
+    }else if(effect.armorBreak>0){
+        effect.armorBreak=0;
+        delete effect.armorBreakPower;
+    }else if(effect.burned||effect.passiveBurnPending>0){
+        effect.burned=false;
+        delete effect.passiveBurnPending;
+    }else return false;
+    return true;
+}
+function petBattleSimulation(players,firstUid,matchId='',sharedGuardianTuning=players.length===4){
     const teamBattle=players.length===4;
     if((!teamBattle&&players.length!==2)||new Set(players.map(p=>p.uid)).size!==players.length||!players.some(p=>p.uid===firstUid))throw new Error('Đội hình trận đấu không hợp lệ.');
     players.forEach(p=>petBattleStats(p.stats,p.appearance.level,
@@ -1251,9 +1286,9 @@ function petBattleSimulation(players,firstUid,matchId=''){
     const opposite=index=>teamBattle?(index+2)%4:1-index;
     const team=index=>Math.floor(index/2);
     const stats=players.map((player,index)=>petBattleEffectiveStats(player,players[opposite(index)]));
-    const teamTraits=teamBattle?players.map(player=>petTeamGuardianTraits(player.appearance.level)):[];
-    const teamSkill=teamBattle?players.map(player=>petTeamSkillValue(player.element,player.appearance.level)):[];
-    const guardReaction=teamBattle?players.map(player=>petTeamGuardReaction(player.element,player.stats,player.appearance.level)):[];
+    const teamTraits=sharedGuardianTuning?players.map(player=>petTeamGuardianTraits(player.appearance.level)):[];
+    const teamSkill=sharedGuardianTuning?players.map(player=>petTeamSkillValue(player.element,player.appearance.level)):[];
+    const guardReaction=sharedGuardianTuning?players.map(player=>petTeamGuardReaction(player.element,player.stats,player.appearance.level)):[];
     const hp=stats.map((value,index)=>petBattleNumber(petBattleMaxHp(value,players[index].appearance)*(players[index].element==='wood'?1+.04*petGuardianLevelScale(players[index].appearance.level):1))),maxHp=[...hp],turns=[];
     const effects=players.map(()=>({count:0,regen:0,criticalTurns:0,foxDodgeBonus:0,evasion:0,storedDamage:0,armorBreak:0,healingReduction:0,blockDamage:0,blockTurns:0,shieldHp:0,shieldTurns:0,reflectTurns:0,burned:false}));
     let attacker=players.findIndex(p=>p.uid===firstUid);
@@ -1284,7 +1319,22 @@ function petBattleSimulation(players,firstUid,matchId=''){
         const passiveScale=petGuardianLevelScale(players[attacker].appearance.level);
         const rivalPassiveScale=petGuardianLevelScale(players[defender].appearance.level);
         const ultimate=petUltimateTuning(element,players[attacker].appearance.level),rivalUltimate=petUltimateTuning(rival,players[defender].appearance.level);
-        const special=++self.count%4===0&&!!spirit;
+        self.count++;
+        const special=!!spirit&&self.count===(self.nextUltimate??4);
+        if(special){
+            self.nextUltimate=self.count+4;
+            self.ultimateDelayed=false;
+        }
+        let forgiven=0;
+        if(special&&element==='butterfly'){
+            const due=self.deferredDamage||[0,0];
+            const remaining=due.map(amount=>petBattleNumber(amount/2));
+            forgiven=petBattleNumber(due[0]+due[1]-remaining[0]-remaining[1]);
+            self.deferredDamage=remaining;
+        }
+        const deferredPaid=Math.min(hp[attacker],self.deferredDamage?.[0]||0);
+        if(self.deferredDamage)self.deferredDamage=[self.deferredDamage[1],0];
+        hp[attacker]=petBattleNumber(hp[attacker]-deferredPaid);
         const burnCleansed=special&&element==='wood'&&self.passiveBurnPending>0;
         if(burnCleansed)delete self.passiveBurnPending;
         const burn=petBurnDamage(self,hp[attacker],maxHp[attacker]);
@@ -1293,6 +1343,7 @@ function petBattleSimulation(players,firstUid,matchId=''){
         if(hp[attacker]===0){
             turns.push({index:turns.length+1,attacker:players[attacker].uid,defender:players[defender].uid,
                 damage:0,dodged:false,critical:false,physical:0,magic:0,burnDamage:scorched,burnPassiveDamage:burn.passive,burnUltimateDamage:burn.ultimate,
+                ...(deferredPaid?{deferredPaid}:{}),...(forgiven?{forgiven}:{}),
                 statuses:effects.map((effect,index)=>petBattleStatus(effect,players[index].element)),hp:[...hp]});
             if(!teamBattle)break;
             if(teamsAlive())attacker=nextAttacker();
@@ -1300,6 +1351,7 @@ function petBattleSimulation(players,firstUid,matchId=''){
         }
         const hits=element==='cerberus'&&special?2:1;
         const assist=self.teamAssist, guard=target.teamAssist;
+        const thunderMultiplier=1+(special&&element==='kuiniu'?.20*(self.thunderSeals||0):0)+(assist?.kuiniu?.10:0);
         const hitResults=[];
         let damage=0,critical=false,dodged=false,healed=0,foxHealed=0,appliedBurn=0,physical=0,magic=0,landed=0,foxDodges=0;
         for(let hit=0;hit<hits;hit++){
@@ -1316,7 +1368,7 @@ function petBattleSimulation(players,firstUid,matchId=''){
                 (assist?.griffin?Math.max(0,d.defense)*.15:0);
             const defenseMultiplier=100/(100+hitDefense);
             const hitPhysical=modern?(5+attack*2)*defenseMultiplier*100/(100+(d.physicalReduction||0)*2):(10+attack*2)*defenseMultiplier;
-            const hitMagic=modern?(a.magic||0)*2*defenseMultiplier*100/(100+(d.magicReduction||0)*2):0;
+            const hitMagic=modern?(a.magic||0)*2*defenseMultiplier*100/(100+(d.magicReduction||0)*2)*thunderMultiplier:0;
             const griffinBonus=element==='griffin'?1+(traits?.griffinDamage??.15)*passiveScale*(teamSkill[attacker]??1):1;
             const bite=element==='cerberus'&&special?(traits?.cerberusBite??1.12)*ultimate*(teamSkill[attacker]??1):1;
             const hitDamage=hitDodged?0:Math.max(1,Math.round((modern?hitPhysical+hitMagic:hitPhysical)*damageScale*hitMultiplier*griffinBonus*bite));
@@ -1344,6 +1396,10 @@ function petBattleSimulation(players,firstUid,matchId=''){
         if(rival==='centaur'&&target.shieldHp>0)damageReduction*=1-(rivalTraits?.centaurShieldReduction??.08)*rivalPassiveScale;
         if(guard?.centaur&&damage>0){damageReduction*=.85;delete guard.centaur;}
         if(assist?.fire&&target.burned)damageReduction*=1.08;
+        if(assist?.baize===defender&&landed){
+            damageReduction*=1.08;
+            delete assist.baize;
+        }
         damage=petBattleNumber(damage*damageReduction);
         if(element==='pixiu'&&damage>0){
             const pixiuScale=petGuardianLevelScale(players[attacker].appearance.level);
@@ -1381,25 +1437,36 @@ function petBattleSimulation(players,firstUid,matchId=''){
             damage-=absorbed;
             shieldBroken=target.shieldHp===0;
         }
+        const deferralRate=rival==='butterfly' ? .15 : guard?.butterfly ? .10 : 0;
+        const deferred=petBattleNumber(damage*deferralRate);
+        if(guard?.butterfly&&landed)delete guard.butterfly;
+        if(deferred>0){
+            const due=target.deferredDamage??=[0,0];
+            const first=petBattleNumber(deferred/2);
+            due[0]=petBattleNumber(due[0]+first);
+            due[1]=petBattleNumber(due[1]+deferred-first);
+            damage=petBattleNumber(damage-deferred);
+        }
         const damageTaken=Math.min(hp[defender],damage);
         hp[defender]=Math.max(0,petBattleNumber(hp[defender]-damage));
         const reflectedDamage=damageTaken>0&&(rival==='qilin'||guard?.qilin)
-            ?petBattleNumber(damageTaken*((rival==='qilin'?petQilinReflection(rivalPassiveScale,target.reflectTurns>0?rivalUltimate:0,rivalTraits):0)+(guard?.qilin?.10:0))):0;
+            ?petBattleNumber(damageTaken*((rival==='qilin'?petQilinReflection(rivalPassiveScale,target.reflectTurns>0?rivalUltimate:0,rivalTraits,teamSkill[defender]??1):0)+(guard?.qilin?.10:0))):0;
         if(guard?.qilin&&damageTaken>0)delete guard.qilin;
         if(guard?.kitsune)delete guard.kitsune;
         if(reflectedDamage){
             hp[attacker]=Math.max(0,petBattleNumber(hp[attacker]-reflectedDamage));
+            if(sharedGuardianTuning&&rival==='qilin')target.qilinCharge=true;
         }
         let guardianDamage=0, guardianCounter=0;
         const reaction=guardReaction[defender];
         if(reaction>0&&dodged&&rival==='kitsune'){
             guardianCounter=petGuardianEffectDamage(hp,maxHp,attacker,reaction);
         }
-        if(reaction>0&&landed&&['water','centaur','qilin','pixiu'].includes(rival)){
+        if(reaction>0&&landed&&['water','centaur','pixiu'].includes(rival)){
             target.guardHits=(target.guardHits||0)+1;
             if(target.guardHits===2||rival==='centaur'&&shieldBroken){
-                if(rival==='pixiu')target.shieldHp=Math.min(maxHp[defender]*.12,petBattleNumber((target.shieldHp||0)+maxHp[defender]*reaction));
-                else guardianCounter=petGuardianEffectDamage(hp,maxHp,attacker,reaction);
+                if(rival==='pixiu')target.shieldHp=Math.max(target.shieldHp,petBattleNumber(maxHp[defender]*.03));
+                guardianCounter=petGuardianEffectDamage(hp,maxHp,attacker,reaction);
                 target.guardHits=0;
             }
         }
@@ -1408,6 +1475,10 @@ function petBattleSimulation(players,firstUid,matchId=''){
             if(shieldBroken)guardianCounter=petGuardianEffectDamage(hp,maxHp,attacker,teamSkill[defender]??.02);
         }
         if(hp[attacker]>0&&landed){
+            if(element==='qilin'&&special&&self.qilinCharge){
+                guardianDamage=petGuardianEffectDamage(hp,maxHp,defender,petQilinChargeDamage(teamSkill[attacker]??1));
+                self.qilinCharge=false;
+            }
             if(guardReaction[attacker]>0&&element==='wood'){
                 self.guardHits=(self.guardHits||0)+1;
                 if(self.guardHits===2){
@@ -1466,16 +1537,21 @@ function petBattleSimulation(players,firstUid,matchId=''){
         }
         if(special&&element==='centaur'){self.shieldHp=petBattleNumber(maxHp[attacker]*(traits?.centaurShield??.035)*ultimate);self.shieldTurns=2;}
         if(special&&element==='cloudwhale'&&hp[attacker]>0)self.shieldHp=petBattleNumber(maxHp[attacker]*.06);
-        if(special&&element==='stardeer'&&hp[attacker]>0){
-            if(self.healingReduction>0)self.healingReduction=0;
-            else if(self.armorBreak>0)self.armorBreak=0;
-            else self.burned=false;
+        if(special&&element==='stardeer'&&hp[attacker]>0)petCleanseGuardianDebuff(self);
+        const delayed=special&&element==='baize'&&hp[attacker]>0&&hp[defender]>0&&
+            target.nextUltimate!==undefined&&!target.ultimateDelayed;
+        if(delayed){
+            target.nextUltimate++;
+            target.ultimateDelayed=true;
+        }
+        if(element==='kuiniu'&&landed){
+            self.thunderSeals=special&&self.thunderSeals>0?0:Math.min(2,(self.thunderSeals||0)+1);
         }
         if(special&&element==='qilin')self.reflectTurns=traits?.qilinReflectTurns??2;
         if(target.evasion>0)target.evasion--;
-        if(assist)for(const key of ['metal','fire','griffin','cerberus'])delete assist[key];
+        if(assist)for(const key of ['metal','fire','griffin','cerberus','kuiniu'])delete assist[key];
         const ally=attacker^1;
-        const supported=teamBattle&&special&&hp[attacker]>0&&hp[ally]>0&&petTeamGuardianAssist(element,effects[ally],hp,maxHp[ally],ally);
+        const supported=teamBattle&&special&&(element!=='baize'||delayed)&&hp[attacker]>0&&hp[ally]>0&&petTeamGuardianAssist(element,effects[ally],hp,maxHp[ally],ally,defender);
         const statuses=effects.map((effect,index)=>petBattleStatus(effect,players[index].element));
         turns.push({index:turns.length+1,attacker:players[attacker].uid,defender:players[defender].uid,damage,dodged,critical,
             physical:modern&&damage?physical:0,
@@ -1486,6 +1562,7 @@ function petBattleSimulation(players,firstUid,matchId=''){
             ...(healed?{healed}:{}),...(special&&element==='water'?{shielded:true}:{}),
             ...(foxHealed?{dodgeHealed:foxHealed}:{}),...(criticalHeal?{criticalHeal}:{}),
             ...(special&&['centaur','cloudwhale'].includes(element)?{shielded:true}:{}),...(hitResults.length>1?{hits:hitResults}:{}),
+            ...(delayed?{ultimateDelayed:true}:{}),...(deferred?{deferred}:{}),...(deferredPaid?{deferredPaid}:{}),...(forgiven?{forgiven}:{}),
             ...(guardianDamage?{guardianDamage}:{}),...(guardianCounter?{guardianCounter}:{}),
             ...(target.shieldHeal?{shieldHeal:target.shieldHeal}:{}),
             ...(supported?{supportedUid:players[ally].uid}:{}),...(teamBlocked?{teamBlocked}:{}),
@@ -1510,7 +1587,7 @@ function petBattleStatus(effect,element){
         healing:element==='wood'&&effect.regen>0,
         shielded:effect.blockDamage>0||effect.shieldHp>0||effect.tideAllyShield>0||effect.starSeals>0,
         evasion:effect.evasion>0||element==='kitsune'&&effect.foxDodgeBonus>0,
-        charged:effect.storedDamage>0,
+        charged:effect.storedDamage>0||effect.thunderSeals>0||effect.deferredDamage?.some(amount=>amount>0)===true,
         armorBroken:effect.armorBreak>0,
         healingBlocked:effect.healingReduction>0,
         guarded:effect.shieldHp>0,
@@ -1582,6 +1659,9 @@ const PET_BOT_GUARDIAN_WEIGHTS={
     centaur:{attack:8,magic:8,defense:21,magicReduction:15,physicalReduction:18,dodge:7,luck:5,health:18},
     qilin:{attack:24,magic:15,defense:12,magicReduction:10,physicalReduction:10,dodge:9,luck:12,health:10},
     stardeer:{attack:22,magic:22,defense:11,magicReduction:10,physicalReduction:10,dodge:8,luck:5,health:12},
+    butterfly:{attack:8,magic:13,defense:16,magicReduction:15,physicalReduction:15,dodge:8,luck:4,health:21},
+    baize:{attack:16,magic:20,defense:13,magicReduction:12,physicalReduction:12,dodge:8,luck:5,health:14},
+    kuiniu:{attack:17,magic:34,defense:8,magicReduction:9,physicalReduction:8,dodge:7,luck:8,health:9},
     cloudwhale:{attack:22,magic:22,defense:11,magicReduction:10,physicalReduction:10,dodge:8,luck:5,health:12}
 };
 function petBotBuildStats(element,budget,variant=0,role='balanced'){
@@ -15410,7 +15490,7 @@ const PetBattleGame=(()=>{
         return teamRoomNumbers([...teamRoom.rooms.map(room=>room.id),...teamRoom.notices.map(room=>room.id),
             teamRoom.match?.id,id].filter(Boolean));
     }
-    const teamButton=(action,label,value='')=>`<button type="button" data-team-action="${action}" data-value="${escapeHtml(value)}">${escapeHtml(label)}</button>`;
+    const teamButton=(action,label,value='',classes='')=>`<button type="button" class="${classes}" data-team-action="${action}" data-value="${escapeHtml(value)}">${escapeHtml(label)}</button>`;
     function renderTeamRoom(){
         if(!el('petTeamDialog').open)return;
         const room=teamRoom.match,uid=state.uid,now=Date.now()+teamRoom.clock;
@@ -15515,7 +15595,7 @@ const PetBattleGame=(()=>{
                 const info=slotReady?'Đã sẵn sàng':'Đang chuẩn bị';
                 const captain=room.captains[slotSide]===member;
                 const readyAction=lobby&&ownSlot&&room.joined[member]?
-                    (prepared?teamButton('unready','Bỏ sẵn sàng'):teamButton('ready','Sẵn sàng')):'';
+                    (prepared?teamButton('unready','Bỏ sẵn sàng'):teamButton('ready','Sẵn sàng','','pet-battle-ready-under-power')):'';
                 const actions=lobby&&!bot&&room.joined[member]?
                     (slotSide===side&&!captain?teamButton('captain','Xin được oẳn tù tì',member):'')+
                     (member!==uid?teamButton('swap',pending?'Đồng ý đổi chỗ':room.swaps[uid]===member?'Đã đề nghị đổi chỗ':'Đề nghị đổi chỗ',member):''):'';
@@ -15525,7 +15605,7 @@ const PetBattleGame=(()=>{
                 const cycle=lobby&&member===uid&&!prepared&&pets.length>1?
                     '<button type="button" class="pet-battle-cycle" data-team-action="cycle" aria-label="Đổi thú cưng ra trận" title="Đổi thú cưng ra trận"><i class="bi bi-arrow-repeat" aria-hidden="true"></i></button>':'';
                 const removal=lobby&&(bot&&host?['bot-slot',String(index),'Bỏ Bot']:
-                    ownSlot?['leave-slot','','Rời phòng']:host&&room.joined[member]?['kick',member,'Mời ra khỏi phòng']:null);
+                    ownSlot?null:host&&room.joined[member]?['kick',member,'Mời ra khỏi phòng']:null);
                 const slotKick=removal?`<button type="button" class="pet-team-kick" data-team-action="${removal[0]}" data-value="${escapeHtml(removal[1])}" aria-label="${removal[2]}" title="${removal[2]}"><i class="bi bi-x-lg" aria-hidden="true"></i></button>`:'';
                 return `<div class="pet-team-slot pet-battle-side" data-team-side="${slotSide}"><small>${teamLabel(slotSide)} · ${index%2?'Sau':'Trước'}${member===uid?' · Bạn':''}</small>
                     ${cycle}${slotKick}<strong>${bot?'Bot':escapeHtml(name(member))}</strong>
@@ -15553,7 +15633,9 @@ const PetBattleGame=(()=>{
                 '</div></section>':'';
             const rpsReveal=room.status==='team-rps'||room.status==='team-target'?
                 '<div id="petTeamRpsReveal" class="pet-battle-rps-reveal" hidden><div id="petTeamRpsHands"></div><strong id="petTeamRpsWinner"></strong><small id="petTeamRpsCountdown"></small></div>':'';
-            const stake=`<div class="pet-battle-room-head pet-room-stake"><div><div class="pet-team-room-identity"><small class="pet-team-room-number">Số phòng <b>${roomNumber}</b></small><strong>${escapeHtml(room.names[room.challengerUid]||'Chủ phòng')}</strong></div><small>Mức cược mỗi thú${petTeamHasHumanOpponents(room)?'':' · Cố định'}</small>
+            const exitLabel=host?'Hủy phòng':'Rời phòng';
+            const roomExit=lobby?`<button type="button" class="pet-room-exit" data-team-action="cancel"><i class="bi bi-box-arrow-right" aria-hidden="true"></i> ${exitLabel}</button>`:'';
+            const stake=`<div class="pet-battle-room-head pet-room-stake"><div class="pet-team-room-identity"><small class="pet-team-room-number">Số phòng <b>${roomNumber}</b></small><strong>${escapeHtml(room.names[room.challengerUid]||'Chủ phòng')}</strong>${roomExit}</div><div><small>Mức cược mỗi thú${petTeamHasHumanOpponents(room)?'':' · Cố định'}</small>
                 <strong>${petWeightLabel(petTeamStakeGrams(room))}</strong></div><span>Thắng +1 EXP · Thua −1 EXP</span>
                 ${host&&petTeamHasHumanOpponents(room)?(teamRoom.stakeEditor?`<div class="pet-room-stake-edit"><input id="petTeamStake" aria-label="Mức cược mới theo kg" type="number" min="0.1" step="0.1" value="${room.stakeGrams/1000}">
                 ${teamButton('stake','Lưu')}${teamButton('edit-stake','Đóng')}</div>`:teamButton('edit-stake','Đổi mức cược')):''}</div>`;
@@ -15565,15 +15647,13 @@ const PetBattleGame=(()=>{
                 <button type="button" data-team-action="surrender" data-value="yes" aria-pressed="${votes[uid]===true}">Đầu hàng</button>
                 <button type="button" data-team-action="surrender" data-value="no" aria-pressed="${votes[uid]===false}">Tiếp tục đấu</button>
                 <small role="status">${teammates.filter(member=>votes[member]===true).length}/2 đồng ý đầu hàng</small></div>`:'';
-            const roomActions=lobby?inviteMore+(host?teamButton('cancel','Hủy phòng'):'')+teamButton('back','Danh sách phòng'):
-                teamButton('back','Danh sách phòng');
             const arenaClass='pet-team-grid pet-battle-arena pet-team-formation'+(inCombat?'':' pet-team-formation-preview');
             const liveLog=inCombat&&!ended?'<details id="petTeamLiveLog" class="pet-team-live-log"><summary>Diễn biến trận đấu</summary><ul id="petTeamCombatLog" class="pet-battle-log"></ul></details>':'';
             return stake+'<p id="petTeamPhase" class="pet-battle-status pet-team-phase" role="status"></p>'+rps+rpsReveal+
                 '<div id="petTeamArena" class="'+arenaClass+'">'+slots+'</div>'+
                 (room.notice?'<p class="pet-battle-note">'+escapeHtml(room.notice)+'</p>':'')+choices+
                 '<p id="petTeamReadyHelp" class="pet-battle-note" aria-live="polite" '+(canReady&&!ready?'':'hidden')+'></p>'+
-                surrender+'<div class="pet-battle-actions pet-team-room-actions">'+roomActions+'</div>'+
+                surrender+(inviteMore?'<div class="pet-battle-actions pet-team-room-actions">'+inviteMore+'</div>':'')+
                 (inCombat?teamCombatStats(room.players):'')+liveLog;
         });
         const seconds=Math.max(0,Math.ceil((room.phaseDeadline-now)/1000));
@@ -15660,7 +15740,10 @@ const PetBattleGame=(()=>{
                 const before=room.turns[index-1]?.hp||room.maxHp||[];
                 const falls=turn.hp.flatMap((value,i)=>value===0&&before[i]>0?[room.players[i].petName+' bị hạ']:[]);
                 const blocked=(turn.blockedDamage||0)+(turn.teamBlocked||0);
-                const notes=[turn.specialName,turn.critical?'Chí mạng '+petBattleAmount(turn.damage)+' sát thương':'',
+                const notes=[turn.specialName,turn.ultimateDelayed?'Lùi tuyệt chiêu 1 lượt':'',
+                    turn.forgiven?'Xóa nợ '+petBattleAmount(turn.forgiven)+' HP':'',turn.critical?'Chí mạng '+petBattleAmount(turn.damage)+' sát thương':'',
+                    turn.guardianDamage?'Hộ mệnh −'+petBattleAmount(turn.guardianDamage)+' HP':'',
+                    turn.guardianCounter?'Đánh trả −'+petBattleAmount(turn.guardianCounter)+' HP':'',
                     blocked?'Chặn '+petBattleAmount(blocked)+' HP':'',turn.healed?'Hồi '+petBattleAmount(turn.healed)+' HP':'',...falls].filter(Boolean);
                 if(!notes.length)return [];
                 const row=document.createElement('li'), fighter=room.players.find(player=>player.uid===turn.attacker);
@@ -15681,6 +15764,10 @@ const PetBattleGame=(()=>{
         if(dodged||hit&&turn.hits?.some(strike=>strike.dodged))notes.push('NÉ ĐÒN');
         if(hit&&!dodged&&(!blocked||turn.damage>0))notes.push(`${critical?'CHÍ MẠNG · ':''}−${petBattleAmount(turn.damage)}`);
         if(hit&&turn.burnApplied)notes.push('THIÊU ĐỐT −'+petBattleAmount(turn.burnApplied)+' HP');
+        if(hit&&turn.ultimateDelayed)notes.push('LÙI TUYỆT CHIÊU +1 LƯỢT');
+        if(hit&&turn.deferred)notes.push('TRÌ HOÃN '+petBattleAmount(turn.deferred)+' HP');
+        if(attacking&&turn?.deferredPaid)notes.push('TRẢ NỢ −'+petBattleAmount(turn.deferredPaid)+' HP');
+        if(attacking&&turn?.forgiven)notes.push('XOÁ NỢ '+petBattleAmount(turn.forgiven)+' HP');
         if(hit&&turn.guardianDamage)notes.push('HỘ MỆNH −'+petBattleAmount(turn.guardianDamage)+' HP');
         if(attacking&&turn?.guardianCounter)notes.push('ĐÁNH TRẢ −'+petBattleAmount(turn.guardianCounter)+' HP');
         if(attacking&&turn?.healed)notes.push(`HỒI +${petBattleAmount(turn.healed)} HP`);
@@ -15738,15 +15825,19 @@ const PetBattleGame=(()=>{
             log.innerHTML=room.turns.slice(Math.max(0,play.count-6),play.count).map(entry=>{
                 const attacker=room.players.find(player=>player.uid===entry.attacker),target=room.players.find(player=>player.uid===entry.defender);
                 const ally=room.players.find(player=>player.uid===entry.supportedUid);
-                const effects=[entry.specialName,(entry.burnApplied||entry.burnDamage)?`Thiêu đốt −${petBattleAmount(entry.burnApplied||entry.burnDamage)} HP`:'',
-                    entry.reflectedDamage?`Phản đòn −${petBattleAmount(entry.reflectedDamage)} HP`:'',ally?`Hỗ trợ ${ally.petName}`:''].filter(Boolean);
+                const effects=[entry.specialName,entry.ultimateDelayed?'Lùi tuyệt chiêu 1 lượt':'',
+                    entry.deferredPaid?'Trả nợ −'+petBattleAmount(entry.deferredPaid)+' HP':'',
+                    entry.forgiven?'Xóa nợ '+petBattleAmount(entry.forgiven)+' HP':'',(entry.burnApplied||entry.burnDamage)?`Thiêu đốt −${petBattleAmount(entry.burnApplied||entry.burnDamage)} HP`:'',
+                    entry.reflectedDamage?`Phản đòn −${petBattleAmount(entry.reflectedDamage)} HP`:'',
+                    entry.guardianDamage?`Hộ mệnh −${petBattleAmount(entry.guardianDamage)} HP`:'',
+                    entry.guardianCounter?`Đánh trả −${petBattleAmount(entry.guardianCounter)} HP`:'',ally?`Hỗ trợ ${ally.petName}`:''].filter(Boolean);
                 return `<li><strong>Lượt ${entry.index}</strong> · ${escapeHtml(attacker.petName)} → ${escapeHtml(target.petName)} · ${entry.dodged?'Né đòn':petBattleAmount(entry.damage)+' sát thương'}${effects.length?' · '+escapeHtml(effects.join(' · ')):''}</li>`;
             }).join('');
         }
         const at=petBattleTime(room.startedAt)+(room.introMs===5000?5000:2000)+(play.count-1)*PET_BATTLE_STEP_MS;
         const localAt=at-teamRoom.clock;
         const striker=turn&&room.players.findIndex(player=>player.uid===turn.attacker);
-        const burnKnockout=turn?.burnDamage>0&&turn.hp[striker]<=0&&turn.damage===0;
+        const burnKnockout=(turn?.burnDamage>0||turn?.deferredPaid>0)&&turn.hp[striker]<=0&&turn.damage===0;
         const hp=turn&&!burnKnockout&&now<at+630?(room.turns[play.count-2]?.hp||room.maxHp):play.hp;
         const arena=el('petTeamArena');
         if(arena.dataset.turn!==turnKey){
@@ -15796,7 +15887,7 @@ const PetBattleGame=(()=>{
             const note=el(`petTeamHit${index}`);
             if(note){
                 const reflected=contact&&(turn?.reflectedUid?turn.reflectedUid===player.uid:attacking);
-                renderBattleDamage(note,turn,turnKey,{attacking,hit:hit&&contact,support,reflected,waiting:(!contact&&!turn?.burnDamage)||now>=at+PET_BATTLE_STEP_MS});
+                renderBattleDamage(note,turn,turnKey,{attacking,hit:hit&&contact,support,reflected,waiting:(!contact&&!turn?.burnDamage&&!turn?.deferredPaid)||now>=at+PET_BATTLE_STEP_MS});
             }
             const renderer=teamRoom.models.get(index)?.renderer;
             if(!renderer)return;
@@ -15837,8 +15928,10 @@ const PetBattleGame=(()=>{
         if(!dialog.open)dialog.showModal();
     }
     function teamSetupMarkup(){
-        const guardians=[...el('petBattleSetup').querySelectorAll('[data-battle-element]')].map(original=>{
-            const button=original.cloneNode(true),key=button.dataset.battleElement;
+        const guardians=el('petBattleSetup').querySelector('.pet-battle-elements').cloneNode(true);
+        guardians.querySelector('#petBattleElement').remove();
+        for(const button of guardians.querySelectorAll('[data-battle-element]')){
+            const key=button.dataset.battleElement;
             button.removeAttribute('data-battle-element');
             button.removeAttribute('data-matchup-label');
             button.removeAttribute('title');
@@ -15847,12 +15940,10 @@ const PetBattleGame=(()=>{
             button.dataset.teamAction='guardian';
             button.dataset.value=key;
             button.setAttribute('aria-pressed','false');
-            button.style.setProperty('--element-color',PET_BATTLE_ELEMENTS.get(key).color);
             button.querySelector('.pet-guardian-move').textContent=PET_BATTLE_SPIRITS[key].move;
-            return button.outerHTML;
-        }).join('');
+        }
         return `<section class="pet-battle-setup" id="petTeamSetup">
-            <fieldset class="pet-battle-elements"><legend>Chọn thần thú hộ mệnh</legend>${guardians}</fieldset>
+            ${guardians.outerHTML}
             <article id="petTeamSpiritInfo" class="pet-battle-spirit-info" aria-live="polite">
                 <span id="petTeamSpiritIcon" class="pet-battle-spirit-icon" aria-hidden="true"></span>
                 <div class="pet-battle-spirit-copy"><strong id="petTeamSpiritName"></strong>
@@ -15994,7 +16085,7 @@ const PetBattleGame=(()=>{
         assertPetQuotaAvailable();
         const rooms=collection(db,'petBattles'), now=Date.now();
         if(action==='list'){
-            const snapshots=await getDocs(query(rooms,where('mode','==','teams'),limitToLast(50)));
+            const snapshots=await getDocs(query(rooms,where('mode','==','teams'),orderBy('__name__'),limitToLast(50)));
             return {rooms:snapshots.docs.map(item=>({id:item.id,...item.data()}))
                 .filter(room=>room.mode==='teams'&&room.status==='lobby'&&room.phaseDeadline>now)
                 .sort((a,b)=>b.createdMs-a.createdMs)};
@@ -16420,10 +16511,6 @@ const PetBattleGame=(()=>{
                 void requestTeamRoom('kick',{member:value});
                 return;
             }
-            if(action==='leave-slot'){
-                void leaveTeamRoom(false,false);
-                return;
-            }
             if(action==='exit'){
                 void leaveTeamRoom(false,true);
                 return;
@@ -16492,7 +16579,7 @@ const PetBattleGame=(()=>{
                 teamRoom.invitePicker=true;
                 renderTeamRoom();return;
             }
-            if(action==='back'||action==='cancel'){
+            if(action==='cancel'){
                 void leaveTeamRoom(true);
                 return;
             }
@@ -16802,8 +16889,8 @@ const PetBattleGame=(()=>{
         el('petBattleInviteText').textContent=teams?invitation.names[invitation.challengerUid]:invitation.players[0].name;
         el('petBattleInviteMode').textContent=teams?'Đấu người 2v2':'Đấu người 1v1';
         const number=el('petBattleInviteRoomNumber');
-        number.hidden=!teams;
-        number.querySelector('b').textContent=teams?knownTeamRoomNumbers(invitation.id).get(invitation.id):'';
+        number.hidden=false;
+        number.querySelector('b').textContent=teams?knownTeamRoomNumbers(invitation.id).get(invitation.id):teamRoomNumbers([invitation.id]).get(invitation.id);
         el('petBattleInviteStake').textContent=`${petWeightLabel(invitation.stakeGrams)} mỗi thú`;
         notice.dataset.matchId=invitation.id;
         notice.dataset.mode=teams?'teams':'duel';
@@ -16851,12 +16938,15 @@ const PetBattleGame=(()=>{
         }
         else balanceStats();
     }
-    function balanceStats(){
-        const budget=draftBudget(),ids=Object.values(statInputs),base=Math.floor(budget/ids.length);
-        ids.forEach((id,i)=>{
-            el(id).max=budget-ids.length+1;
-            el(id).value=base+(i<budget%ids.length?1:0);
-        });
+    function balanceStats(byRole=false){
+        const level=attendancePetView(attendancePetSelected(attendancePetData,el('petBattlePet').value)).level;
+        const element=el('petBattleElement').value;
+        const stats=byRole&&element?petTeamRoleStats(element,level):petTeamBalancedStats(level);
+        const maximum=petBattleBudget(level)-Object.keys(statInputs).length+1;
+        for(const [key,id] of Object.entries(statInputs)){
+            el(id).max=maximum;
+            el(id).value=stats[key];
+        }
         renderDraft();
     }
     function renderDraft(){
@@ -16911,11 +17001,10 @@ const PetBattleGame=(()=>{
         info.dataset.spirit=element||'';
         el('petBattleSpiritName').textContent=spirit?.name||'Chọn hộ mệnh để xem kỹ năng';
         const guardianLevel=attendancePetView(attendancePetSelected(attendancePetData,el('petBattlePet').value)).level;
-        el('petBattleSpiritPassive').textContent=spirit?petGuardianPassiveDetail(element,guardianLevel):'Chọn một thần thú bên trên.';
-        el('petBattleSpiritMove').textContent=spirit?.move||'Tuyệt chiêu';
-        const summary=element==='centaur'?'Tạo khiên trong hai lượt.':element==='qilin'?'Tăng phản sát thương trong hai lượt đối thủ tấn công.':spirit?.ultimate;
-        el('petBattleSpiritUltimate').textContent=spirit?summary+' '+petUltimateDetail(element,guardianLevel):'Kỹ năng đặc biệt kích hoạt ở đòn đánh thứ 4.';
-        el('petBattleSpiritIcon').firstElementChild.className=`bi ${spirit?.icon||'bi-stars'}`;
+        el('petBattleSpiritPassive').textContent=spirit?petGuardianPassiveDetail(element,guardianLevel,true,draftStats()):'Chọn một thần thú bên trên.';
+        el('petBattleSpiritUltimate').textContent=spirit?(petUltimateDetail(element,guardianLevel,true)||spirit.ultimate):'—';
+        el('petBattleSpiritIcon').textContent=PET_BATTLE_ELEMENTS.get(element)?.icon||'✦';
+        el('petBattleRoleStats').disabled=state.busy||!pet.value||!spirit;
         info.classList.toggle('has-spirit',!!spirit);
         const currentMatch=match(),humanMatch=!!currentMatch&&!currentMatch.bot;
         const rival=state.botDraft?state.bot:humanMatch?null:currentMatch?.players?.find(player=>player.uid!==state.uid);
@@ -17112,7 +17201,7 @@ const PetBattleGame=(()=>{
                             if(next.participantUids.every(player=>next.reveals[player])){
                                 const first=petBattleRps(next.reveals[next.challengerUid].choice,next.reveals[next.opponentUid].choice);
                                 if(first===null){next.rpsRound++;next.commits={};next.reveals={};}
-                                else{const simulation=petBattleSimulation(next.players,next.participantUids[first],gameKey({...next,id}));next={...next,...simulation,status:'fighting',firstUid:next.participantUids[first],introMs:5000,startedAt:serverTimestamp()};}
+                                else{const simulation=petBattleSimulation(next.players,next.participantUids[first],gameKey({...next,id}),true);next={...next,...simulation,status:'fighting',firstUid:next.participantUids[first],introMs:5000,startedAt:serverTimestamp()};}
                             }
                         }
                     }else if(action==='claim'){
@@ -17218,7 +17307,7 @@ const PetBattleGame=(()=>{
                 const players=[player,bot],firstUid=uid,now=Date.now();
                 const match={id,bot:true,botDifficulty:difficulty,rewardMultiplier:1,
                     participantUids:[uid],players,stakeGrams:stake,stakeXp:1,status:'fighting',
-                    createdMs:now,startedAt:now,firstUid,claims:{},...petBattleSimulation(players,firstUid,id)};
+                    createdMs:now,startedAt:now,firstUid,claims:{},...petBattleSimulation(players,firstUid,id,true)};
                 result={match,patch:{petBotDailyBattles:usageResult.usage,
                     petBattleStatsByPet:{...(usageResult.profile.petBattleStatsByPet||{}),[player.petId]:player.stats}}};
             }else if(action==='claim'){
@@ -17482,7 +17571,15 @@ const PetBattleGame=(()=>{
         el('petBattlePot').hidden=editingStake;
         el('petBattleStakeDetail').hidden=editingStake;
         el('petBattleCycleGuest').hidden=!incoming;
-        el('petBattleCancel').hidden=!(m?.status==='invited'&&m.challengerUid===state.uid);
+        const roomIdentity=el('petBattleRoomIdentity');
+        roomIdentity.hidden=!m||!!m.bot;
+        roomIdentity.querySelector('b').textContent=m&&!m.bot?teamRoomNumbers([m.id]).get(m.id):'';
+        const exit=el('petBattleCancel');
+        const canCancel=m?.status==='invited'&&m.challengerUid===state.uid;
+        const canLeave=!PET_CLOUD_ENABLED&&m&&!m.bot&&['ready','rps'].includes(m.status);
+        exit.hidden=!canCancel&&!canLeave;
+        exit.disabled=state.busy;
+        exit.querySelector('span').textContent=m?.challengerUid===state.uid?'Hủy phòng':'Rời phòng';
         const terminal=!!m&&(['finished','cancelled','rejected','expired'].includes(m.status)||petBattlePlayback(m).finished);
         const rematchAvailable=terminal&&(m.bot||!PET_CLOUD_ENABLED&&!m.departedBy)&&(m.status==='finished'||m.status==='fighting');
         const rematchReady=rematchAvailable&&m.status==='finished'&&
@@ -17778,10 +17875,10 @@ const PetBattleGame=(()=>{
         el('petBattlePet').addEventListener('change',()=>{loadStatsDraft();render();});
         el('petBattleCycleHost').addEventListener('click',cyclePet);
         el('petBattleCycleGuest').addEventListener('click',cyclePet);
+        el('petBattleRoleStats').addEventListener('click',()=>{balanceStats(true);saveStatsDraft();});
         el('petBattleBalanceStats').addEventListener('click',()=>{balanceStats();saveStatsDraft();});
         for(const button of el('petBattleSetup').querySelectorAll('[data-battle-element]')){
             const key=button.dataset.battleElement;
-            button.style.setProperty('--element-color',PET_BATTLE_ELEMENTS.get(key).color);
             button.addEventListener('click',()=>{
                 const input=el('petBattleElement');input.value=key;
                 input.dispatchEvent(new Event('change'));
@@ -17839,7 +17936,7 @@ const PetBattleGame=(()=>{
             try{localStorage.setItem(`workpic-bot-difficulty:${state.uid}`,state.botDifficulty);}catch{}
             renderDraft();
         }));
-        el('petBattleCancel').addEventListener('click',()=>mutate('cancel'));
+        el('petBattleCancel').addEventListener('click',closeRoom);
         dialog.querySelectorAll('[data-pet-rps]').forEach(button=>button.addEventListener('click',()=>choose(button.dataset.petRps)));el('petBattleRetry').addEventListener('click',()=>{
             try{assertPetQuotaAvailable();}catch(error){fail(error);return;}
             state.cooldown=0;state.failedSubs.clear();state.inviteFailed=false;state.message='';el('petBattleRetry').hidden=true;sync();process();

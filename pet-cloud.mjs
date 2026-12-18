@@ -210,7 +210,7 @@ function teamTargetPhase(firstTeam, now) {
 
 function startTeamFight(match, id, now) {
     const firstUid = match.slots[match.firstTeam * 2];
-    return { ...petBattleSimulation(match.players, firstUid, id), firstUid, status: 'fighting', startedAt: now };
+    return { ...petBattleSimulation(match.players, firstUid, id, true), firstUid, status: 'fighting', startedAt: now };
 }
 
 function teamStake(value) {
@@ -515,7 +515,7 @@ async function battle(uid, data) {
                 match.ready = { ...match.ready, [uid]: true };
                 if (match.participantUids.every(member => match.ready[member])) {
                     const firstUid = match.participantUids[randomInt(2)];
-                    match = { ...match, ...petBattleSimulation(match.players, firstUid, id), status: 'fighting', firstUid, startedAt: now };
+                    match = { ...match, ...petBattleSimulation(match.players, firstUid, id, true), status: 'fighting', firstUid, startedAt: now };
                 }
             } else if (action === 'cancel' || action === 'reject') {
                 if (!waiting || uid !== (action === 'cancel' ? match.challengerUid : match.opponentUid)) {
@@ -555,7 +555,7 @@ async function botBattle(uid, data) {
             match = { id, bot: true, botDifficulty: difficulty, rewardMultiplier: 1,
                 participantUids: [uid], players, stakeGrams: stake, stakeXp: 1,
                 status: 'fighting', createdMs: now, startedAt: now, firstUid, claims: {},
-                ...petBattleSimulation(players, firstUid, id) };
+                ...petBattleSimulation(players, firstUid, id, true) };
             tx.create(matchRef, match);
             tx.update(ref,{petBotDailyBattles:usage,petBattleStatsByPet:{...(profile.petBattleStatsByPet||{}),[player.petId]:player.stats}});
         }, { maxAttempts: 2 });

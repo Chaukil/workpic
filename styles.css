@@ -10080,7 +10080,7 @@ body.theme-dark[data-topbar-theme="tet"] .theme-deco-tet .tet-moon {
     display: none;
     position: absolute;
     top: 10%;
-    right: 6%;
+    right: clamp(210px, 31%, 420px);
     width: 46px;
     height: 46px;
     border-radius: 50%;
@@ -10094,6 +10094,14 @@ body.theme-dark[data-topbar-theme="tet"] .theme-deco-tet .tet-moon {
 /* Trăng trung thu CHỈ hiện ban đêm */
 body.theme-dark[data-topbar-theme="trungthu"] .theme-deco-trongthu .tt-moon {
     display: block;
+}
+
+body[data-topbar-theme="trungthu"] .topbar > .topbar-sky {
+    z-index: 0;
+}
+
+body[data-topbar-theme="trungthu"] .topbar > :is(.topbar-left, .topbar-badges) {
+    z-index: 1;
 }
 
 .tt-moon::after {
@@ -16340,7 +16348,7 @@ body.theme-dark .pet-power-badge { border-color:#fbbf2480; background:linear-gra
 .pet-battle-side > .pet-power-badge { margin:4px auto; }
 .pet-battle-allocation > .pet-power-badge { margin-top:9px; }
 #petBattleReadyWaiting { margin:0; text-align:center; }
-#petBattleReady,#petBattleBotStart,#petBattleExitConfirm { background:#d6b773; border-color:#bb954d; color:#17202a; font-weight:700; }
+#petBattleReady,#petBattleBotStart,#petTeamContent [data-team-action="ready"],#petBattleExitConfirm { background:#d6b773; border-color:#bb954d; color:#17202a; font-weight:700; }
 .pet-battle-opponents { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; max-height:55dvh; overflow:auto; padding-block:4px; }
 .pet-battle-opponents > div { display:flex; align-items:center; justify-content:space-between; min-width:0; gap:6px; padding:6px 8px; border:1px solid var(--border); border-radius:9px; background:var(--surface-muted); }
 .pet-battle-opponents > div > span { display:grid; gap:3px; min-width:0; }
@@ -16381,7 +16389,7 @@ body.theme-dark .pet-power-badge { border-color:#fbbf2480; background:linear-gra
 .pet-battle-fields { display:grid; grid-template-columns:1fr 1.3fr .65fr; gap:12px; }
 .pet-battle-fields label,.pet-battle-stat-fields label { min-width:0; font-size:.76rem; font-weight:600; }
 .pet-battle-setup { border:1px solid var(--border); border-radius:14px; padding:16px; margin:12px 0; }
-.pet-battle-stat-head { display:flex; justify-content:space-between; align-items:center; gap:12px; margin:18px 0 12px; font-size:.82rem; }
+.pet-battle-stat-head { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:12px; margin:18px 0 12px; font-size:.82rem; }
 .pet-battle-stat-fields { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:12px; }
 .pet-battle-setup { padding:16px; border:1px solid var(--border); border-radius:14px; background:var(--surface-muted); }
 .pet-battle-setup .pet-battle-fields { grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); gap:12px; }
@@ -16403,19 +16411,22 @@ body.theme-dark .pet-power-badge { border-color:#fbbf2480; background:linear-gra
     padding:3px 5px;
     text-align:center;
 }
-.pet-battle-elements { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,max(144px,calc((100% - 36px)/5))),1fr)); gap:9px; min-width:0; padding:0; margin:12px 0 0; border:0; }
+.pet-battle-elements { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,max(144px,calc((100% - 45px)/6))),1fr)); gap:9px; min-width:0; padding:0; margin:12px 0 0; border:0; }
 .pet-battle-elements legend { float:none; margin:0 0 6px; font-size:.76rem; font-weight:600; }
-.pet-battle-dialog .pet-battle-elements button.pet-guardian-button { position:relative; display:grid; grid-template-columns:38px minmax(0,1fr); grid-template-rows:1fr auto; align-items:center; gap:2px 9px; min-width:0; min-height:72px; padding:9px 10px; overflow:hidden; border:1px solid color-mix(in srgb,var(--element-color) 38%,var(--border)); border-left:3px solid var(--element-color); border-radius:12px; background:linear-gradient(135deg,color-mix(in srgb,var(--element-color) 8%,var(--surface)),var(--surface)); text-align:left; transition:transform .16s ease,border-color .16s ease,box-shadow .16s ease,background .16s ease; }
+.pet-battle-dialog .pet-battle-elements button.pet-guardian-button { --element-color:var(--guardian-color); position:relative; display:grid; grid-template-columns:38px minmax(0,1fr); grid-template-rows:repeat(3,auto); align-content:center; align-items:center; gap:2px 9px; min-width:0; min-height:80px; padding:23px 10px 9px; overflow:hidden; border:1px solid color-mix(in srgb,var(--element-color) 38%,var(--border)); border-left:3px solid var(--element-color); border-radius:12px; background:linear-gradient(135deg,color-mix(in srgb,var(--element-color) 8%,var(--surface)),var(--surface)); text-align:left; transition:transform .16s ease,border-color .16s ease,box-shadow .16s ease,background .16s ease; }
+.pet-guardian-pair { display:grid; grid-auto-rows:1fr; align-self:start; gap:9px; min-width:0; }
+.pet-battle-dialog .pet-battle-elements button.pet-guardian-button.is-defensive { --element-color:color-mix(in srgb,var(--guardian-color) 78%,white); }
+.pet-guardian-role { position:absolute; top:5px; right:5px; padding:2px 5px; border:1px solid color-mix(in srgb,var(--element-color) 45%,var(--border)); border-radius:5px; color:var(--text); background:color-mix(in srgb,var(--element-color) 16%,var(--surface)); font-size:.58rem; font-weight:750; line-height:1.2; white-space:nowrap; }
 .pet-guardian-icon { display:grid; grid-row:1 / 4; place-items:center; width:36px; height:36px; border:1px solid color-mix(in srgb,var(--element-color) 38%,transparent); border-radius:11px; color:var(--element-color); background:color-mix(in srgb,var(--element-color) 13%,var(--surface)); font-size:1.2rem; }
 .pet-guardian-name { min-width:0; color:var(--text); font-size:.82rem; font-weight:750; white-space:normal; }
 .pet-guardian-affinity { min-width:0; color:var(--muted); font-size:.65rem; line-height:1.2; white-space:normal; }
 .pet-guardian-move { color:var(--element-color); font-size:.67rem; font-weight:700; line-height:1.25; overflow-wrap:anywhere; }
 .pet-battle-dialog .pet-battle-elements button.pet-guardian-button[aria-pressed=true] { border-color:var(--element-color); background:linear-gradient(135deg,color-mix(in srgb,var(--element-color) 22%,var(--surface)),color-mix(in srgb,var(--element-color) 8%,var(--surface))); box-shadow:0 4px 16px color-mix(in srgb,var(--element-color) 18%,transparent),inset 0 0 0 1px color-mix(in srgb,var(--element-color) 26%,transparent); }
-.pet-battle-dialog .pet-battle-elements button.pet-guardian-button:is(.is-recommended,.is-countered)::after { position:absolute; top:5px; right:5px; padding:2px 5px; border:1px solid #34d39955; border-radius:999px; content:attr(data-matchup-label); color:#6ee7b7; background:#064e3b; font-size:.53rem; font-weight:850; line-height:1.2; white-space:nowrap; }
+.pet-battle-dialog .pet-battle-elements button.pet-guardian-button:is(.is-recommended,.is-countered)::after { position:absolute; top:5px; left:5px; padding:2px 5px; border:1px solid #34d39955; border-radius:999px; content:attr(data-matchup-label); color:#6ee7b7; background:#064e3b; font-size:.53rem; font-weight:850; line-height:1.2; white-space:nowrap; }
 .pet-battle-dialog .pet-battle-elements button.pet-guardian-button:hover,.pet-battle-dialog .pet-battle-elements button.pet-guardian-button:focus-visible { z-index:1; border-color:var(--element-color); box-shadow:0 5px 16px color-mix(in srgb,var(--element-color) 22%,transparent); transform:translateY(-2px); }
 .pet-battle-dialog .pet-battle-elements button.pet-guardian-button:focus-visible { outline:2px solid color-mix(in srgb,var(--element-color) 72%,white); outline-offset:2px; }
 .pet-battle-dialog .pet-battle-elements button.pet-guardian-button.is-countered::after { border-color:#fb718566; color:#fecdd3; background:#881337; }
-.pet-battle-dialog .pet-battle-elements button.pet-guardian-button:is(.is-recommended,.is-countered) { padding-top:22px; }
+
 .pet-battle-spirit-info { display:grid; grid-template-columns:42px minmax(0,1fr); align-items:center; gap:10px; min-height:90px; padding:11px 12px; margin:8px 0 0; border:1px solid var(--border); border-left:3px solid #94a3b8; border-radius:10px; color:var(--muted); background:var(--surface-muted); font-size:.72rem; line-height:1.55; }
 .pet-battle-spirit-info.has-spirit { border-left-color:var(--spirit-color,#f2d783); color:var(--text); box-shadow:inset 0 0 18px color-mix(in srgb,var(--spirit-color,#f2d783) 10%,transparent); }
 .pet-battle-spirit-icon { display:grid; place-items:center; width:40px; height:40px; border:1px solid color-mix(in srgb,var(--spirit-color,#94a3b8) 65%,transparent); border-radius:12px; color:var(--spirit-color,#94a3b8); background:color-mix(in srgb,var(--spirit-color,#94a3b8) 12%,transparent); font-size:1.2rem; }
@@ -16427,6 +16438,7 @@ body.theme-dark .pet-power-badge { border-color:#fbbf2480; background:linear-gra
 .pet-battle-guardian-advice { margin:7px 0 0; padding:8px 10px; border:1px solid #34d39945; border-radius:9px; color:var(--text); background:color-mix(in srgb,#34d399 7%,var(--surface-muted)); font-size:.7rem; line-height:1.55; }
 .pet-battle-spirit-info[data-spirit=wood] { --spirit-color:#48e0ad; }
 .pet-battle-spirit-info[data-spirit=fire] { --spirit-color:#ff633d; }
+.pet-battle-spirit-info[data-spirit=butterfly],
 .pet-battle-spirit-info[data-spirit=water] { --spirit-color:#48c9ee; }
 .pet-battle-spirit-info[data-spirit=metal] { --spirit-color:#f5d477; }
 .pet-battle-spirit-info[data-spirit=kitsune] { --spirit-color:#fb7185; }
@@ -16434,7 +16446,11 @@ body.theme-dark .pet-power-badge { border-color:#fbbf2480; background:linear-gra
 .pet-battle-spirit-info[data-spirit=griffin] { --spirit-color:#c4a878; }
 .pet-battle-spirit-info[data-spirit=cerberus] { --spirit-color:#8b83f6; }
 .pet-battle-spirit-info[data-spirit=centaur] { --spirit-color:#d9a441; }
-.pet-battle-spirit-info[data-spirit=qilin] { --spirit-color:#c084fc; }
+.pet-battle-spirit-info[data-spirit=qilin],
+.pet-battle-spirit-info[data-spirit=kuiniu] { --spirit-color:#c084fc; }
+.pet-battle-spirit-info[data-spirit=baize] { --spirit-color:#4ade80; }
+.pet-guardian-pair > [data-battle-element=baize],.pet-guardian-pair > [data-value=baize] { --guardian-color:#4ade80; }
+.pet-guardian-pair > [data-battle-element=kuiniu],.pet-guardian-pair > [data-value=kuiniu] { --guardian-color:#c084fc; }
 .pet-battle-allocation { --allocation-color:var(--primary); padding:10px 12px; margin:12px 0 0; border:1px solid var(--border); border-radius:10px; background:var(--surface); }
 .pet-battle-allocation[data-state=complete] { --allocation-color:var(--success); }
 .pet-battle-allocation[data-state=over] { --allocation-color:var(--danger); }
@@ -16602,14 +16618,14 @@ body.theme-dark .pet-power-badge { border-color:#fbbf2480; background:linear-gra
 .pet-battle-bot-levels { grid-template-columns:repeat(2,minmax(0,1fr)); }
 .pet-battle-draft-host:has(> .pet-battle-bot-levels) { grid-template-rows:22px var(--pet-draft-height) minmax(38px,auto) auto 28px auto auto; }
 .pet-battle-draft-host > #petBattleBotRecovery { grid-row:7; color:var(--muted); font-size:.65rem; font-variant-numeric:tabular-nums; }
-#petBattleReady,#petBattleBotStart {
+#petBattleReady,#petBattleBotStart,#petTeamContent [data-team-action="ready"] {
     min-width:124px; min-height:38px; padding:8px 15px;
     border:1px solid #ffe0a0; color:#211405;
     background:linear-gradient(160deg,#fff1b5,#f2c35e 55%,#c88527);
     font-weight:900; letter-spacing:.045em; text-transform:uppercase;
     box-shadow:0 3px 0 #80531f,0 0 15px #ffbd5238;
 }
-#petBattleReady:not(:disabled):hover,#petBattleBotStart:not(:disabled):hover { filter:brightness(1.12); }
+#petBattleReady:not(:disabled):hover,#petBattleBotStart:not(:disabled):hover,#petTeamContent [data-team-action="ready"]:not([aria-disabled=true]):hover { filter:brightness(1.12); }
 .pet-battle-ready-under-power { display:block; margin:5px auto 8px; }
 .pet-battle-draft-host > .pet-battle-ready-under-power { grid-row:5; justify-self:center; margin:0; }
 @media(max-width:760px) {
@@ -16975,7 +16991,7 @@ body.theme-dark .pet-power-badge { border-color:#fbbf2480; background:linear-gra
     .pet-battle-status-fx.is-heal-blocked .heal-block-mark,.pet-battle-status-fx.is-reflecting .reflect-mark { animation:none; }
     .pet-battle-status-fx.is-healing .heal-sign { opacity:1; }
 }
-@media(max-width:520px) { .pet-battle-dialog .pet-battle-elements button.pet-guardian-button { min-height:66px; padding:7px; grid-template-columns:32px minmax(0,1fr); gap:2px 7px; }.pet-guardian-icon { width:30px; height:30px; font-size:1rem; }.pet-guardian-name { font-size:.75rem; }.pet-guardian-affinity { font-size:.6rem; }.pet-battle-dialog .pet-battle-elements button.pet-guardian-button:is(.is-recommended,.is-countered)::after { font-size:.48rem; }.pet-battle-dialog .pet-battle-elements button.pet-guardian-button:is(.is-recommended,.is-countered) { padding-top:22px; } }
+@media(max-width:520px) { .pet-battle-dialog .pet-battle-elements button.pet-guardian-button { min-height:74px; padding:22px 7px 7px; grid-template-columns:32px minmax(0,1fr); gap:2px 7px; }.pet-guardian-icon { width:30px; height:30px; font-size:1rem; }.pet-guardian-name { font-size:.75rem; }.pet-guardian-affinity { font-size:.6rem; }.pet-battle-dialog .pet-battle-elements button.pet-guardian-button:is(.is-recommended,.is-countered)::after { font-size:.48rem; }}
 @media(max-width:700px) { .pet-battle-rps :is([data-pet-rps],[data-team-action="rps"]) { min-width:0; padding:14px 10px; } :is(#petBattleRpsHands,#petTeamRpsHands) { font-size:1.1rem; } }
 @media(prefers-reduced-motion:reduce) { .pet-battle-skill span,.pet-battle-skill strong,.pet-battle-rps-reveal { animation:none!important; }.pet-battle-skill span { opacity:0; } }
 
@@ -17315,7 +17331,6 @@ body.theme-dark .pet-power-badge { border-color:#fbbf2480; background:linear-gra
 .pet-team-formation-preview .pet-team-slot .pet-battle-actions {
     justify-content:center; gap:.25rem; margin:.15rem 0 0;
 }
-.pet-team-slot-ready button[data-team-action="ready"] { background:#d6b773; border-color:#bb954d; color:#17202a; font-weight:700; }
 .pet-team-rps-confirmation { color:#86efac; font-size:.75rem; font-weight:700; overflow-wrap:anywhere; }
 .pet-team-model > .pet-team-ready-stamp {
     position:absolute; top:50%; left:50%; z-index:6;
@@ -17425,10 +17440,10 @@ body.theme-dark .pet-power-badge { border-color:#fbbf2480; background:linear-gra
 .pet-team-room-actions {
     justify-content:flex-end; padding:.65rem 0 .1rem; border-top:1px solid var(--border);
 }
-.pet-battle-dialog :is(.pet-team-primary,[data-team-action="ready"],[data-team-action="result"]) {
+.pet-battle-dialog :is(.pet-team-primary,[data-team-action="result"]) {
     color:#171109; background:#e8c377; border-color:#e8c377; font-weight:750;
 }
-.pet-battle-dialog :is(.pet-team-primary,[data-team-action="ready"],[data-team-action="result"]):hover:not(:disabled) {
+.pet-battle-dialog :is(.pet-team-primary,[data-team-action="result"]):hover:not(:disabled) {
     color:#171109; background:#f4d690; border-color:#f4d690;
 }
 .pet-team-live-log,.pet-team-result details {
@@ -17498,7 +17513,14 @@ body.theme-dark .pet-power-badge { border-color:#fbbf2480; background:linear-gra
     background: var(--surface-muted);
 }
 
-.pet-room-stake > div:first-child { display: grid; gap: .15rem; }
+.pet-room-stake > div:not(.pet-team-room-identity) { display:grid; gap:.15rem; }
+.pet-room-stake > .pet-team-room-identity:not([hidden]) {
+    display:flex; align-items:center; flex-basis:100%; padding-bottom:.45rem;
+    border-bottom:1px solid var(--border);
+}
+.pet-battle-dialog .pet-room-exit { margin-inline-start:auto; white-space:nowrap; }
+.pet-room-exit i { margin-inline-end:.25rem; }
+.pet-battle-room-head .pet-room-exit span { color:inherit; }
 .pet-room-stake small { color: var(--muted); }
 .pet-room-stake strong { font-size: 1rem; }
 .pet-room-stake > span:not(.pet-room-stake-edit) { margin-inline-end: auto; }

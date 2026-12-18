@@ -286,6 +286,18 @@ service cloud.firestore {
           && (teamHasHumanOpponents(room) || room.stakeGrams == 400);
       }
 
+      function validTeamGuardian(element) {
+        return element in ['wood', 'fire', 'water', 'metal', 'kitsune', 'pixiu',
+          'griffin', 'cerberus', 'centaur', 'qilin', 'stardeer', 'cloudwhale', 'baize', 'kuiniu', 'butterfly'];
+      }
+
+      function validTeamSeatGuardian(room, member) {
+        let bots = room.get('bots', {});
+        return member is string && (member in bots
+          ? (bots[member] == true || validTeamGuardian(bots[member]))
+          : member in room.ready && validTeamGuardian(room.ready[member].element));
+      }
+
       function validTeamFunding(before, after) {
         let uid = request.auth.uid;
         let paid = after.funded.keys();
@@ -297,6 +309,8 @@ service cloud.firestore {
           && after.funded.diff(before.funded).affectedKeys().hasOnly([uid])
           && after.funded[uid].uid == uid
           && after.funded[uid].petId == before.ready[uid].petId
+          && validTeamGuardian(before.ready[uid].element)
+          && after.funded[uid].element == before.ready[uid].element
           && (complete
             ? after.status == 'team-rps' && after.players.size() == 4
               && after.diff(before).affectedKeys().hasOnly(['funded', 'players', 'status', 'phaseDeadline'])
@@ -362,6 +376,11 @@ service cloud.firestore {
           && validTeamStake(after.stakeGrams)
           && after.get('stakeXp', 1) == before.get('stakeXp', 1)
           && (before.status != 'lobby' || after.status != 'funding' || validFundedTeamStake(after))
+          && (before.status != 'lobby' || after.status != 'funding'
+            || (validTeamSeatGuardian(after, after.slots[0])
+              && validTeamSeatGuardian(after, after.slots[1])
+              && validTeamSeatGuardian(after, after.slots[2])
+              && validTeamSeatGuardian(after, after.slots[3])))
           && (after.stakeGrams == before.stakeGrams
             || (before.status == 'lobby' && after.status == 'lobby' && request.auth.uid == before.challengerUid)
             || (before.status == 'lobby' && after.status == 'funding'
@@ -370,6 +389,10 @@ service cloud.firestore {
             || request.auth.uid == before.challengerUid)
           && validTeamTransition(before.status, after.status)
           && validTeamInviteUpdate(before, after)
+          && (before.status != 'lobby'
+            || !after.ready.diff(before.ready).affectedKeys().hasAny([request.auth.uid])
+            || !(request.auth.uid in after.ready)
+            || validTeamGuardian(after.ready[request.auth.uid].element))
           && (before.status != 'lobby'
             || after.joined.diff(before.joined).affectedKeys().hasOnly([request.auth.uid])
             || request.auth.uid == before.challengerUid)
