@@ -1120,8 +1120,9 @@ test('eleven evolution branches unlock at ray level, finish at level 30', () => 
      ['dino',30,'lightning'],['plant',30,'leaf'],['swamp',30,'venom'],['titanape',30,'double-slam'],['fish',30,'water-jet']]){
   assert.equal(attackFor(branch,level).effect,effect);
  }
- const ascendedAttacks={fish:'hammer',dino:'water-cleave',bird:'flame-feather',beast:'silver-claw',
-  arthropod:'pincer',arctic:'lightning',savanna:'lightning',swamp:'flood-fire',plant:'leaf',gorilla:'wind',titanape:'double-slam'};
+ const ascendedAttacks={fish:'hammer',dino:'water-cleave',bird:'flame-feather',beast:'violet-crescent',
+  arthropod:'pincer',arctic:'lightning',savanna:'lightning',swamp:'tidal-serpents',plant:'leaf',gorilla:'wind',titanape:'double-slam'};
+ assert.equal(attackFor('beast',40).motion,'double-slam');
  const ascendedNames=new Set();
  for(const [branch,effect] of Object.entries(ascendedAttacks)){
   const skill=attackFor(branch,40);
@@ -1233,15 +1234,15 @@ test('ten guardians keep unique mechanics and give one percent to generated affi
  assert.equal(petBattleEffectiveStats({element:'centaur',stats},{element:'metal'}),stats);
 });
 
-test('all twelve selectable guardians have unique abilities and five elements each have an attack and defense role',()=>{
+test('all selectable guardians have unique abilities and five elements each have an attack and defense role',()=>{
  const stats={attack:10,magic:10,defense:20,physicalReduction:10,magicReduction:10,dodge:10,luck:10,health:20};
  const fighter=(uid,element)=>({uid,petId:uid,element,stats,appearance:{level:1}});
- const guardians=['wood','fire','water','metal','kitsune','pixiu','griffin','cerberus','centaur','qilin','stardeer','cloudwhale','baize','kuiniu','butterfly'];
+ const guardians=['wood','fire','water','metal','kitsune','pixiu','griffin','cerberus','centaur','qilin','stardeer','cloudwhale','baize','kuiniu','butterfly','ironcrane','bifang','shadowwolf'];
  const rules=fs.readFileSync('firestore.rules','utf8');
  const guardianRule=rules.match(/function validTeamGuardian\(element\)\s*\{\s*return element in \[([^\]]+)\]/)?.[1];
  assert.ok(guardianRule,'Firestore must declare the 2v2 guardian allowlist');
  assert.deepEqual([...guardianRule.matchAll(/'([^']+)'/g)].map(match=>match[1]).sort(),[...guardians].sort());
- assert.deepEqual(guardians.map(key=>petBattleSpirit(key).name),['Thanh Long','Chu Tước','Huyền Vũ','Bạch Hổ','Cửu Vĩ Hồ','Tỳ Hưu','Griffin','Cerberus','Nhân Mã','Kỳ Lân','Tinh Lộc','Vân Kình','Bạch Trạch','Quỳ Ngưu','Huyền Điệp']);
+ assert.deepEqual(guardians.map(key=>petBattleSpirit(key).name),['Thanh Long','Chu Tước','Huyền Vũ','Bạch Hổ','Cửu Vĩ Hồ','Tỳ Hưu','Griffin','Cerberus','Nhân Mã','Kỳ Lân','Tinh Lộc','Vân Kình','Bạch Trạch','Quỳ Ngưu','Huyền Điệp','Kim Giáp Hạc','Tất Phương','Ảnh Lang']);
  const elementRoles=[
   ['metal','metal','pixiu'],['wood','griffin','wood'],['water','cerberus','water'],
   ['fire','fire','kitsune'],['earth','qilin','centaur']
@@ -1433,6 +1434,9 @@ test('guardian combat effects, durations and visible statuses follow the selecte
  assert.equal(pixiuUlt.hits,undefined);
  assert.equal(pixiu.turns[2].statuses[0].charged,true,'Tỳ Hưu visibly accumulates damage before releasing it');
  assert.equal(pixiuUlt.statuses[0].shielded,true,'Tỳ Hưu converts accumulated damage into a shield');
+ const pixiuShieldHeals=pixiu.turns.filter(turn=>turn.defender==='a'&&turn.shieldHeal>0);
+ assert.equal(pixiuShieldHeals.length,1,'Tỳ Hưu heals only on the first shield break');
+ assert.equal(pixiuShieldHeals[0].shieldHeal,Number((pixiu.maxHp[0]*.01).toFixed(2)));
  const griffin=battle('griffin','wood'),griffinUlt=griffin.turns.find(turn=>turn.special==='griffin');
  assert.equal(griffinUlt.statuses[1].armorBroken,true,'Griffin exposes the opponent armor');
  const fragile={attack:10,defense:3,health:70};
@@ -1756,13 +1760,37 @@ test('2v2 alternates teams and applies every guardian assist only to a living te
   const {turns}=petBattleSimulation(players,'a1','team-rotation');
   assert.deepEqual(turns.slice(0,4).map(turn=>turn.attacker),['a1','b1','a2','b2']);
   const [caster,ally]=supportFromBack?['a2','a1']:['a1','a2'];
-  assert.ok(turns.some(turn=>turn.attacker===caster&&turn.special===element&&turn.supportedUid===ally),element);
+  if(!['bifang','shadowwolf'].includes(element))assert.ok(turns.some(turn=>turn.attacker===caster&&turn.special===element&&turn.supportedUid===ally),element);
   assert.ok(turns.every((turn,index)=>!index||turn.attacker[0]!==turns[index-1].attacker[0]));
   const reversed=petBattleSimulation(players,'b1','team-rotation');
   assert.deepEqual(reversed.turns.slice(0,4).map(turn=>turn.attacker),['b1','a1','b2','a2']);
   const solo=petBattleSimulation([players.find(player=>player.uid===caster),players[2]],caster,'solo',true);
   assert.ok(solo.turns.every(turn=>!('supportedUid' in turn)));
  }
+});
+
+test('new and rebalanced guardians preserve useful solo turns and distinct team effects',()=>{
+ const {petCraneDamage}=new Function(helperSource+'\nreturn {petCraneDamage};')();
+ assert.deepEqual(petCraneDamage(100,20,.5,1,[80,80],true,false),[35,50]);
+ assert.deepEqual(petCraneDamage(100,20,1,.5,[80,80],true,false),[105,10.5]);
+ assert.ok(petCraneDamage(100,20,.5,1,[],false,true)[0]>50);
+ const stats={attack:10,magic:10,defense:80,magicReduction:30,physicalReduction:30,dodge:1,luck:1,health:300};
+ const fighter=(uid,element,overrides={})=>({uid,element,stats:{...stats,...overrides},statBudget:600,appearance:{level:1}});
+ const solo=(element,opponent=null,overrides={})=>petBattleSimulation([fighter('a',element),fighter('b',opponent,overrides)],'a','support-check',true);
+ const casts=element=>solo(element).turns.filter(turn=>turn.special===element&&!turn.dodged);
+ assert.ok(casts('bifang').some(turn=>turn.guardianDamage>0));
+ assert.ok(casts('stardeer').some(turn=>turn.healed>0));
+ assert.ok(solo('cloudwhale',null,{attack:65,magic:1}).turns.some(turn=>turn.shieldExpiredHeal>0));
+ const wolf=solo('shadowwolf').turns.find(turn=>turn.special==='shadowwolf'&&!turn.dodged);
+ assert.ok(wolf.guardianDamage>=Number((wolf.damage*.08).toFixed(2)));
+ assert.ok(wolf.guardianDamage<=Number((wolf.damage*.20).toFixed(2)));
+ const pacified=solo('baize').turns;
+ const baizeCast=pacified.findIndex(turn=>turn.special==='baize');
+ assert.equal(pacified[baizeCast].ultimateDelayed,undefined);
+ const incoming=pacified.filter(turn=>turn.attacker==='b');
+ assert.ok(pacified[baizeCast+1].damage<incoming[0].damage);
+ const team=petBattleSimulation([fighter('a1','bifang'),fighter('a2',null),fighter('b1',null),fighter('b2',null)],'a1','support-check',true);
+ assert.ok(team.turns.some(turn=>turn.attacker==='a2'&&turn.guardianDamage===Number((team.maxHp[2]*.01).toFixed(2))));
 });
 
 test('guardian timing delays each ultimate once and repays deferred damage across two attacks',()=>{
@@ -1848,7 +1876,7 @@ test('Firestore-only 2v2 reserves and settles each own profile with no callable'
  let clock=Date.UTC(2026,11,6), active='';
  class Clock extends Date{static now(){return clock;}}
  const docs=new Map(), profileRef=()=>`users/${active}`;
- let denyProfileRead=false;
+ let denyProfileRead=false, lastRoomUpdate=null;
  const snapshot=id=>({data:()=>structuredClone(docs.get(id))});
  const context=vm.createContext({
   Date:Clock, crypto, db:{}, collection:(_db,name)=>name, doc:(collection,id)=>`${collection}/${id}`,
@@ -1865,7 +1893,10 @@ test('Firestore-only 2v2 reserves and settles each own profile with no callable'
    const writes=[];
    const result=await callback({
     get:async key=>{assert.equal(writes.length,0);assert.ok(!denyProfileRead||!key.startsWith('users/'),'joining does not read a pet profile');return snapshot(key);},
-    set:(key,value)=>writes.push([key,value]),update:(key,value)=>writes.push([key,{...docs.get(key),...value}]),delete:key=>writes.push([key,null])
+    set:(key,value)=>writes.push([key,value]),update:(key,value)=>{
+     if(key.startsWith('petBattles/'))lastRoomUpdate=value;
+     writes.push([key,{...docs.get(key),...value}]);
+    },delete:key=>writes.push([key,null])
    });
    for(const [key,value] of writes)value===null?docs.delete(key):docs.set(key,structuredClone(value));
    return result;
@@ -2022,7 +2053,10 @@ test('Firestore-only 2v2 reserves and settles each own profile with no callable'
  const soloPet=attendancePetRecords(docs.get('users/c').attendancePet,clock)[0];
  await assert.rejects(soloAction('ready',{petId:soloPet.id,element:'water',stakeGrams:5000}),/Mức cược đã thay đổi/);
  const priorWeight=soloPet.weightGrams;
- await soloAction('ready',{petId:soloPet.id,element:'water',stakeGrams:400});
+ const {match:soloReady}=await soloAction('ready',{petId:soloPet.id,element:'butterfly',stakeGrams:400});
+ assert.equal(soloReady.status,'funding');
+ assert.deepEqual(Object.keys(lastRoomUpdate).sort(),['phaseDeadline','previews','ready','stakeGrams','status']);
+ assert.equal(soloReady.ready.c.element,'butterfly');
  const {match:soloFight}=await soloAction('fund');
  assert.equal(soloFight.status,'team-rps');
  assert.equal(soloFight.stakeGrams,400);
@@ -3219,7 +3253,7 @@ try {
     botPicker.value='bot:new';botPicker.dispatchEvent(new Event('change'));
     check(!document.getElementById('petBattleBotSlot').hidden&&!document.getElementById('petBattleStatComparison').hidden,'bot stats and model are visible in the draft');
     const guardianButtons=[...document.querySelectorAll('[data-battle-element]')];
-    check(guardianButtons.length===15&&document.querySelector('[data-battle-element="stardeer"]')&&document.querySelector('[data-battle-element="cloudwhale"]')&&document.getElementById('petBattleGuardianAdvice').textContent.includes('Đối thủ:'),'fifteen guardians are selectable, including both neutral options');
+    check(guardianButtons.length===18&&document.querySelector('[data-battle-element="stardeer"]')&&document.querySelector('[data-battle-element="cloudwhale"]')&&document.getElementById('petBattleGuardianAdvice').textContent.includes('Đối thủ:'),'eighteen guardians are selectable, including both neutral options');
     check(guardianButtons.every(button=>button.classList.contains('pet-guardian-button')&&button.querySelector('.pet-guardian-icon')&&button.querySelector('.pet-guardian-affinity')),'guardian choices use uniform icon, name and affinity cards');
     const guardianGrid=document.querySelector('.pet-guardian-groups');
     for(const [key,element] of [['baize','Mộc'],['butterfly','Thủy'],['kuiniu','Thổ']]){
@@ -3761,11 +3795,12 @@ try {
   appendPetAscendedFx(effects,{level:30,branch},positions);
   check(!effects.children.length,branch+' level 30 keeps its regular effects');
   appendPetAscendedFx(effects,{level:40,branch},{...positions,landed:false});
-  check(effects.querySelector('.pet-ascended-trail')&&!effects.querySelector('.pet-ascended-impact'),branch+' shows a cast when dodged, without contact effects');
+  check(effects.querySelector(branch==='swamp'?'.pet-tidal-impact':branch==='beast'?'.pet-crescent-impact':'.pet-ascended-trail')&&!effects.querySelector('.pet-ascended-impact'),branch+' shows a cast when dodged, without contact effects');
   effects.replaceChildren();
   appendPetAscendedFx(effects,{level:40,branch},{hitX:'80%',hitY:'55%',age:140,critical:true});
   const impact=effects.querySelector('.pet-ascended-impact');
-  check(effects.querySelector('.pet-ascended-shot')&&impact?.classList.contains('is-critical')&&impact.querySelectorAll('.pet-ascended-shard').length===24,branch+' critical hit adds the projectile trail and 24 shards');
+  check(effects.querySelector(branch==='swamp'?'.pet-tidal-impact':branch==='beast'?'.pet-crescent-impact':'.pet-ascended-shot')&&impact?.classList.contains('is-critical')&&impact.querySelectorAll('.pet-ascended-shard').length===24,branch+' critical hit adds the projectile trail and 24 shards');
+  if(branch==='beast')check(!effects.querySelector('.pet-ascended-trail,.pet-ascended-impact svg'),'Bach Ho keeps only the dedicated pair of slash marks');
   check(getComputedStyle(impact.querySelector('svg')).animationDelay==='0.49s',branch+' impact is synchronized with the turn');
   effects.replaceChildren();
  }
@@ -3799,7 +3834,7 @@ try {
  }
  const combatHeight=checkModel.clientHeight;
  teamLayout.classList.add('pet-team-formation-preview');
- check(getComputedStyle(teamLayout).gridTemplateColumns.split(' ').length===4&&checkModel.clientHeight<combatHeight,'2v2 lobby keeps all four slots in one compact row');
+ check(getComputedStyle(teamLayout).gridTemplateColumns.split(' ').length===(MOBILE_BATTLE_MODE?2:4)&&checkModel.clientHeight<combatHeight,'2v2 lobby uses two columns on phones and four elsewhere');
  duelLayout.remove();teamLayout.remove();
  const teamSlot=document.createElement('div');
  teamSlot.dataset.teamSide='1';
@@ -3817,11 +3852,16 @@ try {
   const bodyParts=team.model.children.filter(part=>!part.userData.weaponSide).map(part=>part.type);
   teamRenderer.update(ascended);
   if(branch==='dino')check(team.model.children.some(part=>part.isInstancedMesh&&part.count===96),'Thanh Long level 40 uses new dragon armor geometry');
+  else if(branch==='fish'||branch==='beast'){
+   const ascendedBody=team.model.children.filter(part=>!part.userData.weaponSide);
+   check(ascendedBody.length>bodyParts.length,branch+' adds level 40 armor geometry');
+   check(team.model.children.filter(part=>part.userData.weaponSide).length===(branch==='beast'?2:1),branch+' equips the expected weapon mounts');
+  }
   else check(JSON.stringify(team.model.children.filter(part=>!part.userData.weaponSide).map(part=>part.type))===JSON.stringify(bodyParts),branch+' keeps the level 30 body');
   const skill=petBattleSkill(ascended);
   check(team.rig.some(part=>part.mesh.userData.weaponSide)&&skill.weapon&&skill.motion!=='breath',branch+' equips and attacks with a weapon');
   const mounts=team.rig.filter(part=>part.mesh.userData.weaponSide);
-  check(mounts.every(({mesh})=>mesh.children[0].scale.x>=1.28&&mesh.children[0].children.some(child=>child.isSprite)),branch+' has larger equipment with smoke on every weapon');
+  check(mounts.every(({mesh})=>{const grip=mesh.userData.weaponGrip||mesh.children[0];return grip.scale.x>=(branch==='fish'||branch==='beast'?.86:1.28)&&grip.children.some(child=>child.isSprite);}),branch+' has larger equipment with smoke on every weapon');
   if(skill.motion==='bow'||skill.motion==='cannon')check(team.projectileOrigin.parent.parent.userData.weaponSide,branch+' fires from its weapon');
  }
  teamRenderer.duelPose({facing:Math.PI,attackAt:Date.now(),skill:petBattleSkill(team.view),meleeOffset:{x:-108,y:40}});

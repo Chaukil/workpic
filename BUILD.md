@@ -15,6 +15,18 @@ Do not upload `node_modules/` or `.artifacts/` to GitHub or hosting.
 The source version requires `index.html`, `app.js`, `styles.css` and `sw.js` together.
 Keep `start-server.pyw` and `serve-work-hours.ps1` for the local IBM work-hours service.
 
+## Pet artwork updates
+
+After changing a pet model, regenerate the affected atlas cells before building. For a level 40 redesign, replace the branch keys in this PowerShell example.
+
+```powershell
+$env:ADMIN_UI_PREVIEW='1'
+node tools.mjs test:ui --pet-portraits --portrait-ascended --portrait-finals=fish,beast
+npm.cmd run build
+```
+
+Update the atlas cache version in `styles.css` and publish the rebuilt atlas with the page. The guide, battle history and ranking fallback use this atlas. The ranking thumbnails and 3D preview render from the current model.
+
 ## Verification
 
 `npm.cmd test` runs the logic and lifecycle checks.

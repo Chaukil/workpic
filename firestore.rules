@@ -288,7 +288,8 @@ service cloud.firestore {
 
       function validTeamGuardian(element) {
         return element in ['wood', 'fire', 'water', 'metal', 'kitsune', 'pixiu',
-          'griffin', 'cerberus', 'centaur', 'qilin', 'stardeer', 'cloudwhale', 'baize', 'kuiniu', 'butterfly'];
+          'griffin', 'cerberus', 'centaur', 'qilin', 'stardeer', 'cloudwhale', 'baize', 'kuiniu', 'butterfly',
+          'ironcrane', 'bifang', 'shadowwolf'];
       }
 
       function validTeamSeatGuardian(room, member) {
@@ -296,6 +297,38 @@ service cloud.firestore {
         return member is string && (member in bots
           ? (bots[member] == true || validTeamGuardian(bots[member]))
           : member in room.ready && validTeamGuardian(room.ready[member].element));
+      }
+
+      function validTeamReady(before, after) {
+        let uid = request.auth.uid;
+        let fields = after.diff(before).affectedKeys();
+        let selection = after.ready.get(uid, {});
+        return before.version == 2 && before.mode == 'teams'
+          && before.status == 'lobby'
+          && before.joined.get(uid, false) == true && uid in before.slots
+          && after.ready.diff(before.ready).affectedKeys().hasOnly([uid])
+          && after.get('previews', {}).diff(before.get('previews', {})).affectedKeys().hasOnly([uid])
+          && selection is map
+          && selection.keys().hasOnly(['petId', 'element', 'stats'])
+          && selection.petId is string && selection.petId.size() > 0
+          && validTeamGuardian(selection.element)
+          && selection.get('stats', {}) is map
+          && (after.status == 'lobby'
+            ? fields.hasOnly(['ready', 'previews'])
+            : after.status == 'funding'
+              && fields.hasOnly(['ready', 'previews', 'status', 'phaseDeadline', 'stakeGrams'])
+              && after.phaseDeadline is int
+              && after.captains.size() == 2
+              && after.captains[0] in [after.slots[0], after.slots[1]]
+              && after.captains[1] in [after.slots[2], after.slots[3]]
+              && after.slots.size() == 4
+              && validTeamStake(after.stakeGrams)
+              && validFundedTeamStake(after)
+              && (after.stakeGrams == before.stakeGrams || !teamHasHumanOpponents(after))
+              && validTeamSeatGuardian(after, after.slots[0])
+              && validTeamSeatGuardian(after, after.slots[1])
+              && validTeamSeatGuardian(after, after.slots[2])
+              && validTeamSeatGuardian(after, after.slots[3]));
       }
 
       function validTeamFunding(before, after) {
@@ -431,6 +464,9 @@ service cloud.firestore {
         && resource.data.challengerUid == request.auth.uid
         && request.resource.data.status == 'cancelled'
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status']);
+
+      allow update: if battleParticipant(resource.data)
+        && validTeamReady(resource.data, request.resource.data);
 
       allow update: if battleParticipant(resource.data)
         && ((

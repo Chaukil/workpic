@@ -15900,7 +15900,7 @@ body.modal-open .attendance-pet-swimmer,body:has(dialog[open]) .attendance-pet-s
 .pet-road-shared { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:8px 20px; }
 .pet-road-node { position:relative; display:grid; gap:3px; align-content:center; padding:7px 9px; border:1px solid var(--border); border-radius:9px; background:var(--surface); font-size:.72rem; line-height:1.35; overflow-wrap:anywhere; }
 .pet-road-node small,.pet-road-fork small { color:var(--muted); font-size:.65rem; }
-.pet-road-portrait { display:block; width:min(100%,112px); aspect-ratio:144/102; justify-self:center; background-image:url('./pet-portraits.webp?v=20261212-cap40-chi-tiet'); background-size:1000% 1000%; background-repeat:no-repeat; }
+.pet-road-portrait { display:block; width:min(100%,112px); aspect-ratio:144/102; justify-self:center; background-image:url('./pet-portraits.webp?v=20261219-crown-rps-tree'); background-size:1000% 1000%; background-repeat:no-repeat; }
 .pet-road-node.pet-road-divine { border-color:currentColor; }
 .pet-road-node.is-current { border-color:var(--primary); background:color-mix(in srgb,var(--primary) 13%,var(--surface)); }
 .pet-road-shared li:not(:last-child)::after { content:'→'; position:absolute; left:100%; width:20px; top:50%; transform:translateY(-50%); text-align:center; color:var(--muted); }
@@ -16212,6 +16212,7 @@ body.theme-dark #attendancePetName.awakened-name {
 .pet-compare-picture span:not(.pet-road-portrait) { position:absolute; right:2px; bottom:2px; padding:1px 3px; border-radius:4px; background:var(--surface); font-size:.58rem; line-height:1.2; }
 .pet-compare-picture img { display:block; width:100%; height:100%; object-fit:contain; }
 .pet-compare-picture img[hidden] { display:none!important; }
+.pet-compare-picture .pet-road-portrait { width:100%; }
 .pet-compare-picture.is-loading::after { content:'?'; color:var(--muted); font-size:1.2rem; }
 .pet-compare-owner,.pet-compare-name { display:block; overflow-wrap:anywhere; }
 .pet-compare-owner { font-size:.78rem; }
@@ -16453,6 +16454,9 @@ body.theme-dark .pet-power-badge { border-color:#fbbf2480; background:linear-gra
 .pet-battle-spirit-info[data-spirit=centaur] { --spirit-color:#d9a441; }
 .pet-battle-spirit-info[data-spirit=qilin],
 .pet-battle-spirit-info[data-spirit=kuiniu] { --spirit-color:#c084fc; }
+.pet-battle-spirit-info[data-spirit=ironcrane] { --spirit-color:#e2e8f0; }
+.pet-battle-spirit-info[data-spirit=bifang] { --spirit-color:#fb7185; }
+.pet-battle-spirit-info[data-spirit=shadowwolf] { --spirit-color:#92e6ec; }
 .pet-battle-spirit-info[data-spirit=baize] { --spirit-color:#4ade80; }
 .pet-battle-allocation { --allocation-color:var(--primary); padding:10px 12px; margin:12px 0 0; border:1px solid var(--border); border-radius:10px; background:var(--surface); }
 .pet-battle-allocation[data-state=complete] { --allocation-color:var(--success); }
@@ -16581,6 +16585,7 @@ body.theme-dark .pet-power-badge { border-color:#fbbf2480; background:linear-gra
 .pet-team-formation .pet-team-hp { font-variant-numeric:tabular-nums; line-height:1.35; min-height:2.7em; }
 #petBattleRoom.in-combat .pet-battle-side > .pet-battle-model {
     height:292px;
+    margin-block-start:clamp(35px,5vw,56px);
 }
 @media(max-width:760px) {
     #petBattleRoom.in-combat .pet-battle-side > .pet-battle-model { height:230px; }
@@ -16752,7 +16757,45 @@ body.theme-dark .pet-power-badge { border-color:#fbbf2480; background:linear-gra
 @media(prefers-reduced-motion:reduce) {
     .pet-battle-slash b { animation-delay:0ms; }
 }
-.pet-battle-cast i { margin-inline-end:.45em; font-size:1.13em; color:#ffd88a; }
+.pet-battle-cast:not([hidden]) { display:block; }
+.pet-battle-model > .pet-battle-cast { top:24%; inset-inline:4%; }
+.pet-tidal-serpents > svg {
+    position:absolute; left:var(--strike-x); top:var(--strike-y); width:var(--beam-length,50%);
+    height:clamp(22px,5vw,55px); overflow:visible;
+    transform:translateY(-50%) rotate(var(--beam-angle,0rad)); transform-origin:left center;
+    animation:pet-tidal-stream .82s ease-out both;
+}
+.pet-tidal-serpents > svg path {
+    fill:none; stroke:#64e8ef; stroke-width:7; stroke-linecap:round;
+    filter:drop-shadow(0 0 4px #1689e8);
+}
+.pet-tidal-serpents > svg path + path { stroke:#ffac56; filter:drop-shadow(0 0 4px #f15331); }
+@keyframes pet-tidal-stream {
+    0% { opacity:0; clip-path:inset(0 100% 0 0); }
+    20% { opacity:1; }
+    67% { opacity:1; clip-path:inset(0); }
+    100% { opacity:0; clip-path:inset(0 0 0 18%); }
+}
+.pet-tidal-impact .pet-ascended-shockwave { color:#ffac56; }
+.pet-crescent-cuts > svg {
+    position:absolute; left:var(--strike-x); top:var(--strike-y);
+    width:clamp(70px,14vw,164px); height:auto; overflow:visible;
+    translate:-50% -62%;
+    filter:drop-shadow(0 0 8px #a94bff);
+}
+.pet-crescent-cuts > svg path {
+    fill:#bd79fa; stroke:#f6e1ff; stroke-width:.65;
+    transform-origin:center; animation:pet-crescent-cut .50s var(--slash-delay,0ms) ease-out both;
+}
+.pet-crescent-cuts > svg path + path { animation-delay:calc(var(--slash-delay,0ms) + 55ms); }
+@keyframes pet-crescent-cut {
+    0% { opacity:0; transform:translateY(-28%) scale(.62); }
+    26% { opacity:1; }
+    100% { opacity:0; transform:translateY(16%) scale(1.12); }
+}
+@media(prefers-reduced-motion:reduce) {
+    .pet-tidal-serpents > svg,.pet-crescent-cuts > svg path { animation:none; }
+}
 .pet-battle-skill { --skill-color:#67e8f9; position:absolute; inset:0; pointer-events:none; color:var(--skill-color); overflow:hidden; z-index:3; }
 .pet-battle-skill.is-special { background:radial-gradient(ellipse at 50% 50%,color-mix(in srgb,var(--skill-color) 25%,transparent),transparent 66%); }
 .pet-battle-skill.is-special::before,.pet-battle-skill.is-special::after { content:""; position:absolute; left:50%; top:48%; width:min(48vw,280px); aspect-ratio:1; border:2px solid color-mix(in srgb,var(--skill-color) 85%,white); border-radius:50%; box-shadow:0 0 18px var(--skill-color),inset 0 0 18px color-mix(in srgb,var(--skill-color) 35%,transparent); animation:pet-spirit-seal 1.35s ease-out both; }
@@ -17301,6 +17344,7 @@ body.theme-dark .pet-power-badge { border-color:#fbbf2480; background:linear-gra
 }
 .pet-team-formation .pet-team-slot .pet-team-model { height:clamp(130px,27vw,300px); clip-path:inset(0 -200vw); }
 .pet-team-formation:not(.pet-team-formation-preview) .pet-team-slot .pet-team-model {
+    clip-path:inset(-48px -200vw 0);
     height:clamp(156px,30vw,334px);
     margin-block-start:clamp(30px,4vw,44px);
 }
@@ -17323,8 +17367,11 @@ body.theme-dark .pet-power-badge { border-color:#fbbf2480; background:linear-gra
     background:#11192852;
 }
 .pet-team-formation-preview .pet-team-slot .pet-team-model {
-    height:clamp(98px,16vw,188px); margin:10px 0 0;
+    height:clamp(98px,16vw,188px); margin:clamp(32px,4vw,55px) 0 0;
+    overflow:visible; clip-path:inset(-48px -200vw 0);
 }
+.pet-team-formation-preview .pet-team-model > span[id^="petTeamArt"] { translate:0 -4px; }
+.pet-team-formation-preview .pet-team-model > svg.pet-model-crown { translate:-50% -78%; }
 .pet-team-formation .pet-team-slot > .pet-team-model > svg.pet-model-crown { top:2%; }
 .pet-team-formation-preview .pet-team-slot-vacant { align-content:center; }
 .pet-team-formation-preview .pet-battle-add-opponent {
@@ -17350,6 +17397,21 @@ body.theme-dark .pet-power-badge { border-color:#fbbf2480; background:linear-gra
 .pet-team-slot-meta { display:flex; justify-content:center; flex-wrap:wrap; align-items:center; gap:.25rem .4rem; }
 .pet-team-formation-preview .pet-team-slot-meta .pet-battle-ready-tag { margin:0; font-size:.65rem; }
 @media(max-width:700px) {
+    .pet-team-grid.pet-team-formation-preview {
+        grid-template-columns:repeat(2,minmax(0,1fr));
+        gap:8px;
+    }
+    .pet-team-formation-preview .pet-team-slot[data-team-side] {
+        grid-template-columns:minmax(0,1fr);
+        align-content:start;
+        padding:8px;
+    }
+    .pet-team-formation-preview .pet-team-slot .pet-team-model { clip-path:inset(-32px 0 0); }
+    .pet-team-formation-preview .pet-team-ready-stamp { transform:translate(-50%,-50%); }
+    .pet-team-formation-preview .pet-team-slot-ready { width:100%; min-width:0; }
+    #petTeamContent .pet-team-slot-ready [data-team-action="ready"] {
+        width:100%; min-width:0; max-width:11rem; margin-inline:auto;
+    }
     .pet-team-formation-preview .pet-team-slot button { padding:.25rem .35rem; font-size:.66rem; }
     .pet-team-formation-preview .pet-team-slot .pet-battle-cycle { width:23px; height:23px; }
     .pet-team-formation-preview .pet-team-slot-meta .pet-battle-ready-tag { font-size:.58rem; }
@@ -17404,6 +17466,14 @@ body.theme-dark .pet-power-badge { border-color:#fbbf2480; background:linear-gra
     padding-inline:32px;
 }
 .pet-team-ally-setup { font-size:.72rem; }
+.pet-team-lobby-guardian:not([hidden]),.pet-team-ally-setup > summary {
+    width:max-content; min-width:34px; min-height:30px; margin-inline:auto;
+    padding:3px 7px; border:1px solid var(--border); border-radius:8px;
+    background:var(--surface-muted); text-align:center; font-size:1rem;
+}
+.pet-team-ally-setup > summary { cursor:pointer; }
+.pet-team-ally-setup > summary:focus-visible { outline:2px solid var(--primary); outline-offset:2px; }
+#attendancePetFeedAll[aria-busy=true] { cursor:progress; }
 .pet-team-ally-setup dl {
     display:grid;
     grid-template-columns:minmax(0,1fr) auto;
@@ -17515,7 +17585,11 @@ body.theme-dark .pet-power-badge { border-color:#fbbf2480; background:linear-gra
     background: var(--surface-muted);
 }
 
-.pet-room-stake > div:not(.pet-team-room-identity) { display:grid; gap:.15rem; }
+.pet-room-stake > div:not(.pet-team-room-identity,.pet-room-stake-actions) { display:grid; gap:.15rem; }
+.pet-room-stake-actions { display:flex; justify-content:flex-end; flex-wrap:wrap; gap:.45rem; margin-inline-start:auto; }
+.pet-room-stake-actions:not(:has(> button:not([hidden]))) { display:none; }
+.pet-room-stake-actions button i { margin-inline-end:.25rem; }
+.pet-room-stake-actions button span { color:inherit; }
 .pet-room-stake > .pet-team-room-identity:not([hidden]) {
     display:flex; align-items:center; flex-basis:100%; padding-bottom:.45rem;
     border-bottom:1px solid var(--border);
