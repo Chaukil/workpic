@@ -494,7 +494,12 @@ async function battle(uid, data) {
             match = (await tx.get(ref)).data();
             if (!match?.participantUids.includes(uid)) throw new HttpsError('not-found', 'Không tìm thấy phòng đấu.');
             const waiting = match.status === 'invited' && now < match.expiresAt;
-            if (action === 'accept') {
+            if (action === 'join') {
+                if (uid !== match.opponentUid) throw new HttpsError('permission-denied', 'Bạn không được mời vào phòng này.');
+                if (match.guestJoined || match.players.some(player => player.uid === uid)) return { match: { id, ...match } };
+                if (!waiting) throw new HttpsError('failed-precondition', 'Phòng không còn mở.');
+                match = { ...match, guestJoined: true };
+            } else if (action === 'accept') {
                 if (!waiting || uid !== match.opponentUid) throw new HttpsError('failed-precondition', 'Lời mời không còn hiệu lực.');
                 validateElement(data.element);
                 const [host, guest] = await Promise.all([tx.get(profiles.doc(match.challengerUid)), tx.get(profiles.doc(uid))]);
@@ -507,16 +512,13 @@ async function battle(uid, data) {
                 const pet = petBattleChangeWeight(owner.attendancePet, player.petId, -match.stakeGrams, now);
                 profilePatch = { ...activityPatch(pet, now), petBattleStatsByPet:{...(owner.petBattleStatsByPet||{}),[player.petId]:player.stats}, petBattleLocks: { ...owner.petBattleLocks,
                     [id]: { petId: player.petId, stakeGrams: match.stakeGrams } } };
-                match = { ...match, players: [...match.players, player], status: 'ready', readyDeadline: now + 120000,
-                    ready: data.readyOnAccept === true ? { [uid]: true } : {} };
+                match = { ...match, players: [...match.players, player], guestJoined: true, status: 'ready', readyDeadline: now + 120000,
+                    ready: { ...match.ready, ...(data.readyOnAccept === true ? { [uid]: true } : {}) } };
             } else if (action === 'ready') {
-                if (match.ready[uid]) return { match: { id, ...match } };
-                if (match.status !== 'ready' || now >= match.readyDeadline) throw new HttpsError('failed-precondition', 'Phòng đã hết thời gian sẵn sàng.');
+                if (match.ready?.[uid]) return { match: { id, ...match } };
+                const hostWaiting = waiting && match.roomFlow && uid === match.challengerUid;
+                if (!hostWaiting && (match.status !== 'ready' || now >= match.readyDeadline)) throw new HttpsError('failed-precondition', 'Phòng đã hết thời gian sẵn sàng.');
                 match.ready = { ...match.ready, [uid]: true };
-                if (match.participantUids.every(member => match.ready[member])) {
-                    const firstUid = match.participantUids[randomInt(2)];
-                    match = { ...match, ...petBattleSimulation(match.players, firstUid, id, true), status: 'fighting', firstUid, startedAt: now };
-                }
             } else if (action === 'cancel' || action === 'reject') {
                 if (!waiting || uid !== (action === 'cancel' ? match.challengerUid : match.opponentUid)) {
                     throw new HttpsError('failed-precondition', 'Lời mời không còn hiệu lực.');
@@ -528,6 +530,10 @@ async function battle(uid, data) {
                 match = { ...match, status: action === 'cancel' ? 'cancelled' : 'rejected',
                     claims: { [match.challengerUid]: true }, settledAt: now };
             } else throw new HttpsError('invalid-argument', 'Thao tác phòng đấu không hợp lệ.');
+            if (match.status === 'ready' && match.participantUids.every(member => match.ready?.[member])) {
+                const firstUid = match.participantUids[randomInt(2)];
+                match = { ...match, ...petBattleSimulation(match.players, firstUid, id, true), status: 'fighting', firstUid, startedAt: now };
+            }
             tx.update(ref, match);
         }
         if (profilePatch && action !== 'cancel') tx.update(profiles.doc(uid), profilePatch);

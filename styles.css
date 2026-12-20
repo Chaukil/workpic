@@ -15458,10 +15458,13 @@ body.theme-dark #userJobsModal .user-job-status.paused { color: #fcd34d; backgro
 .noel-fairy-lights > svg { flex: 1 0 180px; width: 240px; height: 84px; overflow: visible; }
 .noel-pendant { filter: drop-shadow(0 0 3px #ffc65b) drop-shadow(0 0 8px #e9a53680); animation: noel-warm-glow 4s ease-in-out infinite alternate; }
 .noel-fairy-lights > svg:nth-child(2n) .noel-pendant { animation-delay: -2s; }
-.noel-room-decor { display: none; position: fixed; left: 9px; bottom: 4px; width: 180px; height: 156px; pointer-events: none; z-index: 1000; }
+.noel-room-decor { display: none; position: fixed; left: 9px; bottom: 4px; width: 222px; height: 202px; pointer-events: none; z-index: 1000; }
 body[data-topbar-theme='noel'] .noel-room-decor { display: block; }
-.noel-room-decor > .noel-ribbon-tree { position: absolute; bottom: 0; left: 0; width: 95px; height: 146px; filter: drop-shadow(0 0 5px #e5ae3540); }
-.noel-room-decor > .noel-golden-deer { position: absolute; bottom: 0; left: 82px; width: 95px; height: 110px; filter: drop-shadow(0 0 3px #d5a54950); }
+.noel-tree-scene { position:absolute; left:0; bottom:0; width:148px; aspect-ratio:5 / 7; }
+.noel-tree-scene > canvas { position:absolute; inset:0; display:block; width:100%; height:100%; }
+.noel-tree-lights { animation:noel-tree-twinkle 2.6s ease-in-out infinite alternate; }
+@keyframes noel-tree-twinkle { from { opacity:.25; } to { opacity:.95; } }
+.noel-room-decor > .noel-golden-deer { position: absolute; bottom: 0; left: 130px; width: 95px; height: 110px; filter: drop-shadow(0 0 3px #d5a54950); }
 .noel-global-lights { display: none; position: fixed; inset: 0 0 auto; z-index: 1000; height: 83px; }
 body.fx-fullscreen-on[data-topbar-theme='noel'] .noel-global-lights { display: flex; }
 @keyframes noel-warm-glow { from { opacity: .72; } to { opacity: 1; } }
@@ -15900,7 +15903,7 @@ body.modal-open .attendance-pet-swimmer,body:has(dialog[open]) .attendance-pet-s
 .pet-road-shared { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:8px 20px; }
 .pet-road-node { position:relative; display:grid; gap:3px; align-content:center; padding:7px 9px; border:1px solid var(--border); border-radius:9px; background:var(--surface); font-size:.72rem; line-height:1.35; overflow-wrap:anywhere; }
 .pet-road-node small,.pet-road-fork small { color:var(--muted); font-size:.65rem; }
-.pet-road-portrait { display:block; width:min(100%,112px); aspect-ratio:144/102; justify-self:center; background-image:url('./pet-portraits.webp?v=20261219-crown-rps-tree'); background-size:1000% 1000%; background-repeat:no-repeat; }
+.pet-road-portrait { display:block; width:min(100%,112px); aspect-ratio:144/102; justify-self:center; background-image:url('./pet-portraits.webp?v=20261220-moc-linh-van-tan'); background-size:1000% 1000%; background-repeat:no-repeat; }
 .pet-road-node.pet-road-divine { border-color:currentColor; }
 .pet-road-node.is-current { border-color:var(--primary); background:color-mix(in srgb,var(--primary) 13%,var(--surface)); }
 .pet-road-shared li:not(:last-child)::after { content:'→'; position:absolute; left:100%; width:20px; top:50%; transform:translateY(-50%); text-align:center; color:var(--muted); }
@@ -16787,7 +16790,7 @@ body.theme-dark .pet-power-badge { border-color:#fbbf2480; background:linear-gra
     fill:#bd79fa; stroke:#f6e1ff; stroke-width:.65;
     transform-origin:center; animation:pet-crescent-cut .50s var(--slash-delay,0ms) ease-out both;
 }
-.pet-crescent-cuts > svg path + path { animation-delay:calc(var(--slash-delay,0ms) + 55ms); }
+.pet-crescent-cuts > svg path + path { animation-delay:calc(var(--slash-delay,0ms) + 105ms); }
 @keyframes pet-crescent-cut {
     0% { opacity:0; transform:translateY(-28%) scale(.62); }
     26% { opacity:1; }
@@ -16821,6 +16824,13 @@ body.theme-dark .pet-power-badge { border-color:#fbbf2480; background:linear-gra
     border-radius:70% 35% 35% 70%; background:linear-gradient(to bottom,transparent,#fff 45%,currentColor 70%,transparent);
     box-shadow:0 0 15px currentColor; animation:pet-skill-beam .85s ease-out both;
 }
+.pet-scorpion-ray {
+    height:clamp(4px,.65vw,9px);
+    background:linear-gradient(0deg,#8627e0,#ecd4ff 38% 62%,#a845fb);
+    box-shadow:0 0 9px #cb78ff,0 0 20px #8e38f1;
+    animation-delay:calc(var(--laser-delay,200ms) + var(--ray-stagger,0ms));
+}
+.pet-battle-model.is-facing-left > span:not(.pet-battle-status-fx) > svg { scale:-1 1; }
 .skill-water-jet .pet-skill-beam { height:9px; }
 .skill-lightning .pet-skill-beam {
     height:44px; border-radius:0; box-shadow:none;
@@ -17020,21 +17030,14 @@ body.theme-dark .pet-power-badge { border-color:#fbbf2480; background:linear-gra
 .pet-battle-status-fx.is-burning .burn-flame:nth-child(2) { animation-delay:-.4s; }
 .pet-battle-status-fx.is-burning .burn-flame:nth-child(3) { animation-delay:-.8s; }
 .pet-battle-status-fx .heal-sign { left:var(--heal-x); top:75%; color:#4ade80; font-size:clamp(19px,3vw,30px); font-weight:1000; line-height:1; text-shadow:0 0 8px #064e3b,0 0 20px #4ade80; }
-.pet-battle-status-fx :is(.shield-mark,.evasion-mark,.charge-mark,.armor-mark,.heal-block-mark,.reflect-mark) { position:absolute; display:grid; place-items:center; width:27px; height:27px; border:1px solid currentColor; border-radius:50%; background:#07111dcc; font-size:18px; font-style:normal; font-weight:900; line-height:1; opacity:0; }
-.pet-battle-status-fx .shield-mark { left:50%; top:5%; color:#7dd3fc; box-shadow:0 0 13px #38bdf8; }
-.pet-battle-status-fx .evasion-mark { left:70%; top:51%; color:#c4b5fd; box-shadow:0 0 13px #a78bfa; }
-.pet-battle-status-fx .charge-mark { left:15%; top:24%; color:#facc15; box-shadow:0 0 13px #f59e0b; }
-.pet-battle-status-fx .armor-mark { left:68%; top:19%; color:#fb7185; box-shadow:0 0 13px #ef4444; }
-.pet-battle-status-fx .heal-block-mark { left:12%; top:60%; color:#fda4af; box-shadow:0 0 13px #fb7185; }
-.pet-battle-status-fx .reflect-mark { left:50%; top:60%; color:#d8b4fe; box-shadow:0 0 13px #a855f7; }
-.pet-battle-status-fx.is-shielded .shield-mark,.pet-battle-status-fx.is-evasive .evasion-mark,.pet-battle-status-fx.is-charged .charge-mark,.pet-battle-status-fx.is-armor-broken .armor-mark,.pet-battle-status-fx.is-heal-blocked .heal-block-mark,.pet-battle-status-fx.is-reflecting .reflect-mark { opacity:1; animation:pet-battle-status-pulse 1.8s ease-in-out infinite alternate; }
+.pet-battle-status-tags { position:absolute; inset-inline-end:0; bottom:0; display:flex; flex-direction:column; align-items:flex-end; gap:3px; max-width:100%; }
+.pet-battle-status-tag { display:flex; align-items:center; gap:3px; min-width:0; padding:2px 4px 2px 2px; border-radius:10px; background:#07111df2; color:#86efac; }
+.pet-battle-status-tag.is-harmful { color:#fda4af; }
+.pet-battle-status-tag b { display:grid; place-items:center; flex:none; width:clamp(12px,1.7vw,19px); aspect-ratio:1; border:1px solid currentColor; border-radius:50%; line-height:1; font-size:clamp(9px,1.25vw,13px); }
+.pet-battle-status-tag small { min-width:0; font-size:clamp(8px,1vw,11px); line-height:1.1; font-weight:700; text-align:start; }
 @keyframes pet-battle-burn { to { transform:translateY(-8px) scale(1.12); } }
-@keyframes pet-battle-status-pulse { to { transform:translateY(-4px); box-shadow:0 0 24px currentColor; } }
 @media(prefers-reduced-motion:reduce) {
-    .pet-battle-status-fx.is-burning .burn-flame,.pet-battle-status-fx.is-healing .heal-sign,
-    .pet-battle-status-fx.is-shielded .shield-mark,.pet-battle-status-fx.is-evasive .evasion-mark,
-    .pet-battle-status-fx.is-charged .charge-mark,.pet-battle-status-fx.is-armor-broken .armor-mark,
-    .pet-battle-status-fx.is-heal-blocked .heal-block-mark,.pet-battle-status-fx.is-reflecting .reflect-mark { animation:none; }
+    .pet-battle-status-fx.is-burning .burn-flame,.pet-battle-status-fx.is-healing .heal-sign { animation:none; }
     .pet-battle-status-fx.is-healing .heal-sign { opacity:1; }
 }
 @media(max-width:700px) { .pet-battle-rps :is([data-pet-rps],[data-team-action="rps"]) { min-width:0; padding:14px 10px; } :is(#petBattleRpsHands,#petTeamRpsHands) { font-size:1.1rem; } }
@@ -17348,6 +17351,10 @@ body.theme-dark .pet-power-badge { border-color:#fbbf2480; background:linear-gra
     height:clamp(156px,30vw,334px);
     margin-block-start:clamp(30px,4vw,44px);
 }
+.pet-team-model.has-element-aura::before,.pet-team-model.has-element-aura::after {
+    top:77%; width:min(88%,240px);
+}
+.pet-team-model > .pet-battle-cast { top:14%; overflow-wrap:anywhere; }
 .pet-team-formation:not(.pet-team-formation-preview) .pet-team-model > span[id^="petTeamArt"] {
     translate:0 clamp(16px,3vw,40px);
 }
@@ -17585,7 +17592,7 @@ body.theme-dark .pet-power-badge { border-color:#fbbf2480; background:linear-gra
     background: var(--surface-muted);
 }
 
-.pet-room-stake > div:not(.pet-team-room-identity,.pet-room-stake-actions) { display:grid; gap:.15rem; }
+.pet-room-stake > div:not(.pet-team-room-identity,.pet-room-stake-actions,.pet-room-stake-edit) { display:grid; gap:.15rem; }
 .pet-room-stake-actions { display:flex; justify-content:flex-end; flex-wrap:wrap; gap:.45rem; margin-inline-start:auto; }
 .pet-room-stake-actions:not(:has(> button:not([hidden]))) { display:none; }
 .pet-room-stake-actions button i { margin-inline-end:.25rem; }
@@ -17613,7 +17620,16 @@ body.theme-dark .pet-power-badge { border-color:#fbbf2480; background:linear-gra
     background: var(--surface-muted);
 }
 .pet-room-create h6,.pet-room-list h6 { margin: 0; }
-.pet-room-create .pet-room-stake { margin: 0; background: var(--surface); }
+.pet-room-create .pet-room-stake {
+    display:flex; justify-content:space-between; flex-wrap:nowrap;
+    margin:0; padding:.55rem .7rem; background:var(--surface);
+}
+.pet-room-create .pet-room-stake-edit,
+#petBattleDraftStake:not([hidden]) { flex-wrap:nowrap; white-space:nowrap; }
+.pet-room-create .pet-room-stake-edit input { width:clamp(3.75rem,17vw,5rem); }
+#petBattleRoom.in-combat .pet-battle-side > .pet-battle-model > svg.pet-model-crown { top:3%; }
+.pet-team-formation:not(.pet-team-formation-preview) .pet-team-slot > .pet-team-model > svg.pet-model-crown { top:8%; }
+#petBattleRoom:not(.in-combat) + #petBattleSetup:not([hidden]) { margin-block-start:.75rem; }
 .pet-battle-dialog .pet-room-create button[data-team-action="create"] {
     min-height: 42px;
     border-color: #e4bc72;

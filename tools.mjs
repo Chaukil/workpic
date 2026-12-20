@@ -1117,11 +1117,11 @@ test('eleven evolution branches unlock at ray level, finish at level 30', () => 
  const moves=new Set();
  const attackFor=(branch,level)=>petBattleSkill({form:attendancePetCatalog(branch)[level-1],level,branch});
  for(const [branch,level,effect] of [['gorilla',10,'nuclear'],['gorilla',30,'nuclear'],['bird',29,'feather'],['bird',30,'flame-feather'],
-     ['dino',30,'lightning'],['plant',30,'leaf'],['swamp',30,'venom'],['titanape',30,'double-slam'],['fish',30,'water-jet']]){
+     ['dino',30,'lightning'],['arthropod',30,'scorpion-laser'],['plant',30,'leaf'],['swamp',30,'venom'],['titanape',30,'double-slam'],['fish',30,'water-jet']]){
   assert.equal(attackFor(branch,level).effect,effect);
  }
  const ascendedAttacks={fish:'hammer',dino:'water-cleave',bird:'flame-feather',beast:'violet-crescent',
-  arthropod:'pincer',arctic:'lightning',savanna:'lightning',swamp:'tidal-serpents',plant:'leaf',gorilla:'wind',titanape:'double-slam'};
+  arthropod:'scorpion-laser',arctic:'lightning',savanna:'lightning',swamp:'tidal-serpents',plant:'leaf',gorilla:'wind',titanape:'double-slam'};
  assert.equal(attackFor('beast',40).motion,'double-slam');
  const ascendedNames=new Set();
  for(const [branch,effect] of Object.entries(ascendedAttacks)){
@@ -1661,7 +1661,13 @@ test('two-client battle escrow, hidden RPS, automatic fight, payout and refunds 
  const beforeBad=writes;use('a');await game.mutate('create',{...payload('a',statsA),stakeGrams:999999});assert.equal(writes,beforeBad,'failed reservation writes neither profile nor match');
  const roomReads=reads,roomWrites=writes;
  use('a');await game.mutate('create',{...payload('a',statsA),roomFlow:true,configureLater:true});const room=game.inspect().active;
- use('b',room);await game.mutate('accept',{...payload('b',statsB),element:'water',readyOnAccept:true});
+ use('b',room);
+ const guestWeightBeforeJoin=attendancePetView(profiles.get('b').attendancePet,clock).weightGrams;
+ await game.mutate('join');
+ assert.equal(battles.get(room).guestJoined,true);
+ assert.equal(battles.get(room).players.length,1,'entering the lobby does not lock a pet');
+ assert.equal(attendancePetView(profiles.get('b').attendancePet,clock).weightGrams,guestWeightBeforeJoin);
+ await game.mutate('accept',{...payload('b',statsB),element:'water',readyOnAccept:true});
  assert.equal(battles.get(room).status,'ready');
  assert.equal(battles.get(room).players.length,2);
  assert.deepEqual(battles.get(room).ready,{b:true});
@@ -1683,8 +1689,8 @@ test('two-client battle escrow, hidden RPS, automatic fight, payout and refunds 
  use('a',room);await game.mutate('claim');
  use('b',room);await game.mutate('claim');
  assert.deepEqual(battles.get(room).claims,{a:true,b:true});
- assert.equal(reads-roomReads,14,'the guest does not need a separate ready transaction');
- assert.equal(writes-roomWrites,14,'the guest accepts and becomes ready in the same transaction');
+ assert.equal(reads-roomReads,15,'joining adds only one room read and readiness still uses one transaction');
+ assert.equal(writes-roomWrites,15,'joining adds only one room write without touching the guest profile');
  const rematchWeights=['a','b'].map(uid=>attendancePetView(profiles.get(uid).attendancePet,clock).weightGrams);
  use('a',room);await game.mutate('rematch');
  assert.equal(battles.get(room).status,'finished','one request keeps the current result');
@@ -1713,8 +1719,14 @@ test('two-client battle escrow, hidden RPS, automatic fight, payout and refunds 
  assert.deepEqual(['a','b'].map(uid=>attendancePetView(profiles.get(uid).attendancePet,clock).weightGrams),nextWeights,'leaving refunds a reserved rematch stake');
  const priorWeights=['a','b'].map(uid=>attendancePetView(profiles.get(uid).attendancePet,clock).weightGrams);
  use('a');await game.mutate('create',{...payload('a',statsA),roomFlow:true});const waiting=game.inspect().active;
- use('b',waiting);await game.mutate('accept',payload('b',statsB));await game.mutate('ready');
- clock=battles.get(waiting).readyDeadline;
+ await game.mutate('ready',{stats:statsA,element:'wood'});
+ assert.deepEqual(battles.get(waiting).ready,{a:true});
+ assert.equal(battles.get(waiting).status,'invited','host can ready while the guest is still choosing');
+ use('b',waiting);await game.mutate('join');
+ await game.mutate('accept',{...payload('b',statsB),element:'water',readyOnAccept:true});
+ assert.deepEqual(battles.get(waiting).ready,{a:true,b:true});
+ assert.equal(battles.get(waiting).status,'rps','guest readiness advances directly to RPS');
+ clock=battles.get(waiting).rpsDeadline;
  use('a',waiting);await game.mutate('ready');assert.equal(battles.get(waiting).startedAt,null);
  await game.mutate('claim');use('b',waiting);await game.mutate('claim');
  assert.equal(battles.get(waiting).status,'expired');
@@ -1771,8 +1783,8 @@ test('2v2 alternates teams and applies every guardian assist only to a living te
 
 test('new and rebalanced guardians preserve useful solo turns and distinct team effects',()=>{
  const {petCraneDamage}=new Function(helperSource+'\nreturn {petCraneDamage};')();
- assert.deepEqual(petCraneDamage(100,20,.5,1,[80,80],true,false),[35,50]);
- assert.deepEqual(petCraneDamage(100,20,1,.5,[80,80],true,false),[105,10.5]);
+ assert.deepEqual(petCraneDamage(100,20,.5,1,[80,80],true,false),[42,60]);
+ assert.deepEqual(petCraneDamage(100,20,1,.5,[80,80],true,false).map(value=>Number(value.toFixed(2))),[120,12]);
  assert.ok(petCraneDamage(100,20,.5,1,[],false,true)[0]>50);
  const stats={attack:10,magic:10,defense:80,magicReduction:30,physicalReduction:30,dodge:1,luck:1,health:300};
  const fighter=(uid,element,overrides={})=>({uid,element,stats:{...stats,...overrides},statBudget:600,appearance:{level:1}});
@@ -1782,8 +1794,20 @@ test('new and rebalanced guardians preserve useful solo turns and distinct team 
  assert.ok(casts('stardeer').some(turn=>turn.healed>0));
  assert.ok(solo('cloudwhale',null,{attack:65,magic:1}).turns.some(turn=>turn.shieldExpiredHeal>0));
  const wolf=solo('shadowwolf').turns.find(turn=>turn.special==='shadowwolf'&&!turn.dodged);
- assert.ok(wolf.guardianDamage>=Number((wolf.damage*.08).toFixed(2)));
- assert.ok(wolf.guardianDamage<=Number((wolf.damage*.20).toFixed(2)));
+ assert.ok(wolf.guardianDamage>=Number((wolf.damage*.12).toFixed(2)));
+ assert.ok(wolf.guardianDamage<=Number((wolf.damage*.28).toFixed(2)));
+ const wolfTeams=['a','wolf','enemy','ally'].map((uid,index)=>fighter(uid,index===1?'shadowwolf':index===2?'qilin':null,index===2?{dodge:150,health:275}:{}));
+ const wolfAssist=Array.from({length:16},(_,seed)=>petBattleSimulation(wolfTeams,'a','wolf-assist-'+seed))
+  .find(match=>match.turns[0].shadowAssistUid==='wolf');
+ assert.ok(wolfAssist);
+ const assisted=wolfAssist.turns[0];
+ const normalWolfHit=Math.round((5+stats.attack*2+stats.magic*2)*100/(100+stats.defense)*100/(100+stats.physicalReduction*2)*1.20);
+ assert.equal(assisted.dodged,true);
+ assert.equal(assisted.damage,0);
+ assert.equal(assisted.shadowAssistDamage,normalWolfHit*.50);
+ assert.equal(assisted.reflectedUid,'wolf');
+ assert.equal(assisted.hp[0],wolfAssist.maxHp[0]);
+ assert.ok(!solo('shadowwolf').turns.some(turn=>turn.shadowAssistUid));
  const pacified=solo('baize').turns;
  const baizeCast=pacified.findIndex(turn=>turn.special==='baize');
  assert.equal(pacified[baizeCast].ultimateDelayed,undefined);
@@ -1804,7 +1828,7 @@ test('guardian timing delays each ultimate once and repays deferred damage acros
  const firstHit=cocoon.turns[0], nextHit=cocoon.turns[2];
  const round=value=>Number(value.toFixed(2));
  assert.ok(firstHit.deferred>0&&nextHit.deferred>0);
- assert.equal(firstHit.deferred,round((firstHit.damage+firstHit.deferred)*.15));
+ assert.equal(firstHit.deferred,round((firstHit.damage+firstHit.deferred)*.25));
  assert.equal(cocoon.turns[1].deferredPaid,round(firstHit.deferred/2));
  assert.equal(cocoon.turns[3].deferredPaid,round(firstHit.deferred-round(firstHit.deferred/2)+round(nextHit.deferred/2)));
  const escape=cocoon.turns.find(turn=>turn.special==='butterfly');
@@ -1855,13 +1879,21 @@ test('2v2 turn limit compares the percentage of team HP remaining',()=>{
 });
 
 test('2v2 guardian balance uses level-scaled skill values and displays the reflection cap',()=>{
- const {petTeamGuardianTraits,petQilinReflection,petUltimateDetail,petTeamSkillValue}=new Function(helperSource+
-  '\nreturn {petTeamGuardianTraits,petQilinReflection,petUltimateDetail,petTeamSkillValue};')();
+ const {petTeamGuardianTraits,petQilinReflection,petUltimateDetail,petTeamSkillValue,petTeamBalanceMultiplier}=new Function(helperSource+
+  '\nreturn {petTeamGuardianTraits,petQilinReflection,petUltimateDetail,petTeamSkillValue,petTeamBalanceMultiplier};')();
  const early=petTeamGuardianTraits(1), late=petTeamGuardianTraits(50);
  assert.equal(Number(petQilinReflection(1.245,0,late).toFixed(2)),.21);
  assert.equal(petQilinReflection(1.245,1,late),.40);
  assert.equal(petQilinReflection(1.245,1),.35);
  assert.ok(early.waterReduction<late.waterReduction);
+ assert.equal(petTeamBalanceMultiplier('butterfly',40),1);
+ assert.equal(petTeamBalanceMultiplier('butterfly',45),1.35);
+ const stats={attack:30,magic:30,defense:20,magicReduction:20,physicalReduction:20,dodge:20,luck:20,health:20};
+ const fighter=(uid,element)=>({uid,element,stats,appearance:{level:50}});
+ const players=[fighter('a','butterfly'),fighter('b',null),fighter('c',null),fighter('d',null)];
+ const baseHp=petBattleMaxHp(stats,players[0].appearance);
+ assert.equal(petBattleSimulation(players.slice(0,2),'a','balance-solo',true).maxHp[0],baseHp);
+ assert.equal(petBattleSimulation(players,'a','balance-team').maxHp[0],Number((baseHp*1.7).toFixed(2)));
  assert.ok(early.metalCritical>late.metalCritical);
  const displayed=Number((100*petQilinReflection(1.245,petUltimateTuning('qilin',50),late,petTeamSkillValue('qilin',50))).toFixed(2)).toLocaleString('vi-VN');
  assert.ok(petUltimateDetail('qilin',50,true).includes(`Phản ${displayed}% sát thương thực nhận trong 3 lượt`));
@@ -2220,11 +2252,16 @@ test('cloud pets migrate once and the server settles both profiles once without 
  const player=(profile,stats)=>({petId:attendancePetRecords(profile.attendancePet,clock)[0].id,element:'water',stats});
  const created=await battle('a',{action:'create',opponentUid:'b',stakeGrams:200,...player(a,{attack:60,defense:20,health:20})});
  const id=created.match.id;
+ const early=await battle('a',{action:'ready',id});
+ assert.equal(early.match.ready.a,true);
+ assert.equal(early.match.status,'invited');
+ const joined=await battle('b',{action:'join',id});
+ assert.equal(joined.match.guestJoined,true);
  const accepted=await battle('b',{action:'accept',id,readyOnAccept:true,...player(b,{attack:20,defense:70,health:10})});
  assert.equal(accepted.match.ready.b,true);
  assert.equal(documents.get('petProfiles/a').petBattleStatsByPet[created.match.players[0].petId].attack,60,'cloud battle stores selected stats for power ranking');
  assert.equal(documents.get('petProfiles/b').petBattleStatsByPet[accepted.match.players[1].petId].health,10);
- const {match}=await battle('a',{action:'ready',id});
+ const {match}=accepted;
  assert.equal(match.status,'fighting');
  assert.equal(match.winnerUid,'a');
  const end=deadline(match);
@@ -3005,10 +3042,11 @@ let jobDayOverridesList = [], stored = {overrideDate:'2026-11-04',note:'Keep thi
 let historyCalls = 0, denyWrite = false;
 const doc = (_, collection, id) => ({ collection, id });
 // Reproduce owner-based rules rejecting the read of a missing override.
+const uiPetBattles=new Map();
 let petRecord={uid:'me',attendancePet:{...newAttendancePet(Date.now()-7200000)}},petWrites=0,petReject=false,petFeedAnimations=0,petTransactions=0,petTransactionGate=null,petTransactionOptions=[];
 const runTransaction = async (_, callback, options) => {petTransactions++;petTransactionOptions.push(options);if(petTransactionGate)await petTransactionGate;return callback({
-    get: async ref => { if(ref.collection!=='users'||petReject)throw Object.assign(new Error('Missing or insufficient permissions.'),{code:'permission-denied'});return {exists:()=>true,data:()=>petRecord}; },
-    update: (ref,patch) => {check(ref.collection==='users'&&Object.keys(patch).join(',')==='attendancePet','pet updates only own profile pet state');petRecord={...petRecord,...patch};petWrites++;}
+    get: async ref => { if(ref.collection==='petBattles'){const room=uiPetBattles.get(ref.id);return {exists:()=>!!room,data:()=>room};} if(ref.collection!=='users'||petReject)throw Object.assign(new Error('Missing or insufficient permissions.'),{code:'permission-denied'});return {exists:()=>true,data:()=>petRecord}; },
+    update: (ref,patch) => {if(ref.collection==='petBattles'){uiPetBattles.set(ref.id,{...uiPetBattles.get(ref.id),...patch});return;} check(ref.collection==='users'&&Object.keys(patch).join(',')==='attendancePet','pet updates only own profile pet state');petRecord={...petRecord,...patch};petWrites++;}
 });};
 const setDoc = async (ref, patch, options) => {
     if (denyWrite) throw Object.assign(new Error('Missing or insufficient permissions.'), {code:'permission-denied'});
@@ -3304,7 +3342,7 @@ try {
     check([0,1].every(side=>{
      const model=document.getElementById('petBattleModel'+side),statusFx=document.getElementById('petBattleStatusFx'+side),statusStyle=getComputedStyle(statusFx);
      return statusFx.parentElement===model&&statusStyle.left==='50%'&&statusStyle.top==='55%'&&statusStyle.width!=='100%'
-      &&model.querySelector('.pet-battle-guardian-mark')&&statusFx.querySelector('.burn-flame')&&statusFx.querySelector('.heal-sign')&&statusFx.querySelector('.reflect-mark');
+      &&model.querySelector('.pet-battle-guardian-mark')&&statusFx.querySelector('.burn-flame')&&statusFx.querySelector('.heal-sign')&&statusFx.querySelector('.pet-battle-status-tags');
     }),'combat effects stay centered on each pet, with separate guardian icon badges');
     check(!document.getElementById('petBattleBotStart').hidden,'bot is ready to fight once the setup is complete');
     document.getElementById('petBattleClose').click();
@@ -3355,14 +3393,16 @@ try {
     check(!defeatBubble.hidden&&defeatBubble.textContent==='2 trận thua liên tiếp','defeat bubble shows the loss streak');
     renderPetHungerBubble(auraButton,attendancePetView({...defeatedPet,victoryAuraUntil:Date.now()-1001,defeatAuraUntil:Date.now()-1}));
     check(!auraButton.classList.contains('pet-victory-aura')&&!auraButton.classList.contains('pet-defeat-aura')&&!defeatBubble.textContent.includes('thua'),'result aura and message disappear after expiry');
-    const battleFixture={id:'ui-battle',status:'fighting',challengerUid:'me',opponentUid:'opponent',participantUids:['me','opponent'],players:[{...fightMe,element:'metal'},{...fightOther,element:'fire'}],stakeGrams:200,createdMs:Date.now(),startedAt:Date.now()-3000,claims:{},commits:{},reveals:{},...timeline};
-    const outgoing={...battleFixture,id:'ui-outgoing',status:'invited',players:[fightMe],turns:[],maxHp:[],startedAt:null,winnerUid:null,expiresAt:Date.now()+600000};
+    const battleFixture={id:'ui-battle',version:1,status:'fighting',challengerUid:'me',opponentUid:'opponent',participantUids:['me','opponent'],players:[{...fightMe,element:'metal'},{...fightOther,element:'fire'}],stakeGrams:200,createdMs:Date.now(),startedAt:Date.now()-3000,claims:{},commits:{},reveals:{},...timeline};
+    const outgoing={...battleFixture,id:'ui-outgoing',status:'invited',roomFlow:true,players:[fightMe],turns:[],maxHp:[],startedAt:null,winnerUid:null,expiresAt:Date.now()+600000};
     battleState.matches.set(outgoing.id,outgoing);PetBattleGame.open(outgoing.id);
     check(document.getElementById('petBattleDamage1').textContent===''&&!document.getElementById('petBattleSide1').classList.contains('is-hit'),'outgoing invite with missing opponent has no phantom damage or render error');
+    check(!document.getElementById('petBattleReady').hidden&&document.getElementById('petBattleReady').closest('#petBattleSide0'),'host can ready before the invited player enters');
+    check(document.getElementById('petBattleRoom').nextElementSibling.id==='petBattleSetup','room pet models precede guardian setup');
     const roomExit=document.getElementById('petBattleCancel');
     check(!roomExit.hidden&&roomExit.closest('#petBattleRoomIdentity')&&roomExit.querySelector('.bi-box-arrow-right'),'cancel shares the room number row and shows the exit icon');
     document.getElementById('petBattleDialog').close();
-    const incoming={...outgoing,id:'ui-incoming',challengerUid:'opponent',opponentUid:'me',participantUids:['opponent','me'],players:[{...fightOther,element:'fire'}]};
+    const incoming={...outgoing,id:'ui-incoming',guestJoined:true,challengerUid:'opponent',opponentUid:'me',participantUids:['opponent','me'],players:[{...fightOther,element:'fire'}]};
     const savedDirectory=usersDirectorySnapshot;
     usersDirectorySnapshot={docs:[{id:'opponent',data:()=>({uid:'opponent',displayName:'Rival',petBattleLocks:{'ui-incoming':{role:'challenger',peerUid:'me',createdAt:Date.now(),expiresAt:incoming.expiresAt}}})}]};
     PetBattleGame.sync();const inviteSnapshot=noteSnapshot;
@@ -3372,16 +3412,16 @@ try {
     const roomReady=document.getElementById('petBattleReady');
     check(document.getElementById('petBattleDialog').open&&battleState.active===incoming.id&&!roomReady.hidden&&roomReady.closest('#petBattleSide1')&&!document.getElementById('petBattleReject'),'recipient has one ready button beside their pet');
     check(document.getElementById('petBattleGuardianAdvice').hidden&&guardianButtons.every(button=>!button.classList.contains('is-recommended')&&!button.title.includes('Chu Tước')),'human-duel setup hides opponent-specific guardian recommendations and matchup hints');
-    document.getElementById('petBattleClose').click();inviteSnapshot({id:incoming.id,exists:()=>true,data:()=>incoming});
+    document.getElementById('petBattleDialog').close();inviteSnapshot({id:incoming.id,exists:()=>true,data:()=>incoming});
     check(!document.getElementById('petBattleDialog').open,'repeat snapshots do not repeatedly reopen dismissed invitations');
     document.getElementById('petBattleViewInvite').click();check(document.getElementById('petBattleDialog').open,'banner reopens invitation after dismissal');
     inviteSnapshot({id:incoming.id,exists:()=>true,data:()=>({...incoming,status:'rps',players:[fightOther,fightMe]})});
     check(!document.getElementById('petBattleInvite').open&&!document.getElementById('petBattleRps').hidden,'acceptance clears invite and shows RPS without a combat turn');
     check(document.getElementById('petBattleHp0').hidden&&document.getElementById('petBattleGuardianMark0').hidden,'human-duel waiting room keeps health and guardian identity hidden');
     check(modelViews.get('petBattleModel0')?.view.displayName===fightOther.petName&&modelViews.get('petBattleModel0')?.view.form.kind===fightOther.appearance.form.kind&&modelViews.get('petBattleModel1')?.view.displayName===fightMe.petName&&modelViews.get('petBattleModel1')?.view.form.kind===fightMe.appearance.form.kind,'accepted invitation renders the challenger pet and recipient pet on their correct sides');
-    document.getElementById('petBattleClose').click();
-    const battleSelect=document.getElementById('petBattleMatches');battleSelect.value=incoming.id;battleSelect.dispatchEvent(new Event('change'));
-    check(document.getElementById('petBattleDialog').open&&!document.getElementById('petBattleRps').hidden&&document.getElementById('petBattleDamage0').textContent===''&&document.getElementById('petBattleDamage1').textContent==='','reopening accepted room from match selector is safe before either RPS move');
+    document.getElementById('petBattleDialog').close();
+    PetBattleGame.open(incoming.id);
+    check(document.getElementById('petBattleDialog').open&&!document.getElementById('petBattleRps').hidden&&document.getElementById('petBattleDamage0').textContent===''&&document.getElementById('petBattleDamage1').textContent==='','reopening an accepted room is safe before either RPS move');
     for(const commits of [{opponent:'pending-hash'},{opponent:'pending-hash',me:'pending-hash'}]){
         inviteSnapshot({id:incoming.id,exists:()=>true,data:()=>({...incoming,status:'rps',players:[fightOther,fightMe],commits})});
         check(document.getElementById('petBattleDamage0').textContent===''&&document.getElementById('petBattleDamage1').textContent==='','RPS commits never render nonexistent damage');
@@ -3389,12 +3429,13 @@ try {
     usersDirectorySnapshot=savedDirectory;
     battleState.matches.set('ui-countdown',{...battleFixture,id:'ui-countdown',startedAt:Date.now()});PetBattleGame.open('ui-countdown');
     check(document.getElementById('petBattleDamage0').textContent===''&&document.getElementById('petBattleDamage1').textContent==='','fight countdown has no damage before the first turn');
+    battleFixture.startedAt=Date.now()-3000;
     battleState.matches.set('ui-battle',battleFixture);PetBattleGame.open('ui-battle');
     check(!document.getElementById('petBattleRoom').hidden&&battleState.models.length===2,'accepted battle displays both pet renderers');
     check(document.getElementById('petBattleRoom').classList.contains('is-human-duel')&&!document.getElementById('petBattleHp0').hidden&&!document.getElementById('petBattleHpText1').hidden&&!document.getElementById('petBattleGuardianMark0').hidden&&document.getElementById('petBattleGuardianMark0').textContent==='⚔'&&!document.getElementById('petBattleStats0').textContent.includes('Bạch Hổ')&&!document.getElementById('petBattleStats1').textContent.includes('Chu Tước'),'human fights show HP and guardian icons while keeping guardian names out of labels');
     const fightPlay=petBattlePlayback(battleFixture);
     check(Number(document.getElementById('petBattleHp0').value)===Math.round(fightPlay.hp[0])&&Number(document.getElementById('petBattleHp1').value)===Math.round(fightPlay.hp[1])
-     &&document.getElementById('petBattleHpText0').textContent===Math.round(fightPlay.hp[0]).toLocaleString('vi-VN')+' / '+Math.round(battleFixture.maxHp[0]).toLocaleString('vi-VN')+' HP','room HP bar and label round displayed values while following the shared turn timeline');
+     &&document.getElementById('petBattleHpText0').textContent===petBattleAmount(Math.round(fightPlay.hp[0]))+' / '+petBattleAmount(Math.round(battleFixture.maxHp[0]))+' HP','room HP bar and label round displayed values while following the shared turn timeline');
     check(!document.getElementById('petBattlePower0').textContent.includes(',')&&document.getElementById('petBattlePower0').textContent===petPowerLabel(Math.round(Number(document.getElementById('petBattlePower0').textContent.replaceAll('.','')))),'battle power badge displays a whole-number value');
     check(document.getElementById('petBattleDialog').scrollWidth<=document.getElementById('petBattleDialog').clientWidth+1,'battle room has no horizontal clipping');
     check(document.querySelector('.pet-battle-skill')?.classList.contains('skill-fire'),'dinosaur attack has its own elemental visual');
@@ -3404,7 +3445,7 @@ try {
     PetBattleGame.open('ui-battle');
     const revealFixture={...battleFixture,id:'ui-rps-result',firstUid:'me',introMs:5000,startedAt:Date.now(),reveals:{me:{choice:'rock'},opponent:{choice:'scissors'}}};
     battleState.matches.set(revealFixture.id,revealFixture);PetBattleGame.open(revealFixture.id);
-    check(!document.getElementById('petBattleRpsReveal').hidden&&document.getElementById('petBattleRpsWinner').textContent.includes('Trainer')&&document.getElementById('petBattleRpsHands').textContent.includes('✌'),'RPS reveal shows both hands and first attacker');
+    check(!document.getElementById('petBattleRpsReveal').hidden&&document.getElementById('petBattleRpsWinner').textContent==='THẮNG','RPS reveal shows the local winner before combat');
     check(petBattlePlayback(revealFixture).count===0&&document.getElementById('petBattleRpsCountdown').textContent.includes('5'),'five second reveal precedes combat');
     const readyFixture={...battleFixture,id:'ui-ready',roomFlow:true,status:'ready',startedAt:null,turns:[],maxHp:[],winnerUid:null,ready:{me:true},readyDeadline:Date.now()+120000};
     battleState.matches.set(readyFixture.id,{...readyFixture,ready:{opponent:true}});PetBattleGame.open(readyFixture.id);
@@ -3416,8 +3457,9 @@ try {
     check(exitDialog.open&&document.getElementById('petBattleExitWinner').textContent.length>0,'finished room automatically opens a result form');
     document.getElementById('petBattleStay').click();
     check(!exitDialog.open&&document.getElementById('petBattleDialog').open,'stay closes only the result form');
-    done.claims={me:true};PetBattleGame.open(done.id);document.getElementById('petBattleFinish').click();
+    done.claims={me:true};uiPetBattles.set(done.id,done);PetBattleGame.open(done.id);document.getElementById('petBattleFinish').click();
     document.getElementById('petBattleExitConfirm').click();
+    await new Promise(resolve=>setTimeout(resolve,0));
     check(!document.getElementById('petBattleDialog').open&&!battleState.matches.has(done.id),'finish clears room after own payout');
     check(document.getElementById('petBattleLobby').open&&![...document.getElementById('petBattleMatches').options].some(option=>option.value===done.id),'finished room returns to lobby and no longer appears in list');
     PetBattleGame.open('ui-battle');
@@ -3666,12 +3708,14 @@ if(process.argv.includes('--pet')||process.argv.includes('--pet-portraits')) awa
   code=code.replace(`import('${moduleUrl}')`,'Promise.resolve(THREE)').replace('return {start,stop,update,preview,thumbnail,','return {inspect:()=>state,start,stop,update,preview,thumbnail,');
   const script=`import * as THREE from './${moduleFile}';
 ${shared}
-${source.slice(source.indexOf('const PET_ASCENDED_IMPACTS='),source.indexOf('function placePetProjectileFx('))}
+${source.slice(source.indexOf('function appendPetAttackFx('),source.indexOf('function appendPetMeleeFx('))}
 const renderAttendancePet=()=>{};
+const createPetCrown=()=>null;
 ${code}
 try {
  const check=(ok,message)=>{if(!ok)throw Error(message)};
  const MOBILE_BATTLE_MODE=${process.argv.includes('--pet-mobile')};
+ const COMBAT_MODE=${process.argv.includes('--pet-combat')||process.argv.includes('--pet-scorpion')};
  if(PORTRAITS_MODE){
   const renderer=createAttendancePet3D('attendancePetSwimmer','attendancePetArt',null,'portrait');
   renderer.start();
@@ -3715,6 +3759,92 @@ try {
   }
   renderer.stop();
   document.body.innerHTML='<pre id="pet-result">PASS:'+atlas.toDataURL('image/webp',.84).split(',')[1]+'</pre>';
+ } else if(COMBAT_MODE){
+ const now=Date.now(),pet={...newAttendancePet(now-7200000),lastCheckinAt:now,branch:'arthropod'};
+ const base=attendancePetView({...pet,checkins:290},now);
+ const ascended=attendancePetView({...pet,checkins:390},now);
+ const stage=document.createElement('div');
+ stage.style.cssText='position:relative;width:360px;height:210px';
+ stage.innerHTML='<div id="scorpion-left" class="pet-battle-model" style="width:160px;height:210px"><span id="scorpion-art"></span></div><div id="scorpion-target" style="position:absolute;right:0;top:0;width:140px;height:210px"></div>';
+ document.body.appendChild(stage);
+ const fighter=createAttendancePet3D('scorpion-left','scorpion-art',null,'arena');
+ fighter.start();fighter.update(base);
+ const state=fighter.inspect();
+ await state.ready;
+ check(state.renderer,'scorpion renders with WebGL');
+ const frame=(s)=>{cancelAnimationFrame(s.raf);s.last=0;s.frame(performance.now()+70);cancelAnimationFrame(s.raf);};
+ for(const view of [base,ascended]){
+  fighter.update(view);
+  fighter.duelPose({inCombat:true,facing:0,attackAt:Date.now(),skill:petBattleSkill(view)});
+  frame(state);
+  check(Math.abs(state.model.rotation.y)<.01,'attacker faces horizontally right');
+  const origins=[0,1,2].map(index=>fighter.projectileScreen(index));
+  check(origins.every(point=>Number.isFinite(point?.x)&&Number.isFinite(point?.y))&&new Set(origins.map(point=>point.x+':'+point.y)).size===3,'three distinct model tail tips project onto the screen');
+  const fx=document.createElement('div');fx.className='pet-battle-skill';
+  appendPetAttackFx(fx,petBattleSkill(view),0);stage.appendChild(fx);
+  const target=document.getElementById('scorpion-target');
+  placePetProjectileFx(fx,fighter,stage,document.getElementById('scorpion-left'),target,true);
+  const bounds=stage.getBoundingClientRect(),hit=target.getBoundingClientRect(),rays=[...fx.querySelectorAll('.pet-scorpion-ray')];
+  check(rays.length===3&&rays.every(ray=>{
+   const read=key=>parseFloat(ray.style.getPropertyValue(key)),length=read('--beam-length'),angle=read('--beam-angle');
+   const x=bounds.left+read('--strike-x')+Math.cos(angle)*length;
+   const y=bounds.top+read('--strike-y')+Math.sin(angle)*length;
+   return Math.abs(x-hit.left-hit.width/2)<1&&Math.abs(y-hit.top-hit.height/2)<1;
+  }),'all three violet beams start at their tail and converge on the defender');
+  fx.remove();
+ }
+ fighter.duelPose({inCombat:true,facing:Math.PI});
+ frame(state);check(Math.abs(state.model.rotation.y-Math.PI)<.01,'other side faces horizontally left');
+ fighter.duelPose({inCombat:false,facing:Math.PI});
+ frame(state);check(Math.sin(state.model.rotation.y)<-.8,'waiting-room pet faces the camera');
+ const tiger=attendancePetView({...pet,branch:'beast',checkins:390},now);
+ fighter.update(tiger);
+ const castAt=Date.now();
+ fighter.duelPose({inCombat:true,facing:0,attackAt:castAt,skill:petBattleSkill(tiger),meleeOffset:{x:120,y:0}});
+ const arms=state.rig.filter(({mesh})=>mesh.userData.crescentRest!==undefined).map(({mesh})=>mesh);
+ check(arms.length===2,'Bạch Hổ has two mounted crescent blades');
+ const sample=age=>{
+  const clock=Date.now;
+  try{Date.now=()=>castAt+age;frame(state);}finally{Date.now=clock;}
+  return new Map(arms.map(arm=>{
+   const grip=arm.userData.weaponGrip;
+   const hand=grip.position.clone().applyEuler(arm.rotation).add(arm.position);
+   const tip=new THREE.Vector3(-.31,1.18,0).multiply(grip.scale).applyEuler(grip.rotation)
+    .add(grip.position).applyEuler(arm.rotation).add(arm.position);
+   return [arm.userData.weaponSide,{hand,tip}];
+  }));
+ };
+ const held=sample(0),wound=sample(310),first=sample(590),second=sample(720);
+ check([...held.values()].every(({hand,tip})=>tip.x<hand.x-.35),'both crescent tips point behind their fists in the held stance');
+ check(wound.get(1).hand.x>wound.get(-1).hand.x+.65&&wound.get(1).tip.y>wound.get(1).hand.y+.35
+  &&wound.get(1).tip.x<wound.get(1).hand.x-.35,
+  'lead hand lifts while the crescent still points behind the fist');
+ check(wound.get(1).hand.y-first.get(1).hand.y>.45&&first.get(1).tip.y<first.get(1).hand.y-.2,
+  'lead crescent cuts diagonally downward first');
+ check(second.get(-1).hand.x>first.get(-1).hand.x+.5&&second.get(-1).tip.y<second.get(-1).hand.y-.15,
+  'trailing crescent follows from behind on the second beat');
+ fighter.duelPose({inCombat:true,facing:Math.PI,attackAt:castAt,skill:petBattleSkill(tiger),meleeOffset:{x:-120,y:0}});
+ const mirror=sample(310);
+ check(mirror.get(-1).hand.x>mirror.get(1).hand.x+.65,'the visible hand leads when facing the other way');
+ fighter.duelPose({inCombat:true,facing:0,attackAt:castAt,criticalAt:castAt+480,skill:petBattleSkill(tiger)});
+ sample(200);const arenaScale=state.model.scale.x;
+ sample(880);check(Math.abs(state.model.scale.x-arenaScale)<1e-8,'Bạch Hổ stays the same size during a critical strike');
+ fighter.stop();stage.remove();
+ const preview=document.createElement('div');preview.id='attendancePetPreview';preview.style.cssText='width:300px;height:220px';document.body.appendChild(preview);
+ AttendancePet3D.start();AttendancePet3D.update(base);
+ const attendance=AttendancePet3D.inspect();await attendance.ready;
+ AttendancePet3D.preview(true);
+ frame(attendance);check(Math.sin(attendance.model.rotation.y)<-.8,'attendance preview faces the camera');
+ AttendancePet3D.update(tiger);
+ frame(attendance);const idleScale=attendance.model.scale.x;
+ AttendancePet3D.castSkill(petBattleSkill(tiger));
+ const previewAt=attendance.previewAttack.attackAt,clock=Date.now;
+ for(const age of [310,630,900,1150,1250]){
+  try{Date.now=()=>previewAt+age;frame(attendance);}finally{Date.now=clock;}
+  check(Math.abs(attendance.model.scale.x-idleScale)<1e-8,'preview size stays fixed at '+age+'ms');
+ }
+ AttendancePet3D.stop();
+ document.body.innerHTML='<pre id="pet-result">PASS: scorpion tail lasers, Bạch Hổ descending cut and facing directions</pre>';
  } else {
  AttendancePet3D.start();
  let now=Date.now(),pet={...newAttendancePet(now-7200000),lastCheckinAt:now};
@@ -3849,6 +3979,12 @@ try {
   const base=attendancePetView({...pet,branch,checkins:290},now);
   const ascended=attendancePetView({...pet,branch,checkins:390},now);
   teamRenderer.update(base);
+  if(branch==='arthropod'){
+   check(team.projectileOrigins.length===3,'level 30 scorpion has three projectile origins');
+   teamRenderer.update(ascended);
+   check(team.projectileOrigins.length===3&&petBattleSkill(ascended).effect==='scorpion-laser','ascended scorpion fires from three tails');
+   continue;
+  }
   const bodyParts=team.model.children.filter(part=>!part.userData.weaponSide).map(part=>part.type);
   teamRenderer.update(ascended);
   if(branch==='dino')check(team.model.children.some(part=>part.isInstancedMesh&&part.count===96),'Thanh Long level 40 uses new dragon armor geometry');

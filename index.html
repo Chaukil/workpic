@@ -67,9 +67,8 @@
     <link rel="icon"
         href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><text y='14' font-size='14'>📅</text></svg>">
     <style>
-        .noel-room-decor > .noel-ribbon-tree { width: 118px; height: 181px; }
         .noel-room-decor > .noel-golden-deer {
-            left: 111px;
+            left: 130px;
             height: 99px;
             animation: deer-walk 6s ease-in-out infinite alternate;
         }
@@ -77,7 +76,6 @@
         .deer-step { animation: deer-stride .36s ease-in-out infinite alternate; }
         .reverse-step { animation-direction: alternate-reverse; }
         .deer-bob { animation: deer-bounce .36s ease-in-out infinite alternate; }
-        .pine-glow { animation: pine-twinkle 1.8s ease-in-out infinite; }
         @keyframes deer-walk { to { transform: translateX(clamp(0px, 100vw - 225px, 250px)); } }
         @keyframes deer-turn {
             0%, 100% { transform: scaleX(-1); }
@@ -85,7 +83,6 @@
         }
         @keyframes deer-stride { from { transform: rotate(-19deg); } to { transform: rotate(19deg); } }
         @keyframes deer-bounce { to { transform: translateY(-4px); } }
-        @keyframes pine-twinkle { 0%, 100% { opacity: .28; } 45% { opacity: 1; } }
         @media (prefers-reduced-motion: reduce) {
             body .noel-room-decor * { animation: none !important; }
         }
@@ -2449,21 +2446,21 @@ Thứ 6 hàng tuần gửi báo cáo cho sếp."></textarea>
                     <li><strong>Thanh Long · Long Vũ Tái Sinh</strong><span>+4% HP tối đa. Hồi HP ngay và hồi thêm mạnh trong hai lượt kế tiếp.</span></li>
                     <li><strong>Chu Tước · Liệt Diễm Tam Thức</strong><span>Đòn trúng gây Thiêu Đốt 1,5% HP tối đa của mục tiêu ngay lập tức. Đòn đặc biệt cộng thêm Thiêu Đốt 9% HP hiện tại. Không tính theo lượt.</span></li>
                     <li><strong>Huyền Vũ · Huyền Giáp Hộ Thân</strong><span>Giảm 6% sát thương nhận và tạo khiên bằng 10% HP tối đa trước khi tính hệ số cấp. Sau cấp 30, hai mức cơ bản tăng dần lên 9% và 14% ở cấp 50. Trong hai lượt đối thủ tấn công, chặn một đòn đến giới hạn khiên.</span></li>
-                    <li><strong>Bạch Hổ · Hổ Gầm Trời</strong><span>Tăng 12 điểm phần trăm chí mạng; yếu trước né tránh và khiên. Hai đòn trúng tiếp theo chắc chắn chí mạng với hệ số tăng thêm.</span></li>
+                    <li><strong>Bạch Hổ · Hổ Gầm Trời</strong><span>Tăng cơ hội chí mạng theo cấp và chế độ. Hai đòn trúng tiếp theo chắc chắn chí mạng với hệ số tăng thêm.</span></li>
                     <li><strong>Cửu Vĩ Hồ · Cửu Ảnh Mê Tung</strong><span>Có 8% né đòn. Mỗi lần bị trúng tăng thêm 2,5 điểm phần trăm né (tối đa cộng thêm 30%). Trong hai lượt đối thủ tấn công, tăng né. Né thành công hồi HP và xóa Thiêu Đốt.</span></li>
                     <li><strong>Tỳ Hưu · Kim Giáp Tụ Tài · Thủ</strong><span>Tích trữ theo cấp: bắt đầu 22% sát thương gây ra, tối đa bằng 13% HP tối đa. Đòn đặc biệt chuyển lượng tích trữ thành khiên, tối đa bằng 24% HP tối đa. Lần đầu khiên của bản thân vỡ, hồi 1% HP tối đa nếu còn sống.</span></li>
                     <li><strong>Griffin · Thiên Ưng Liệt Trảo</strong><span>Tăng 15% sát thương gây ra. Phá giáp trong hai đòn tiếp theo. Phòng thủ có thể xuống âm.</span></li>
                     <li><strong>Cerberus · Tam Đầu U Minh Viêm</strong><span>Đòn trúng giảm hiệu quả hồi máu của đối thủ ngay lập tức và duy trì trong suốt trận. Cắn hai lần. Mỗi cú tính né và chí mạng riêng.</span></li>
-                    <li><strong>Bạch Trạch · Đoạn Nhịp</strong><span>Thấu Chiêu: ghi nhớ nhịp tung chiêu của đối thủ sau khi họ dùng tuyệt chiêu. Lùi tuyệt chiêu kế tiếp của mục tiêu đã ghi nhớ thêm 1 lượt đánh. Mỗi chu kỳ tuyệt chiêu của mục tiêu chỉ bị lùi một lần. Nếu không thể lùi tuyệt chiêu, giảm 8% sát thương đòn trúng kế tiếp của mục tiêu.</span></li>
-                    <li><strong>Huyền Điệp · Thoát Kén</strong><span>Kén Mộng: trì hoãn 15% sát thương nhận từ đòn trúng sau khi trừ khiên, chia đều vào hai lượt đánh kế tiếp của bản thân. Xóa một nửa sát thương còn nợ trước khi trừ HP của lượt này.</span></li>
-                    <li><strong>Quỳ Ngưu · Lôi Ấn Chấn Địa</strong><span>Mỗi đòn trúng tích một Lôi Ấn, tối đa hai ấn. Khi tuyệt chiêu trúng, tiêu các Lôi Ấn đã tích. Mỗi ấn cộng thêm 20% sát thương phép của đòn đánh.</span></li>
-                    <li><strong>Kim Giáp Hạc · Đổi Mũi</strong><span>Ghi nhớ loại sát thương chiếm phần lớn trong hai đòn trúng gần nhất. Chuyển 30% sát thương gốc của loại chiếm phần lớn sang loại kia. Nếu chưa ghi nhớ hoặc đổi làm giảm sát thương, tăng 5% sát thương của đòn.</span></li>
+                    <li><strong>Bạch Trạch · Đoạn Nhịp</strong><span>Thấu Chiêu: ghi nhớ nhịp tung chiêu của đối thủ sau khi họ dùng tuyệt chiêu. Lùi tuyệt chiêu kế tiếp của mục tiêu đã ghi nhớ thêm 1 lượt đánh. Mỗi chu kỳ tuyệt chiêu của mục tiêu chỉ bị lùi một lần. Nếu không thể lùi tuyệt chiêu, giảm 15% sát thương đòn trúng kế tiếp của mục tiêu. Đòn tuyệt chiêu trúng gây thêm 3% HP tối đa của mục tiêu.</span></li>
+                    <li><strong>Huyền Điệp · Thoát Kén</strong><span>Kén Mộng: trì hoãn 25% sát thương nhận từ đòn trúng sau khi trừ khiên, chia đều vào hai lượt đánh kế tiếp của bản thân. Xóa 90% sát thương còn nợ trước khi trừ HP của lượt này. Nếu đòn tuyệt chiêu trúng, gây thêm sát thương bằng ba lần phần đã xóa. Trong 2v2, sát thương thêm tối thiểu tăng dần sau cấp 40, lên 4,5% HP tối đa mục tiêu ở cấp 50.</span></li>
+                    <li><strong>Quỳ Ngưu · Lôi Ấn Chấn Địa</strong><span>Mỗi đòn trúng tích một Lôi Ấn, tối đa hai ấn. Khi tuyệt chiêu trúng, tiêu các Lôi Ấn đã tích. Ấn đầu cộng 30% sát thương phép, ấn thứ hai cộng thêm 10%.</span></li>
+                    <li><strong>Kim Giáp Hạc · Đổi Mũi</strong><span>Tăng 10% sát thương và bỏ qua 25% kháng của loại sát thương chính của mỗi đòn. Ghi nhớ loại sát thương chiếm phần lớn trong hai đòn trúng gần nhất. Chuyển 30% sát thương gốc của loại chiếm phần lớn sang loại kia. Đòn tuyệt chiêu tăng thêm 20% sát thương. Nếu chưa ghi nhớ hoặc đổi làm giảm sát thương, giữ loại sát thương ban đầu.</span></li>
                     <li><strong>Tất Phương · Hỏa Vũ Bùng Sáng</strong><span>Mỗi hai đòn trúng cùng mục tiêu tích một Hỏa Vũ, tối đa hai. Tuyệt chiêu trúng gây thêm 2% HP tối đa của mục tiêu, cộng 1% mỗi Hỏa Vũ đã tích và tiêu hết dấu.</span></li>
-                    <li><strong>Ảnh Lang · Song Ảnh Truy Kích</strong><span>Mỗi đòn bị né tích một Ảnh Ấn, tối đa hai. Khi tuyệt chiêu trúng, truy kích bằng 8% sát thương thực nhận của đòn chính, cộng 6 điểm phần trăm mỗi Ấn, tối đa 20%. Tiêu hết ấn.</span></li>
+                    <li><strong>Ảnh Lang · Song Ảnh Truy Kích</strong><span>Tăng 20% sát thương đòn đánh. Mỗi đòn bị né tích một Ảnh Ấn, tối đa hai. Khi tuyệt chiêu trúng, truy kích bằng 12% sát thương thực nhận của đòn chính, cộng 8 điểm phần trăm mỗi Ấn, tối đa 28%. Tiêu hết ấn. Nếu tuyệt chiêu bị né, dời truy kích sang đòn trúng kế tiếp với nửa sức mạnh. Trong 2v2, khi đối thủ né trọn đòn của đồng đội, Ảnh Lang còn sống truy kích một lần bằng 50% sát thương đòn thường của mình.</span></li>
                     <li><strong>Tinh Lộc · Trung lập</strong><span>Tích ấn để chắn đòn hoặc gây thêm sát thương. Tuyệt chiêu gỡ một hiệu ứng xấu và hồi máu cho đồng đội trong 2v2. Mỗi Tinh Ấn tiêu hồi 1% HP tối đa của bản thân, tối đa 2%.</span></li>
                     <li><strong>Vân Kình · Trung lập</strong><span>Tích sóng khi chịu đòn, sau đó đánh trả và hồi máu. Tuyệt chiêu tạo khiên cho bản thân và đồng đội trong 2v2. Sau hai lượt đối thủ tấn công, khiên còn lại hết hạn và hồi HP bằng nửa giá trị còn lại, tối đa 2% HP tối đa.</span></li>
                     <li><strong>Nhân Mã · Thiên Mã Hộ Thể</strong><span>Giảm 4% sát thương nhận; khi HP dưới 50%, tổng giảm sát thương tăng lên 6%. Tạo khiên trong hai lượt, giảm thêm 8% sát thương nhận khi khiên còn. Hồi 1% HP tối đa khi khiên vỡ.</span></li>
-                    <li><strong>Kỳ Lân · Lân Giáp Phản Chấn · Công</strong><span>Phản sát thương thực nhận theo cấp. Sát thương phản không thể chí mạng. Tuyệt chiêu tăng phản sát thương trong ba lượt đối thủ tấn công.</span></li>
+                    <li><strong>Kỳ Lân · Lân Giáp Phản Chấn · Công</strong><span>Phản sát thương thực nhận theo cấp. Sát thương phản không thể chí mạng. Tuyệt chiêu tăng phản sát thương của Kỳ Lân. Trong 2v2, đồng đội được phản lại 10% HP thực mất từ đòn gây sát thương kế tiếp.</span></li>
                     <li><strong>Tương sinh và tương khắc</strong><span>Mộc sinh Hỏa, Hỏa sinh Thổ, Thổ sinh Kim, Kim sinh Thủy, Thủy sinh Mộc. Mộc khắc Thổ, Hỏa khắc Kim, Thổ khắc Thủy, Kim khắc Mộc, Thủy khắc Hỏa. Nhân Mã và Kỳ Lân thuộc Thổ. Bên được tương sinh nhận +1% toàn bộ chỉ số. Bên bị khắc chịu −1% toàn bộ chỉ số.</span></li>
                     <li><strong>Cân bằng hộ mệnh</strong><span>Cường độ tuyệt chiêu thay đổi theo cấp, đạt mức cao nhất ở cấp 40. Chọn hộ mệnh trong phòng đấu để xem thông số theo cấp hiện tại.</span></li>
                     <li><strong>Điểm phân bổ theo cấp</strong><span>Cấp 1 có 100 điểm. Từ cấp 2 đến 9, mỗi cấp thêm 1 điểm. Từ cấp 10 đến 30, mỗi cấp thêm 2 điểm. Từ cấp 31 đến 40, mỗi cấp thêm 3 điểm. Cấp 40 mở hình thái tiến hóa cuối.</span></li>
@@ -2473,7 +2470,7 @@ Thứ 6 hàng tuần gửi báo cáo cho sếp."></textarea>
                     <li><strong>Giảm sát thương vật lý</strong><span>Phần vật lý nhân thêm 100 ÷ (100 + 2 × điểm giảm vật lý của bên đỡ).</span></li>
                     <li><strong>Giảm sát thương phép</strong><span>Phần phép nhân thêm 100 ÷ (100 + 2 × điểm giảm phép của bên đỡ).</span></li>
                     <li><strong>Né đòn</strong><span>Mỗi điểm cho 0,5 điểm phần trăm cơ hội né toàn bộ đòn, tối đa 40%.</span></li>
-                    <li><strong>Chí mạng</strong><span>Mỗi điểm cho 0,5 điểm phần trăm cơ hội chí mạng, tối đa 35%. Bạch Hổ được cộng 12 điểm phần trăm; tuyệt chiêu bảo đảm chí mạng ×1,6 trong 2 lượt đánh. Các thần thú khác chí mạng nhân 1,5.</span></li>
+                    <li><strong>Chí mạng</strong><span>Mỗi điểm cho 0,5 điểm phần trăm cơ hội chí mạng, tối đa 35%. Bạch Hổ tăng cơ hội chí mạng theo cấp và chế độ. Tuyệt chiêu bảo đảm chí mạng cho hai đòn trúng kế tiếp. Các thần thú khác chí mạng nhân 1,5.</span></li>
                     <li><strong>Máu</strong><span>HP tối đa cơ bản = 500 + 100 × (cấp − 1) + 9 × điểm máu.</span></li>
                     <li><strong>Sát thương cuối cùng</strong><span>Cộng phần vật lý và phép sau khi giảm, tính chí mạng nếu có rồi làm tròn. Đòn trúng gây ít nhất 1 HP, đòn bị né gây 0 HP.</span></li>
                     <li><strong>Lưu phân bổ chỉ số</strong><span>Chỉ số tự lưu trên trình duyệt này cho từng thú cưng.</span></li>
@@ -2489,7 +2486,7 @@ Thứ 6 hàng tuần gửi báo cáo cho sếp."></textarea>
         <div class="pet-battle-invite-details"><span id="petBattleInviteMode"></span><span id="petBattleInviteStake"></span></div>
         <p id="petBattleInviteError" role="status"></p>
         <div class="pet-battle-invite-actions">
-            <button type="button" id="petBattleViewInvite">Tham gia</button>
+            <button type="button" id="petBattleViewInvite">Vào phòng</button>
             <button type="button" id="petBattleRejectInvite" class="is-secondary">Từ chối</button>
             <button type="button" id="petBattleSnoozeInvite" class="is-quiet">Để sau</button>
         </div>
@@ -2577,6 +2574,22 @@ Thứ 6 hàng tuần gửi báo cáo cho sếp."></textarea>
                 <small id="petBattleBotRecovery"></small>
             </div>
         </div>
+        <section id="petBattleRoom" class="pet-battle-room" hidden>
+            <div id="petBattleRpsReveal" class="pet-battle-rps-reveal" hidden><div id="petBattleRpsHands"></div><strong id="petBattleRpsWinner"></strong><small id="petBattleRpsCountdown"></small></div>
+            <p id="petBattlePhase" class="pet-battle-note"></p>
+            <div class="pet-battle-arena">
+                <div class="pet-battle-side" id="petBattleSide0" data-team-side="0"><h6 id="petBattleName0"></h6><small id="petBattleStats0"></small><span id="petBattlePower0" class="pet-power-badge"></span><span id="petBattleReady0" class="pet-battle-ready-tag" role="status" hidden></span><div id="petBattleModel0" class="pet-battle-model"><span id="petBattleArt0"></span><small id="petBattleCast0" class="pet-battle-cast" hidden></small><div id="petBattleRoomStats0" class="pet-battle-model-stats side-0"></div><span id="petBattleGuardianMark0" class="pet-battle-guardian-mark" role="img" aria-label="Thần thú hộ mệnh" hidden></span><span id="petBattleStatusFx0" class="pet-battle-status-fx"><i class="burn-flame" aria-hidden="true">🔥</i><i class="burn-flame" aria-hidden="true">🔥</i><i class="burn-flame" aria-hidden="true">🔥</i><b class="heal-sign" aria-hidden="true" style="--heal-x:25%" data-delay="0">+</b><b class="heal-sign" aria-hidden="true" style="--heal-x:62%" data-delay="80">+</b><b class="heal-sign" aria-hidden="true" style="--heal-x:42%" data-delay="160">+</b><b class="heal-sign" aria-hidden="true" style="--heal-x:76%" data-delay="240">+</b><b class="heal-sign" aria-hidden="true" style="--heal-x:52%" data-delay="320">+</b><span class="pet-battle-status-tags"></span></span></div><progress id="petBattleHp0" max="500" value="500"></progress><strong id="petBattleHpText0"></strong><span id="petBattleDamage0" class="pet-battle-damage"></span></div>
+                <div class="pet-battle-versus">VS<span class="pet-battle-energy"></span></div>
+                <div class="pet-battle-side" id="petBattleSide1" data-team-side="1"><button type="button" id="petBattleCycleGuest" class="pet-battle-cycle" aria-label="Đổi thú cưng ra trận" title="Đổi thú cưng ra trận" hidden><i class="bi bi-arrow-repeat" aria-hidden="true"></i></button><h6 id="petBattleName1"></h6><small id="petBattleStats1"></small><span id="petBattlePower1" class="pet-power-badge"></span><span id="petBattleReady1" class="pet-battle-ready-tag" role="status" hidden></span><div id="petBattleModel1" class="pet-battle-model"><span id="petBattleArt1"></span><small id="petBattleCast1" class="pet-battle-cast" hidden></small><div id="petBattleRoomStats1" class="pet-battle-model-stats side-1"></div><span id="petBattleGuardianMark1" class="pet-battle-guardian-mark" role="img" aria-label="Thần thú hộ mệnh" hidden></span><span id="petBattleStatusFx1" class="pet-battle-status-fx"><i class="burn-flame" aria-hidden="true">🔥</i><i class="burn-flame" aria-hidden="true">🔥</i><i class="burn-flame" aria-hidden="true">🔥</i><b class="heal-sign" aria-hidden="true" style="--heal-x:25%" data-delay="0">+</b><b class="heal-sign" aria-hidden="true" style="--heal-x:62%" data-delay="80">+</b><b class="heal-sign" aria-hidden="true" style="--heal-x:42%" data-delay="160">+</b><b class="heal-sign" aria-hidden="true" style="--heal-x:76%" data-delay="240">+</b><b class="heal-sign" aria-hidden="true" style="--heal-x:52%" data-delay="320">+</b><span class="pet-battle-status-tags"></span></span></div><progress id="petBattleHp1" max="500" value="500"></progress><strong id="petBattleHpText1"></strong><span id="petBattleDamage1" class="pet-battle-damage"></span></div>
+            </div>
+            <div id="petBattleReadyPanel" class="pet-battle-ready-panel" hidden>
+                <button type="button" id="petBattleReady" class="pet-battle-ready-under-power" aria-describedby="petBattleReadyStatus">Sẵn sàng</button>
+                <p id="petBattleReadyStatus" role="status" hidden></p>
+                <p id="petBattleReadyWaiting" class="pet-battle-note" hidden>Đang chờ đối thủ sẵn sàng.</p>
+            </div>
+            <div id="petBattleRps" class="pet-battle-rps" hidden><strong>Oẳn tù tì · người thắng đánh trước</strong><p id="petBattleRpsStatus"></p><div><button type="button" data-pet-rps="rock">✊ Búa</button><button type="button" data-pet-rps="paper">🖐 Bao</button><button type="button" data-pet-rps="scissors">✌ Kéo</button></div></div>
+            <p id="petBattleResult" class="pet-battle-result"></p><ol id="petBattleLog" class="pet-battle-log"></ol>
+        </section>
         <section id="petBattleSetup" class="pet-battle-setup">
             <select id="petBattlePet" hidden></select>
             <fieldset class="pet-battle-elements">
@@ -2645,22 +2658,6 @@ Thứ 6 hàng tuần gửi báo cáo cho sếp."></textarea>
                 <div><strong id="petBattleUsed"></strong><span id="petBattleRemaining" role="status"></span></div>
                 <progress id="petBattleAllocationMeter" aria-label="Điểm chỉ số đã phân bổ" max="100" value="100"></progress>
             </div>
-        </section>
-        <section id="petBattleRoom" class="pet-battle-room" hidden>
-            <div id="petBattleRpsReveal" class="pet-battle-rps-reveal" hidden><div id="petBattleRpsHands"></div><strong id="petBattleRpsWinner"></strong><small id="petBattleRpsCountdown"></small></div>
-            <p id="petBattlePhase" class="pet-battle-note"></p>
-            <div class="pet-battle-arena">
-                <div class="pet-battle-side" id="petBattleSide0" data-team-side="0"><h6 id="petBattleName0"></h6><small id="petBattleStats0"></small><span id="petBattlePower0" class="pet-power-badge"></span><span id="petBattleReady0" class="pet-battle-ready-tag" role="status" hidden></span><div id="petBattleModel0" class="pet-battle-model"><span id="petBattleArt0"></span><small id="petBattleCast0" class="pet-battle-cast" hidden></small><div id="petBattleRoomStats0" class="pet-battle-model-stats side-0"></div><span id="petBattleGuardianMark0" class="pet-battle-guardian-mark" role="img" aria-label="Thần thú hộ mệnh" hidden></span><span id="petBattleStatusFx0" class="pet-battle-status-fx" aria-hidden="true"><i class="burn-flame">🔥</i><i class="burn-flame">🔥</i><i class="burn-flame">🔥</i><b class="heal-sign" style="--heal-x:25%" data-delay="0">+</b><b class="heal-sign" style="--heal-x:62%" data-delay="80">+</b><b class="heal-sign" style="--heal-x:42%" data-delay="160">+</b><b class="heal-sign" style="--heal-x:76%" data-delay="240">+</b><b class="heal-sign" style="--heal-x:52%" data-delay="320">+</b><strong class="shield-mark">◈</strong><strong class="evasion-mark">〰</strong><strong class="charge-mark">✦</strong><strong class="armor-mark">⚔</strong><strong class="heal-block-mark">⊘</strong><strong class="reflect-mark">↗</strong></span></div><progress id="petBattleHp0" max="500" value="500"></progress><strong id="petBattleHpText0"></strong><span id="petBattleDamage0" class="pet-battle-damage"></span></div>
-                <div class="pet-battle-versus">VS<span class="pet-battle-energy"></span></div>
-                <div class="pet-battle-side" id="petBattleSide1" data-team-side="1"><button type="button" id="petBattleCycleGuest" class="pet-battle-cycle" aria-label="Đổi thú cưng ra trận" title="Đổi thú cưng ra trận" hidden><i class="bi bi-arrow-repeat" aria-hidden="true"></i></button><h6 id="petBattleName1"></h6><small id="petBattleStats1"></small><span id="petBattlePower1" class="pet-power-badge"></span><span id="petBattleReady1" class="pet-battle-ready-tag" role="status" hidden></span><div id="petBattleModel1" class="pet-battle-model"><span id="petBattleArt1"></span><small id="petBattleCast1" class="pet-battle-cast" hidden></small><div id="petBattleRoomStats1" class="pet-battle-model-stats side-1"></div><span id="petBattleGuardianMark1" class="pet-battle-guardian-mark" role="img" aria-label="Thần thú hộ mệnh" hidden></span><span id="petBattleStatusFx1" class="pet-battle-status-fx" aria-hidden="true"><i class="burn-flame">🔥</i><i class="burn-flame">🔥</i><i class="burn-flame">🔥</i><b class="heal-sign" style="--heal-x:25%" data-delay="0">+</b><b class="heal-sign" style="--heal-x:62%" data-delay="80">+</b><b class="heal-sign" style="--heal-x:42%" data-delay="160">+</b><b class="heal-sign" style="--heal-x:76%" data-delay="240">+</b><b class="heal-sign" style="--heal-x:52%" data-delay="320">+</b><strong class="shield-mark">◈</strong><strong class="evasion-mark">〰</strong><strong class="charge-mark">✦</strong><strong class="armor-mark">⚔</strong><strong class="heal-block-mark">⊘</strong><strong class="reflect-mark">↗</strong></span></div><progress id="petBattleHp1" max="500" value="500"></progress><strong id="petBattleHpText1"></strong><span id="petBattleDamage1" class="pet-battle-damage"></span></div>
-            </div>
-            <div id="petBattleReadyPanel" class="pet-battle-ready-panel" hidden>
-                <button type="button" id="petBattleReady" class="pet-battle-ready-under-power" aria-describedby="petBattleReadyStatus">Sẵn sàng</button>
-                <p id="petBattleReadyStatus" role="status" hidden></p>
-                <p id="petBattleReadyWaiting" class="pet-battle-note" hidden>Đang chờ đối thủ sẵn sàng.</p>
-            </div>
-            <div id="petBattleRps" class="pet-battle-rps" hidden><strong>Oẳn tù tì · người thắng đánh trước</strong><p id="petBattleRpsStatus"></p><div><button type="button" data-pet-rps="rock">✊ Búa</button><button type="button" data-pet-rps="paper">🖐 Bao</button><button type="button" data-pet-rps="scissors">✌ Kéo</button></div></div>
-            <p id="petBattleResult" class="pet-battle-result"></p><ol id="petBattleLog" class="pet-battle-log"></ol>
         </section>
         <section id="petBattleStatComparison" class="pet-battle-stat-comparison" aria-label="So sánh chỉ số hai thú cưng" hidden></section>
         <div class="pet-battle-actions"><button type="button" id="petBattleRetry" hidden>Thử đồng bộ lại</button></div>
@@ -2782,7 +2779,6 @@ Thứ 6 hàng tuần gửi báo cáo cho sếp."></textarea>
 
 <svg class="noel-art-defs" xmlns="http://www.w3.org/2000/svg" width="0" height="0" aria-hidden="true" focusable="false"><defs>
 <linearGradient id="noel-gold" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff5bd"/><stop offset=".3" stop-color="#e8ba57"/><stop offset=".55" stop-color="#fff2ab"/><stop offset="1" stop-color="#b77d27"/></linearGradient>
-<linearGradient id="noel-pine" x1="0" y1="0" x2="1" y2=".5"><stop stop-color="#082e24"/><stop offset=".48" stop-color="#247254"/><stop offset="1" stop-color="#092e26"/></linearGradient>
 <radialGradient id="noel-lamp"><stop stop-color="#fffceb"/><stop offset=".4" stop-color="#ffeeb2"/><stop offset="1" stop-color="#e8b24a"/></radialGradient>
 <pattern id="noel-glitter" width="12" height="12" patternUnits="userSpaceOnUse"><circle cx="2" cy="3" r=".7" fill="#fff6c7"/><circle cx="9" cy="8" r=".5" fill="#a96f1e"/><path d="M7 1v3M5.5 2.5h3" stroke="#fff6cb" stroke-width=".5"/></pattern>
 <symbol id="noel-tree-pendant" viewBox="0 0 40 56"><path d="M20 2 24 12 22 12 31 24 27 24 38 41 24 41 24 49 16 49 16 41 2 41 13 24 9 24 18 12 16 12Z" fill="url(#noel-gold)" stroke="#fff0b3" stroke-width=".6"/><path d="M20 2 24 12 22 12 31 24 27 24 38 41 24 41 24 49 16 49 16 41 2 41 13 24 9 24 18 12 16 12Z" fill="url(#noel-glitter)"/><circle cx="20" cy="8" r="3" fill="url(#noel-lamp)"/></symbol>
@@ -2791,58 +2787,12 @@ Thứ 6 hàng tuần gửi báo cáo cho sếp."></textarea>
 <path d="M54 25v10M137 36v11M226 24v9" stroke="#ba9453" stroke-width="1.2"/>
 <g class="noel-pendant"><use href="#noel-tree-pendant" x="40" y="33" width="29" height="43"/><use href="#noel-deer-pendant" x="115" y="44" width="48" height="42"/><use href="#noel-tree-pendant" x="212" y="31" width="27" height="42"/>
 <circle cx="54" cy="36" r="2.5" fill="#fff7cb"/><circle cx="137" cy="48" r="2.5" fill="#fff7cb"/><circle cx="226" cy="35" r="2.5" fill="#fff7cb"/></g></symbol>
-<symbol id="noel-ribbon-tree" viewBox="0 0 120 184"><path d="M54 155h12v23H54Z" fill="#6e4428"/><path d="m60 17 19 39-9-2 23 39-13-4 27 40-15-3 25 35H3l25-35-15 3 27-40-13 4 23-39-9 2Z" fill="url(#noel-pine)" stroke="#508063" stroke-width=".7"/>
-<path d="M48 45q15 7 26 5M36 73q35 14 48 1M25 103q45 18 70 1M15 136q50 20 91 0" fill="none" stroke="#543c16" stroke-width="14"/>
-<path class="noel-tree-ribbon" d="M48 43q15 7 26 5M36 71q35 14 48 1M25 101q45 18 70 1M15 134q50 20 91 0" fill="none" stroke="url(#noel-gold)" stroke-width="10"/>
-<path d="M48 43q15 7 26 5M36 71q35 14 48 1M25 101q45 18 70 1M15 134q50 20 91 0" fill="none" stroke="#fff4b3" stroke-width="1" stroke-dasharray="1 5"/>
-<g fill="url(#noel-gold)"><circle cx="53" cy="62" r="3"/><circle cx="70" cy="88" r="3.5"/><circle cx="42" cy="94" r="3"/><circle cx="35" cy="123" r="4"/><circle cx="79" cy="123" r="4"/><circle cx="55" cy="147" r="3.5"/><circle cx="96" cy="151" r="3"/></g>
-<path d="m60 0 3 8 9 1-7 5 2 9-7-5-7 5 2-9-7-5 9-1Z" fill="#fff0a3" stroke="#d7a243"/>
-<g stroke="#a74038" stroke-width=".6"><rect x="8" y="163" width="30" height="19" rx="2" fill="#8c282d"/><rect x="77" y="164" width="30" height="18" rx="2" fill="#af3537"/></g><g stroke="#f1cc73" stroke-width="3"><path d="M22 163v19M8 169h30M92 164v18M77 170h30"/></g><path d="M22 163q-16-16-13-3l13 3q17-16 13-3Z" fill="none" stroke="#f1cc73" stroke-width="2"/></symbol>
-<g id="pine-light"><circle r="6" opacity=".24"/><circle r="3"/><circle r="1.5" fill="#fff"/></g>
-<g id="pine-ball"><path d="M0-8v5" stroke="#ffdf88" stroke-width="3"/><circle r="5" fill="#df2446" stroke="#ffac6e"/><circle cx="-1.5" cy="-2" r="1.4" fill="#fff6d1"/></g>
 </defs></svg>
 <div class="noel-room-decor" aria-hidden="true">
-    <svg class="noel-ribbon-tree" viewBox="0 0 120 184">
-        <use href="#noel-ribbon-tree"/>
-        <use href="#pine-ball" x="62" y="61"/><use href="#pine-ball" x="48" y="86"/>
-        <use href="#pine-ball" x="75" y="116"/><use href="#pine-ball" x="37" y="114"/>
-        <use href="#pine-ball" x="26" y="147"/><use href="#pine-ball" x="76" y="151"/>
-        <path class="pine-glow" d="M60 1l3 7 9 1-7 5 2 9-7-5-7 5 2-9-7-5 9-1Z" fill="#fffbd1" style="filter:drop-shadow(0 0 5px gold)"/>
-        <g class="pine-glow" style="animation-delay:-0s" fill="#ffe568">
-            <use href="#pine-light" x="54" y="39"/>
-            <use href="#pine-light" x="71" y="57"/>
-            <use href="#pine-light" x="76" y="66"/>
-            <use href="#pine-light" x="81" y="85"/>
-            <use href="#pine-light" x="69" y="103"/>
-            <use href="#pine-light" x="48" y="120"/>
-            <use href="#pine-light" x="23" y="131"/>
-            <use href="#pine-light" x="79" y="136"/>
-            <use href="#pine-light" x="35" y="151"/>
-            <use href="#pine-light" x="105" y="155"/>
-        </g>
-        <g class="pine-glow" style="animation-delay:-0.55s" fill="#ff5063">
-            <use href="#pine-light" x="64" y="42"/>
-            <use href="#pine-light" x="45" y="68"/>
-            <use href="#pine-light" x="39" y="85"/>
-            <use href="#pine-light" x="32" y="98"/>
-            <use href="#pine-light" x="88" y="98"/>
-            <use href="#pine-light" x="65" y="119"/>
-            <use href="#pine-light" x="41" y="135"/>
-            <use href="#pine-light" x="98" y="131"/>
-            <use href="#pine-light" x="66" y="153"/>
-        </g>
-        <g class="pine-glow" style="animation-delay:-1.1s" fill="#69faff">
-            <use href="#pine-light" x="51" y="56"/>
-            <use href="#pine-light" x="60" y="70"/>
-            <use href="#pine-light" x="57" y="89"/>
-            <use href="#pine-light" x="49" y="102"/>
-            <use href="#pine-light" x="29" y="117"/>
-            <use href="#pine-light" x="88" y="117"/>
-            <use href="#pine-light" x="60" y="138"/>
-            <use href="#pine-light" x="15" y="154"/>
-            <use href="#pine-light" x="85" y="149"/>
-        </g>
-    </svg>
+    <div class="noel-tree-scene">
+        <canvas id="noelTreeArt" width="320" height="448"></canvas>
+        <canvas id="noelTreeLights" class="noel-tree-lights" width="320" height="448"></canvas>
+    </div>
     <svg class="noel-golden-deer" viewBox="0 0 150 156">
       <g class="deer-facing">
         <g class="deer-step" transform-origin="59 110"><path d="M59 108v34" stroke="#94462c" stroke-width="11" stroke-linecap="round"/><path d="M52 140h13v8h-15Z" fill="#492938"/></g>
