@@ -583,7 +583,7 @@ const timers = [];
 const ctx = vm.createContext({
     accessControl: { requireAccess: () => true, can: () => true },
     Date: Clock, Math, console, navigator: {}, currentUser: { uid: 'user' },
-    notifyLeadMinutes: 10, jobCompletionEnabled: false, jobDayOverridesList: [],
+    notifyLeadMinutes: 10, jobCompletionEnabled: false, jobDayOverridesList: [], jobDayOverridesReady: true, pendingJobCompletions: new Set(),
     jobs: [{ id: 'job', title: 'Test', time: '10:00' }],
     localStorage: { getItem: k => storage.get(k), setItem: (k,v) => storage.set(k,v) },
     localDateKey: d => `${d.getFullYear()}-${d.getMonth()+1}-${d.getDate()}`,
@@ -617,6 +617,15 @@ assert.equal(sent.length,4,'background timer delayed five minutes still receives
 ctx2.jobs=[{id:'missed-lead',title:'Missed lead',time:'10:00'}];ctx2.notifyLeadMinutes=120;
 vm.runInContext('checkNotifications()',ctx2);
 assert.equal(sent.length,5,'missed early reminder falls back to due-time reminder');
+ctx2.jobs=[{id:'completed',title:'Completed',time:'10:00'}];
+ctx2.jobDayOverridesList=[{id:'completed-override',jobId:'completed',occurrenceDate:'2026-11-4',completed:true,snoozeUntil:instant.toISOString()}];
+ctx2.jobCompletionEnabled=true;
+vm.runInContext('checkNotifications()',ctx2);
+assert.equal(sent.length,5,'completed occurrences suppress due and snoozed reminders when completion controls are enabled');
+ctx2.jobCompletionEnabled=false;
+ctx2.jobDayOverridesList[0].snoozeUntil=null;
+vm.runInContext('checkNotifications()',ctx2);
+assert.equal(sent.length,6,'disabling completion controls restores the timeline reminder');
 let options;
 let closed = 0;
 ctx.reg = {
@@ -864,7 +873,7 @@ test('real due-job pipeline reaches desktop service worker while page is hidden 
  class Clock extends Date { constructor(...args){super(...(args.length?args:[instant]));}static now(){return +instant;} }
  const storage=new Map(),timers=[];const status={textContent:''};
  function NativeNotification(){}NativeNotification.permission='granted';
- const ctx=vm.createContext({Date:Clock,Math,console:{warn(){}},window:{Notification:NativeNotification},Notification:NativeNotification,navigator:{},document:{hidden:true,getElementById:id=>id==='desktopNotificationStatus'?status:null},currentUser:{uid:'me'},notifyLeadMinutes:0,jobCompletionEnabled:false,jobDayOverridesList:[],jobs:[{id:'scheduled',title:'Actual scheduled job',type:'weekly',time:'10:00'}],localDateKey:dateKey,todayKey:()=>dateKey(instant),getScheduleEntryOnDate:(_,day)=>dateKey(day)==='2026-11-18'?{originDate:'2026-11-18'}:null,jobNotificationTag:(id,date)=>'job-'+id+'-'+date,SNOOZE_MINUTES:10,getSwRegistration:async()=>({showNotification:async(title,options)=>delivered.push({title,options})}),localStorage:{getItem:key=>storage.get(key),setItem:(key,value)=>storage.set(key,value),removeItem:key=>storage.delete(key)},showNotification(){throw Error('toast deliberately fails');},setTimeout:(fn,delay)=>{timers.push({fn,delay});return timers.length;},clearTimeout(){},escapeHtml:String});
+ const ctx=vm.createContext({Date:Clock,Math,console:{warn(){}},window:{Notification:NativeNotification},Notification:NativeNotification,navigator:{},document:{hidden:true,getElementById:id=>id==='desktopNotificationStatus'?status:null},currentUser:{uid:'me'},notifyLeadMinutes:0,jobCompletionEnabled:false,jobDayOverridesList:[],jobDayOverridesReady:true,pendingJobCompletions:new Set(),jobs:[{id:'scheduled',title:'Actual scheduled job',type:'weekly',time:'10:00'}],localDateKey:dateKey,todayKey:()=>dateKey(instant),getScheduleEntryOnDate:(_,day)=>dateKey(day)==='2026-11-18'?{originDate:'2026-11-18'}:null,jobNotificationTag:(id,date)=>'job-'+id+'-'+date,SNOOZE_MINUTES:10,getSwRegistration:async()=>({showNotification:async(title,options)=>delivered.push({title,options})}),localStorage:{getItem:key=>storage.get(key),setItem:(key,value)=>storage.set(key,value),removeItem:key=>storage.delete(key)},showNotification(){throw Error('toast deliberately fails');},setTimeout:(fn,delay)=>{timers.push({fn,delay});return timers.length;},clearTimeout(){},escapeHtml:String});
  vm.runInContext(source.slice(source.indexOf('const notificationClaims ='),source.indexOf('// Show Desktop Notification'))+source.slice(source.indexOf('async function showDesktopNotification('),source.indexOf('function onUiVisibilityChange(')),ctx);
  ctx.checkNotifications();for(let i=0;i<10;i++)await Promise.resolve();
  assert.equal(delivered.length,1,'scheduled job calls actual desktop delivery, not just the web toast');
@@ -882,7 +891,7 @@ test('job desktop reminders persist, report actual API failures and retry instea
     const warning={hidden:true,querySelector:()=>({textContent:''})};
     function FakeNotification(title,value){options=value;this.close=()=>{};notifications.push(this);}
     FakeNotification.permission='granted';
-    const ctx=vm.createContext({window:{Notification:FakeNotification},Notification:FakeNotification,console:{warn(){}},document:{getElementById:()=>warning},currentUser:{uid:'me'},jobCompletionEnabled:false,SNOOZE_MINUTES:5,todayKey:()=> '2026-11-18',jobNotificationTag:()=> 'job-tag',getSwRegistration:async()=>null,recordDesktopReminderEvent(){},notificationClaims:new Set(['retry-key']),localStorage:{removeItem:key=>storage.delete(key)},jobs:[],setTimeout:()=>{timerCount++;}});
+    const ctx=vm.createContext({window:{Notification:FakeNotification},Notification:FakeNotification,console:{warn(){}},document:{getElementById:()=>warning},currentUser:{uid:'me'},jobCompletionEnabled:false,jobReminderBlocked:()=>false,SNOOZE_MINUTES:5,todayKey:()=> '2026-11-18',jobNotificationTag:()=> 'job-tag',getSwRegistration:async()=>null,recordDesktopReminderEvent(){},notificationClaims:new Set(['retry-key']),localStorage:{removeItem:key=>storage.delete(key)},jobs:[],setTimeout:()=>{timerCount++;}});
     const start=source.indexOf('async function showDesktopNotification(');
     vm.runInContext(source.slice(start,source.indexOf('function onUiVisibilityChange(',start)),ctx);
     assert.equal(await ctx.showDesktopNotification({id:'job',title:'Test',time:'10:00',type:'daily'},{notificationKey:'retry-key'}),true);

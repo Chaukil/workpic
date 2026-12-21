@@ -2291,6 +2291,8 @@ let checkDueResultRows = [];
 
 // Job Day Overrides — đổi giờ / dời ngày / note nhanh cho 1 ngày cụ thể
 let jobDayOverridesList = [];
+let jobDayOverridesReady = false;
+const pendingJobCompletions = new Set();
 let unsubscribeJobDayOverrides = null;
 
 // Popover tùy chỉnh ngày (chỉ khai báo 1 lần duy nhất)
@@ -5986,6 +5988,7 @@ function handleSignedOut() {
         unsubscribeJobDayOverrides = null;
     }
     jobDayOverridesList = [];
+    jobDayOverridesReady = false;
     currentOverrideJob = null;
 
     if (unsubscribeUsersAvatar) {
@@ -19728,14 +19731,22 @@ function listenJobDayOverrides() {
     if (!(accessControl.can('jobs'))) return;
     if (!currentUser) return;
     if (unsubscribeJobDayOverrides) unsubscribeJobDayOverrides();
+    jobDayOverridesReady = false;
 
     const q = query(
         collection(db, 'jobDayOverrides'),
         where('userId', '==', currentUser.uid)
     );
 
-    unsubscribeJobDayOverrides = onSnapshot(q, (snapshot) => {
+    unsubscribeJobDayOverrides = onSnapshot(q, { includeMetadataChanges: true }, (snapshot) => {
         jobDayOverridesList = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
+        jobDayOverridesReady ||= !snapshot.metadata.fromCache;
+        for (const change of snapshot.docChanges()) {
+            const { jobId, occurrenceDate, completed } = change.doc.data();
+            if (jobCompletionEnabled && change.type !== 'removed' && completed === true) {
+                void closeJobNotification(jobId, occurrenceDate);
+            }
+        }
         renderSchedule();
     }, (error) => {
         console.error('❌ Lỗi lắng nghe jobDayOverrides:', error);
@@ -19783,8 +19794,10 @@ async function setJobOccurrenceCompleted(jobId, originDate, completed) {
     if (!accessControl.requireAccess('jobs', 'edit')) return;
     if (!currentUser || !jobId || !originDate) return false;
     const job = jobs.find(j => j.id === jobId);
+    const completionKey = `${currentUser.uid}_${jobId}_${originDate}`;
+    if (completed) pendingJobCompletions.add(completionKey);
     try {
-        await setDoc(doc(db, 'jobDayOverrides', `${currentUser.uid}_${jobId}_${originDate}`), {
+        await setDoc(doc(db, 'jobDayOverrides', completionKey), {
             userId: currentUser.uid,
             jobId,
             occurrenceDate: originDate,
@@ -19801,12 +19814,15 @@ async function setJobOccurrenceCompleted(jobId, originDate, completed) {
     } catch (error) {
         showNotification('Lỗi', 'Không thể cập nhật trạng thái hoàn thành.', false, 'danger');
         return false;
+    } finally {
+        if (completed) pendingJobCompletions.delete(completionKey);
     }
 }
 
 async function snoozeJobOccurrence(jobId, originDate, minutes = SNOOZE_MINUTES) {
     if (!accessControl.requireAccess('jobs', 'edit')) return;
     if (!currentUser || !jobId || !originDate) return false;
+    if (jobReminderBlocked(jobId, originDate, currentUser.uid)) return false;
     const job = jobs.find(j => j.id === jobId);
     // Chỉ hoãn trong ngày hôm nay — không đẩy qua ngày mai
     const now = new Date();
@@ -19981,10 +19997,20 @@ function recordDesktopReminderEvent(job, result) {
     renderDesktopReminderDiagnostics();
 }
 
+function jobReminderBlocked(jobId, originDate, uid) {
+    return currentUser?.uid !== uid || (jobCompletionEnabled && (
+        !jobDayOverridesReady
+        || pendingJobCompletions.has(`${uid}_${jobId}_${originDate}`)
+        || jobDayOverridesList.some(entry => entry.jobId === jobId && entry.occurrenceDate === originDate && entry.completed === true)
+    ));
+}
+
 function dispatchJobReminder(job, ctx, message) {
+    const uid = currentUser.uid;
     return notifyOnce(ctx.notificationKey, () => {
+        if (jobReminderBlocked(job.id, ctx.originDate, uid)) return false;
         // Desktop delivery must be started even if the in-page toast renderer fails.
-        const delivery = showDesktopNotification(job, ctx);
+        const delivery = showDesktopNotification(job, { ...ctx, uid });
         if (!notificationToastClaims.has(ctx.notificationKey)) {
             notificationToastClaims.add(ctx.notificationKey);
             try { showNotification('🔔 Nhắc nhở Task', message, false); } catch (error) { console.warn('Không hiện được thông báo trong trang:', error); }
@@ -20032,7 +20058,7 @@ async function showTimedDesktopNotification(reg, title, options) {
 }
 
 function checkNotifications() {
-    if (!currentUser) return;
+    if (!currentUser || (jobCompletionEnabled && !jobDayOverridesReady)) return;
     const now = new Date();
     lastDesktopReminderCheckAt = now;
     renderDesktopReminderDiagnostics();
@@ -20131,6 +20157,8 @@ async function createNotification(job, ctx = {}) {
     };
     const typeLabel = typeLabels[job.type] || job.type;
     const originDate = ctx.originDate || todayKey();
+    const uid = ctx.uid || currentUser?.uid;
+    if (jobReminderBlocked(job.id, originDate, uid)) return false;
     const timeText = ctx.time || job.time;
     const heading = ctx.kind === 'snooze' ? `⏳ Nhắc lại: ${job.title}` : job.title;
 
@@ -20153,8 +20181,10 @@ async function createNotification(job, ctx = {}) {
     // Ưu tiên service worker (mới có nút bấm)
     try {
         const reg = await getSwRegistration();
+        if (jobReminderBlocked(job.id, originDate, uid)) return false;
         if (reg) {
             await showTimedDesktopNotification(reg, title, options);
+            if (jobReminderBlocked(job.id, originDate, uid)) void closeJobNotification(job.id, originDate);
             return true;
         }
     } catch (err) {
@@ -20162,6 +20192,7 @@ async function createNotification(job, ctx = {}) {
     }
 
     // Dự phòng: thông báo thường (không có nút)
+    if (jobReminderBlocked(job.id, originDate, uid)) return false;
     const { actions: _a, renotify: _r, ...basic } = options;
     const notification = new Notification(title, basic);
     notification.onclick = function (event) {
