@@ -317,12 +317,16 @@ service cloud.firestore {
           || (before == 'fighting' && after == 'finished');
       }
 
-      function teamStakeGrams(room) {
+      function cappedTeamStake(room, stakeGrams) {
         let slots = room.slots;
         let bots = room.get('bots', {}).keys();
         let botSide = slots.size() == 4
           && (bots.hasAll([slots[0], slots[1]]) || bots.hasAll([slots[2], slots[3]]));
-        return botSide && room.stakeGrams > 400 ? 400 : room.stakeGrams;
+        return botSide && stakeGrams > 400 ? 400 : stakeGrams;
+      }
+
+      function teamStakeGrams(room) {
+        return cappedTeamStake(room, room.stakeGrams);
       }
 
       function isJoinedTeamSeat(joined, seat) {
@@ -335,51 +339,21 @@ service cloud.firestore {
           'ironcrane', 'bifang', 'shadowwolf'];
       }
 
-      function validLobbyBotSlot(before, after, index, botId) {
-        let oldSeat = before.slots[index];
-        let newSeat = after.slots[index];
-        let oldBots = before.get('bots', {});
-        let newBots = after.get('bots', {});
-        return before.slots[(index + 1) % 4] == after.slots[(index + 1) % 4]
-          && before.slots[(index + 2) % 4] == after.slots[(index + 2) % 4]
-          && before.slots[(index + 3) % 4] == after.slots[(index + 3) % 4]
-          && newBots.diff(oldBots).affectedKeys().hasOnly([botId])
-          && ((oldSeat == null && newSeat == botId && !(botId in oldBots)
-              && validTeamGuardian(newBots.get(botId, '')))
-            || (oldSeat == botId && newSeat == null && botId in oldBots
-              && !(botId in newBots)));
-      }
-
-      function validLobbyBotUpdate(before, after) {
-        let changed = after.diff(before).affectedKeys();
-        return before.version == 2 && before.mode == 'teams'
-          && before.status == 'lobby' && request.time.toMillis() < before.phaseDeadline
-          && before.challengerUid == request.auth.uid
-          && before.joined.get(request.auth.uid, false) == true
-          && changed.hasOnly(['bots', 'slots', 'captains', 'ready'])
-          && (after.ready == before.ready || (after.ready == {}
-            && teamStakeGrams(before) != teamStakeGrams(after)))
-          && before.slots.size() == 4 && after.slots.size() == 4
-          && after.get('bots', {}).size() <= 3
-          && after.captains.size() == 2
-          && (after.captains[0] == null || after.captains[0] in [after.slots[0], after.slots[1]])
-          && (after.captains[1] == null || after.captains[1] in [after.slots[2], after.slots[3]])
-          && (validLobbyBotSlot(before, after, 0, 'team-bot-0')
-            || validLobbyBotSlot(before, after, 1, 'team-bot-1')
-            || validLobbyBotSlot(before, after, 2, 'team-bot-2')
-            || validLobbyBotSlot(before, after, 3, 'team-bot-3'));
-      }
-
       function validLobbySeating(before, after) {
         let uid = request.auth.uid;
         let slots = after.slots;
+        let bots = after.get('bots', {});
         return before.version == 2 && before.mode == 'teams'
           && before.status == 'lobby' && request.time.toMillis() < before.phaseDeadline
           && isJoinedTeamSeat(before.joined, uid) && uid in before.slots
           && after.diff(before).affectedKeys()
-            .hasOnly(['slots', 'openSeats', 'captains', 'ready', 'swaps'])
+            .hasOnly(['slots', 'openSeats', 'captains', 'ready', 'swaps', 'bots'])
+          && (bots == before.get('bots', {}) || uid == before.challengerUid)
+          && bots.size() <= 3
+          && bots.keys().hasOnly(['team-bot-0', 'team-bot-1', 'team-bot-2', 'team-bot-3'])
           && slots is list && slots.size() == 4
-          && validLobbySeats(after, slots, before.joined.keys(), before.get('bots', {}).keys())
+          && slots.hasAll(bots.keys())
+          && validLobbySeats(after, slots, before.joined.keys(), bots.keys())
           && after.captains.size() == 2
           && after.captains[0] in [null, slots[0], slots[1]]
           && after.captains[1] in [null, slots[2], slots[3]];
@@ -538,7 +512,7 @@ service cloud.firestore {
           && validTeamStake(after.stakeGrams)
           && after.get('stakeXp', 1) == before.get('stakeXp', 1)
           && (before.status != 'lobby' || after.status != 'funding'
-            || after.stakeGrams == teamStakeGrams(before))
+            || after.stakeGrams == cappedTeamStake(after, before.stakeGrams))
           && (before.status != 'lobby' || after.status != 'funding'
             || (validTeamSeatGuardian(after, after.slots[0])
               && validTeamSeatGuardian(after, after.slots[1])
@@ -657,9 +631,6 @@ service cloud.firestore {
         && resource.data.challengerUid == request.auth.uid
         && request.resource.data.status == 'cancelled'
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status']);
-
-      allow update: if battleParticipant(resource.data)
-        && validLobbyBotUpdate(resource.data, request.resource.data);
 
       allow update: if battleParticipant(resource.data)
         && validTeamRpsInput(resource.data, request.resource.data);

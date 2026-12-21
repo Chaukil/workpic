@@ -16343,6 +16343,7 @@ const PetBattleGame=(()=>{
         const side=Math.floor(room.slots.indexOf(uid)/2), lobby=room.status==='lobby';
         const slotsInRoom=lobby?room.slots.map(member=>room.joined[member]||room.bots?.[member]?member:null):room.slots;
         const host=lobby&&uid===room.challengerUid;
+        const canManageBots=host&&room.joined[uid]&&now<room.phaseDeadline;
         const canInvite=host&&(slotsInRoom.includes(null)||slotsInRoom.some(member=>member!==uid&&room.joined[member]));
         const invitees=canInvite&&teamRoom.invitePicker?[...new Map(profileRows().filter(profile=>profile.uid&&profile.uid!==uid).map(profile=>
             [profile.uid,profile.displayName||profile.email?.split('@')[0]||'Thành viên']))].sort((a,b)=>a[1].localeCompare(b[1],'vi')):[];
@@ -16355,7 +16356,7 @@ const PetBattleGame=(()=>{
         const pets=lobby?teamAvailablePets():[];
         const {turns,maxHp,...details}=room;
         const roomNumber=knownTeamRoomNumbers(room.id).get(room.id);
-        const rebuilt=update(JSON.stringify([details,roomNumber,playback.finished,pets.map(pet=>[pet.pet.id,pet.displayName,pet.level]),pendingInvites,teamRoom.stakeEditor]),()=>{
+        const rebuilt=update(JSON.stringify([details,roomNumber,playback.finished,pets.map(pet=>[pet.pet.id,pet.displayName,pet.level]),pendingInvites,teamRoom.stakeEditor,canManageBots]),()=>{
             const name=member=>room.names[member]||'Thành viên';
             const slots=[1,0,2,3].map(index=>{
                 const member=slotsInRoom[index];
@@ -16365,7 +16366,7 @@ const PetBattleGame=(()=>{
                     ${pendingBySlot.get(index)?`<strong>${escapeHtml(name(pendingBySlot.get(index)))}</strong><small>Đang chờ trả lời</small>`:''}
                     ${pendingBySlot.get(index)?'':host?'<button type="button" class="pet-battle-add-opponent" data-team-action="invite-picker">Mời người chơi</button>':'<strong>Ô trống</strong>'}
                     ${room.joined[uid]&&!pendingBySlot.get(index)?teamButton('move-slot','Chuyển tới đây',String(index)):''}
-                    ${host&&Object.keys(room.bots||{}).length<3?teamButton('bot-slot','Thêm Bot',String(index)):''}</div>`;
+                    ${canManageBots&&Object.keys(room.bots||{}).length<3?teamButton('bot-slot','Thêm Bot',String(index)):''}</div>`;
                 const pending=room.swaps[member]===uid;
                 const prepared=room.ready[member];
                 const bot=!!room.bots?.[member];
@@ -16391,7 +16392,7 @@ const PetBattleGame=(()=>{
                     <small id="petTeamHpText${index}" class="pet-team-hp"></small>`:'';
                 const cycle=lobby&&member===uid&&!prepared&&pets.length>1?
                     '<button type="button" class="pet-battle-cycle" data-team-action="cycle" aria-label="Đổi thú cưng ra trận" title="Đổi thú cưng ra trận"><i class="bi bi-arrow-repeat" aria-hidden="true"></i></button>':'';
-                const removal=lobby&&(bot&&host?['bot-slot',String(index),'Bỏ Bot']:
+                const removal=lobby&&(bot&&canManageBots?['bot-slot',String(index),'Bỏ Bot']:
                     ownSlot?null:host&&room.joined[member]?['kick',member,'Mời ra khỏi phòng']:null);
                 const slotKick=removal?`<button type="button" class="pet-team-kick" data-team-action="${removal[0]}" data-value="${escapeHtml(removal[1])}" aria-label="${removal[2]}" title="${removal[2]}"><i class="bi bi-x-lg" aria-hidden="true"></i></button>`:'';
                 return `<div class="pet-team-slot pet-battle-side" data-team-side="${slotSide}"><small>${teamLabel(slotSide)} · ${index%2?'Sau':'Trước'}${member===uid?' · Bạn':''}</small>
@@ -17137,6 +17138,16 @@ const PetBattleGame=(()=>{
                 if(room.status==='lobby'&&room.slots.every(member=>member&&(room.ready[member]||room.bots?.[member]))&&room.captains.every(Boolean)){
                     room.stakeGrams=petTeamStakeGrams(room);
                     room.status='funding';room.phaseDeadline=stamp+30000;
+                }
+                if(action==='bot-slot'){
+                    const {bots,slots,openSeats,captains,ready}=room;
+                    const changes={bots,slots,openSeats,captains,ready};
+                    if(room.status==='funding'){
+                        const {status,phaseDeadline,stakeGrams}=room;
+                        Object.assign(changes,{status,phaseDeadline,stakeGrams});
+                    }
+                    tx.update(roomRef,changes);
+                    return {match:{...room,id}};
                 }
             }else if(room.status==='team-rps'&&stamp<room.phaseDeadline&&room.captains[side]===uid&&data.round===room.rpsRound){
                 if(action==='commit'&&/^[a-f0-9]{64}$/.test(data.hash)&&!room.commits[uid])room.commits[uid]=data.hash;

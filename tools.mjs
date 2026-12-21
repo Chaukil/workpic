@@ -2052,6 +2052,7 @@ test('Firestore-only 2v2 reserves and settles each own profile with no callable'
  await botAction('b','join');
  await assert.rejects(botAction('b','bot-slot',{index:2}),/không hợp lệ/);
  await botAction('a','bot-slot',{index:2});
+ assert.deepEqual(Object.keys(lastRoomUpdate).sort(),['bots','captains','openSeats','ready','slots']);
  await botAction('a','bot-slot',{index:3});
  await botAction('a','captain',{member:'a'});
  const levelOf={a:16,b:23};
