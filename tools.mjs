@@ -1904,7 +1904,11 @@ test('Firestore-only 2v2 reserves and settles each own profile with no callable'
  const start=source.indexOf('    async function firestoreTeamRequest(');
  const end=source.indexOf('    async function requestTeamRoom(',start);
  const users=['a','b','c','d'];
- const seatHelpers=new Function(helperSource+'\nreturn {petTeamOpenSlots,petTeamJoin,petTeamLeave,petTeamPreview,petTeamPendingInvite,petTeamInviteRetryAt,petTeamToggleBot,petTeamCaptains,petTeamBotFighter,petTeamRpsChoices,petTeamStakeGrams,petBattleEndAt};')();
+ const seatHelpers=new Function(helperSource+'\nreturn {petTeamOpenSlots,petTeamMoveToOpenSlot,petTeamJoin,petTeamLeave,petTeamPreview,petTeamPendingInvite,petTeamInviteRetryAt,petTeamToggleBot,petTeamCaptains,petTeamBotFighter,petTeamRpsChoices,petTeamStakeGrams,petBattleEndAt};')();
+ const stake=seatHelpers.petTeamStakeGrams;
+ assert.equal(stake({stakeGrams:900,slots:['a',null,null,null]}),900);
+ assert.equal(stake({stakeGrams:900,slots:['a','bot1','b','bot2'],bots:{bot1:'wood',bot2:'fire'}}),900);
+ assert.equal(stake({stakeGrams:900,slots:['a','b','bot1','bot2'],bots:{bot1:'wood',bot2:'fire'}}),400);
  let clock=Date.UTC(2026,11,6), active='';
  class Clock extends Date{static now(){return clock;}}
  const docs=new Map(), profileRef=()=>`users/${active}`;
@@ -1950,6 +1954,10 @@ test('Firestore-only 2v2 reserves and settles each own profile with no callable'
  assert.ok(created.previews.a.power>0);
  assert.deepEqual(Object.keys(created.previews.a).sort(),['appearance','petId','petName','power']);
  const doAction=(uid,action,data={})=>request(uid,action,{id,...data});
+ const moved=await doAction('a','move-slot',{index:1});
+ assert.deepEqual(Array.from(moved.match.slots),[null,'a',null,null]);
+ assert.deepEqual(Object.keys(lastRoomUpdate).sort(),['captains','openSeats','ready','slots','swaps']);
+ await doAction('a','move-slot',{index:0});
  await doAction('absent','join');
  await doAction('a','invite',{member:'absent'});
  await doAction('absent','decline');
@@ -2051,13 +2059,13 @@ test('Firestore-only 2v2 reserves and settles each own profile with no callable'
   const profile=docs.get(`users/${uid}`);
   profile.attendancePet.checkins=(levelOf[uid]-1)*10;
   const record=attendancePetRecords(profile.attendancePet,clock)[0];
-  await botAction(uid,'ready',{petId:record.id,element:'water',stakeGrams:400});
+  await botAction(uid,'ready',{petId:record.id,element:'water',stakeGrams:100});
   await botAction(uid,'fund');
  }
  await botAction('a','fund');
  const matchWithBots=docs.get(`petBattles/${withBots.id}`);
  assert.equal(matchWithBots.status,'team-rps');
- assert.equal(matchWithBots.stakeGrams,400);
+ assert.equal(matchWithBots.stakeGrams,100);
  assert.equal(Object.keys(matchWithBots.funded).length,2);
  assert.equal(matchWithBots.captains[1],'team-bot-2');
  const high=Math.max(...matchWithBots.players.slice(0,2).map(player=>player.appearance.level));

@@ -916,12 +916,12 @@ function petTeamPreview(profile,petId,now,stats){
     return {petId:view.pet.id,petName:view.displayName,power:petBattlePower(allocation,view),
         appearance:{level:view.level,form:view.form,branch:view.branch,dead:false,egg:false}};
 }
-function petTeamHasHumanOpponents(room){
-    const human=member=>member&&room.joined?.[member]===true&&!room.bots?.[member];
-    return Boolean(room.slots?.slice(0,2).some(human)&&room.slots.slice(2,4).some(human));
+function petTeamHasBotSide(room){
+    const bot=member=>Boolean(room.bots?.[member]);
+    return room.slots?.length===4&&(room.slots.slice(0,2).every(bot)||room.slots.slice(2).every(bot));
 }
 function petTeamStakeGrams(room){
-    return petTeamHasHumanOpponents(room)?room.stakeGrams:400;
+    return petTeamHasBotSide(room)?Math.min(room.stakeGrams,400):room.stakeGrams;
 }
 function petTeamOpenSlots(room){
     if(room.status==='lobby'&&!room.openSeats){
@@ -13493,7 +13493,10 @@ function createAttendancePet3D(buttonId='attendancePetSwimmer',artId='attendance
                     if(part.laserTail)mesh.rotation.z=0;
                     if(mesh.userData.weaponSide){
                         mesh.rotation.set(0,0,0);
-                        if(mesh.userData.crescentRest)poseCrescentArm(mesh,PET_CRESCENT_POSES[0][mesh.userData.weaponSide>0?1:2]);
+                        if(mesh.userData.crescentRest){
+                            const leadSide=(draft?s.teamOpponent:s.duel?.facing)?-1:1;
+                            poseCrescentArm(mesh,PET_CRESCENT_POSES[0][mesh.userData.weaponSide===leadSide?1:2]);
+                        }
                         if(mesh.userData.weaponMountZ!==undefined){
                             const facing=arena&&s.duel?.facing?-1:1;
                             mesh.position.z=mesh.userData.weaponMountZ*facing;
@@ -16421,9 +16424,9 @@ const PetBattleGame=(()=>{
                 '<div id="petTeamRpsReveal" class="pet-battle-rps-reveal" hidden><div id="petTeamRpsHands"></div><strong id="petTeamRpsWinner"></strong><small id="petTeamRpsCountdown"></small></div>':'';
             const exitLabel=host?'Hủy phòng':'Rời phòng';
             const roomExit=lobby?`<button type="button" class="pet-room-exit" data-team-action="cancel"><i class="bi bi-box-arrow-right" aria-hidden="true"></i> ${exitLabel}</button>`:'';
-            const stake=`<div class="pet-battle-room-head pet-room-stake"><div class="pet-team-room-identity"><small class="pet-team-room-number">Số phòng <b>${roomNumber}</b></small><strong>${escapeHtml(room.names[room.challengerUid]||'Chủ phòng')}</strong>${roomExit}</div><div><small>Mức cược mỗi thú${petTeamHasHumanOpponents(room)?'':' · Cố định'}</small>
+            const stake=`<div class="pet-battle-room-head pet-room-stake"><div class="pet-team-room-identity"><small class="pet-team-room-number">Số phòng <b>${roomNumber}</b></small><strong>${escapeHtml(room.names[room.challengerUid]||'Chủ phòng')}</strong>${roomExit}</div><div><small>Mức cược mỗi thú${petTeamHasBotSide(room)?' · Tối đa 0,4 kg':''}</small>
                 <strong>${petWeightLabel(petTeamStakeGrams(room))}</strong></div><span>Thắng +1 EXP · Thua −1 EXP</span>
-                ${host&&petTeamHasHumanOpponents(room)?(teamRoom.stakeEditor?`<div class="pet-room-stake-edit"><input id="petTeamStake" aria-label="Mức cược mới theo kg" type="number" min="0.1" step="0.1" value="${room.stakeGrams/1000}">
+                ${host?(teamRoom.stakeEditor?`<div class="pet-room-stake-edit"><input id="petTeamStake" aria-label="Mức cược mới theo kg" type="number" min="0.1" step="0.1" value="${room.stakeGrams/1000}">
                 ${teamButton('stake','Lưu')}${teamButton('edit-stake','Đóng')}</div>`:teamButton('edit-stake','Đổi mức cược')):''}</div>`;
             const ended=room.status==='finished'||playback.finished;
             const teammates=side>=0?room.slots.slice(side*2,side*2+2):[];
@@ -17061,7 +17064,15 @@ const PetBattleGame=(()=>{
                 }
                 else if(!room.joined[uid])throw new Error('Hãy mở lời mời vào phòng.');
                 else if(action==='bot-slot'&&uid===room.challengerUid)petTeamToggleBot(room,data.index);
-                else if(action==='move-slot')petTeamMoveToOpenSlot(room,uid,data.index);
+                else if(action==='move-slot'){
+                    petTeamMoveToOpenSlot(room,uid,data.index);
+                    room.captains=petTeamCaptains(room);
+                    if(petTeamStakeGrams(room)!==previousStake)room.ready={};
+                    const changes={slots:room.slots,openSeats:room.openSeats,captains:room.captains,
+                        ready:room.ready,swaps:room.swaps};
+                    tx.update(roomRef,changes);
+                    return {match:{...room,id}};
+                }
                 else if(action==='invite'&&uid===room.challengerUid){
                     const member=data.member, profile=profileRows().find(candidate=>candidate.uid===member);
                     const listed=room.participantUids.includes(member);

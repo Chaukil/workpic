@@ -317,20 +317,16 @@ service cloud.firestore {
           || (before == 'fighting' && after == 'finished');
       }
 
-      function teamHasHumanOpponents(room) {
-        let humans = room.joined;
-        return room.slots.size() == 4
-          && (isJoinedTeamSeat(humans, room.slots[0]) || isJoinedTeamSeat(humans, room.slots[1]))
-          && (isJoinedTeamSeat(humans, room.slots[2]) || isJoinedTeamSeat(humans, room.slots[3]));
+      function teamStakeGrams(room) {
+        let slots = room.slots;
+        let bots = room.get('bots', {}).keys();
+        let botSide = slots.size() == 4
+          && (bots.hasAll([slots[0], slots[1]]) || bots.hasAll([slots[2], slots[3]]));
+        return botSide && room.stakeGrams > 400 ? 400 : room.stakeGrams;
       }
 
       function isJoinedTeamSeat(joined, seat) {
         return seat is string && joined.get(seat, false) == true;
-      }
-
-      function validFundedTeamStake(room) {
-        return room.get('stakeXp', 1) == 1
-          && (teamHasHumanOpponents(room) || room.stakeGrams == 400);
       }
 
       function validTeamGuardian(element) {
@@ -360,7 +356,9 @@ service cloud.firestore {
           && before.status == 'lobby' && request.time.toMillis() < before.phaseDeadline
           && before.challengerUid == request.auth.uid
           && before.joined.get(request.auth.uid, false) == true
-          && changed.hasOnly(['bots', 'slots', 'captains'])
+          && changed.hasOnly(['bots', 'slots', 'captains', 'ready'])
+          && (after.ready == before.ready || (after.ready == {}
+            && teamStakeGrams(before) != teamStakeGrams(after)))
           && before.slots.size() == 4 && after.slots.size() == 4
           && after.get('bots', {}).size() <= 3
           && after.captains.size() == 2
@@ -370,6 +368,29 @@ service cloud.firestore {
             || validLobbyBotSlot(before, after, 1, 'team-bot-1')
             || validLobbyBotSlot(before, after, 2, 'team-bot-2')
             || validLobbyBotSlot(before, after, 3, 'team-bot-3'));
+      }
+
+      function validLobbySeating(before, after) {
+        let uid = request.auth.uid;
+        return before.version == 2 && before.mode == 'teams'
+          && before.status == 'lobby' && request.time.toMillis() < before.phaseDeadline
+          && isJoinedTeamSeat(before.joined, uid) && uid in before.slots
+          && after.diff(before).affectedKeys()
+            .hasOnly(['slots', 'openSeats', 'captains', 'ready', 'swaps'])
+          && validTeamSeats(before, after)
+          && after.captains.size() == 2
+          && after.captains[0] in [null, after.slots[0], after.slots[1]]
+          && after.captains[1] in [null, after.slots[2], after.slots[3]];
+      }
+
+      function validTeamRpsInput(before, after) {
+        let uid = request.auth.uid;
+        return before.version == 2 && before.mode == 'teams'
+          && before.status == 'team-rps' && request.time.toMillis() < before.phaseDeadline
+          && isJoinedTeamSeat(before.joined, uid) && uid in before.captains
+          && after.diff(before).affectedKeys().hasOnly(['commits', 'reveals'])
+          && after.commits.diff(before.commits).affectedKeys().hasOnly([uid])
+          && after.reveals.diff(before.reveals).affectedKeys().hasOnly([uid]);
       }
 
       function validTeamSeatGuardian(room, member) {
@@ -402,13 +423,39 @@ service cloud.firestore {
               && after.captains[0] in [after.slots[0], after.slots[1]]
               && after.captains[1] in [after.slots[2], after.slots[3]]
               && after.slots.size() == 4
-              && validTeamStake(after.stakeGrams)
-              && validFundedTeamStake(after)
-              && (after.stakeGrams == before.stakeGrams || !teamHasHumanOpponents(after))
+              && after.stakeGrams == teamStakeGrams(before)
               && validTeamSeatGuardian(after, after.slots[0])
               && validTeamSeatGuardian(after, after.slots[1])
               && validTeamSeatGuardian(after, after.slots[2])
               && validTeamSeatGuardian(after, after.slots[3]));
+      }
+
+      function validTeamPreview(before, after) {
+        let uid = request.auth.uid;
+        let changed = after.diff(before).affectedKeys();
+        let previews = after.get('previews', {});
+        let preview = previews.get(uid, {});
+        let appearance = preview.get('appearance', {});
+        return before.version == 2 && before.mode == 'teams'
+          && before.status == 'lobby'
+          && request.time.toMillis() < before.phaseDeadline
+          && before.joined.get(uid, false) == true && uid in before.slots
+          && !(uid in before.ready)
+          && changed.hasOnly(['previews'])
+          && previews.diff(before.get('previews', {})).affectedKeys().hasOnly([uid])
+          && preview is map
+          && preview.keys().hasOnly(['petId', 'petName', 'power', 'appearance'])
+          && preview.keys().hasAll(['petId', 'petName', 'power', 'appearance'])
+          && preview.petId is string && preview.petId.size() > 0
+          && preview.petName is string && preview.petName.size() > 0
+          && preview.power is int && preview.power >= 0
+          && appearance is map
+          && appearance.keys().hasOnly(['level', 'form', 'branch', 'dead', 'egg'])
+          && appearance.keys().hasAll(['level', 'form', 'branch', 'dead', 'egg'])
+          && appearance.level is int
+          && appearance.form is map
+          && appearance.branch is string
+          && appearance.dead == false && appearance.egg == false;
       }
 
       function validTeamFunding(before, after) {
@@ -417,7 +464,7 @@ service cloud.firestore {
         let humans = before.slots.removeAll(before.get('bots', {}).keys());
         let complete = paid.hasAll(humans);
         return before.version == 2 && before.mode == 'teams'
-          && validFundedTeamStake(before)
+          && before.get('stakeXp', 1) == 1 && before.stakeGrams == teamStakeGrams(before)
           && uid in humans && uid in before.ready && !(uid in before.funded)
           && after.funded.diff(before.funded).affectedKeys().hasOnly([uid])
           && after.funded[uid].uid == uid
@@ -488,7 +535,8 @@ service cloud.firestore {
           && after.createdAt == before.createdAt && after.createdMs == before.createdMs
           && validTeamStake(after.stakeGrams)
           && after.get('stakeXp', 1) == before.get('stakeXp', 1)
-          && (before.status != 'lobby' || after.status != 'funding' || validFundedTeamStake(after))
+          && (before.status != 'lobby' || after.status != 'funding'
+            || after.stakeGrams == teamStakeGrams(before))
           && (before.status != 'lobby' || after.status != 'funding'
             || (validTeamSeatGuardian(after, after.slots[0])
               && validTeamSeatGuardian(after, after.slots[1])
@@ -496,8 +544,7 @@ service cloud.firestore {
               && validTeamSeatGuardian(after, after.slots[3])))
           && (after.stakeGrams == before.stakeGrams
             || (before.status == 'lobby' && after.status == 'lobby' && request.auth.uid == before.challengerUid)
-            || (before.status == 'lobby' && after.status == 'funding'
-              && !teamHasHumanOpponents(after) && after.stakeGrams == 400))
+            || (before.status == 'lobby' && after.status == 'funding'))
           && (after.status != 'cancelled' || before.status == 'cancelled'
             || request.auth.uid == before.challengerUid)
           && validTeamTransition(before.status, after.status)
@@ -570,8 +617,7 @@ service cloud.firestore {
           && after.captains.size() == 2
           && validPublicJoinCaptain(before, after, 0)
           && validPublicJoinCaptain(before, after, 1)
-          && (after.ready == before.ready || (after.ready == {} && before.stakeGrams != 400
-            && !teamHasHumanOpponents(before) && teamHasHumanOpponents(after)));
+          && after.ready == before.ready;
       }
 
       function validPublicJoinCaptain(before, after, side) {
@@ -584,6 +630,9 @@ service cloud.firestore {
           || (captain == back && isJoinedTeamSeat(after.joined, back)
             && !isJoinedTeamSeat(after.joined, front));
       }
+
+      allow update: if battleParticipant(resource.data)
+        && validTeamReady(resource.data, request.resource.data);
 
       allow update: if signedIn()
         && resource.data.version == 2 && resource.data.mode == 'teams'
@@ -608,7 +657,11 @@ service cloud.firestore {
         && validLobbyBotUpdate(resource.data, request.resource.data);
 
       allow update: if battleParticipant(resource.data)
-        && validTeamReady(resource.data, request.resource.data);
+        && (validLobbySeating(resource.data, request.resource.data)
+          || validTeamRpsInput(resource.data, request.resource.data));
+
+      allow update: if battleParticipant(resource.data)
+        && validTeamPreview(resource.data, request.resource.data);
 
       allow update: if battleParticipant(resource.data)
         && ((
