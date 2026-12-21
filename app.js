@@ -13567,7 +13567,7 @@ function createAttendancePet3D(buttonId='attendancePetSwimmer',artId='attendance
                     modelScale=Math.min(modelScale,halfHeight*1.24/(dimensions.y+width*.18),halfHeight*aspect*1.40/width);
                     if(s.sharedFloor)modelScale*=.76;
                 }
-                if(arena)modelScale*=.85*(s.sharedFloor ? 1 : .88);
+                if(arena)modelScale*=.85*(s.sharedFloor ? .94 : .88);
                 s.model.scale.setScalar(modelScale);
                 if(s.divineGlow){
                     const cycle=s.t%3.1,beat=Math.min(2,Math.floor(cycle/.8));
@@ -13752,7 +13752,8 @@ function createAttendancePet3D(buttonId='attendancePetSwimmer',artId='attendance
                     const point=(s.crownPoint||=new s.THREE.Vector3()).copy(s.model.userData.crownAnchor);
                     point.applyMatrix4(s.model.matrixWorld).project(s.camera);
                     const x=point.x*canvas.clientWidth/2;
-                    const y=-point.y*canvas.clientHeight/2-Math.min(26,canvas.clientHeight*.13);
+                    const crownGap=s.sharedFloor?Math.min(18,canvas.clientHeight*.09):Math.min(26,canvas.clientHeight*.13);
+                    const y=-point.y*canvas.clientHeight/2-crownGap;
                     s.crown.style.top='50%';
                     s.crown.style.translate='calc(-50% + '+x+'px) calc(-100% + '+y+'px)';
                 }
