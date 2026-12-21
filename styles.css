@@ -17021,8 +17021,32 @@ body.theme-dark .pet-power-badge { border-color:#fbbf2480; background:linear-gra
 @keyframes pet-spirit-seal { 0% { opacity:0; transform:translate(-50%,-50%) scale(.25) rotate(-35deg); } 25% { opacity:.9; } 100% { opacity:0; transform:translate(-50%,-50%) scale(1.25) rotate(45deg); } }
 @keyframes pet-spirit-seal-inner { 0% { opacity:0; transform:translate(-50%,-50%) scale(.2) rotate(35deg); } 25% { opacity:.8; } 100% { opacity:0; transform:translate(-50%,-50%) scale(1.2) rotate(-45deg); } }
 .pet-battle-status-fx { position:absolute; z-index:5; left:50%; top:55%; width:min(80%,210px); height:min(72%,158px); overflow:visible; pointer-events:none; transform:translate(-50%,-50%); }
+.pet-battle-status-fx.is-shielded::before {
+    content:""; position:absolute; inset:0 4% 5%; border-radius:50%;
+    border:2px solid #99ebff; background:radial-gradient(ellipse at center,transparent 48%,#4bdfff30 88%,#baf4ff60);
+    box-shadow:inset 0 0 14px #73e4ff8c,0 0 13px #49bfffa6;
+}
+.pet-battle-status-fx.is-burning::after,.pet-battle-status-fx.is-healing::after {
+    content:""; position:absolute; inset:25% 9% 3%; border-radius:50%;
+}
+.pet-battle-status-fx.is-burning::after {
+    background:radial-gradient(ellipse at 50% 80%,#ffca595e, #fb542836 39%,transparent 68%);
+}
+.pet-battle-status-fx.is-healing::after {
+    background:radial-gradient(ellipse at 50% 80%,#75ffb566,transparent 70%),
+        repeating-linear-gradient(102deg,transparent 0 12%,#67ffb531 14%,transparent 17% 23%);
+    mask-image:radial-gradient(ellipse,#000 25%,transparent 73%);
+}
+.pet-battle-status-fx.is-burning.is-healing::after {
+    background:radial-gradient(ellipse at 32% 78%,#ff8a4a7a,transparent 60%),
+        radial-gradient(ellipse at 70% 77%,#75ffb585,transparent 63%);
+}
 .pet-battle-status-fx .burn-flame,.pet-battle-status-fx .heal-sign { position:absolute; display:block; opacity:0; font-style:normal; }
-.pet-battle-status-fx .burn-flame { font-size:clamp(17px,3vw,27px); filter:drop-shadow(0 0 8px #fb5a24); }
+.pet-battle-status-fx .burn-flame {
+    width:clamp(10px,12%,24px); height:29%; border-radius:70% 25% 60% 40%;
+    background:linear-gradient(to top,#fff1a1 4%,#ff8b36 45%,#ff482700);
+    font-size:0; filter:drop-shadow(0 0 8px #fb5a24);
+}
 .pet-battle-status-fx .burn-flame:nth-child(1) { left:25%; top:45%; }
 .pet-battle-status-fx .burn-flame:nth-child(2) { left:63%; top:34%; }
 .pet-battle-status-fx .burn-flame:nth-child(3) { left:50%; top:68%; }
@@ -17035,6 +17059,11 @@ body.theme-dark .pet-power-badge { border-color:#fbbf2480; background:linear-gra
 .pet-battle-status-tag.is-harmful { color:#fda4af; }
 .pet-battle-status-tag b { display:grid; place-items:center; flex:none; width:clamp(12px,1.7vw,19px); aspect-ratio:1; border:1px solid currentColor; border-radius:50%; line-height:1; font-size:clamp(9px,1.25vw,13px); }
 .pet-battle-status-tag small { min-width:0; font-size:clamp(8px,1vw,11px); line-height:1.1; font-weight:700; text-align:start; }
+.pet-battle-status-tags { z-index:1; bottom:-6%; }
+.pet-battle-status-tag:is([data-effect="shielded"],[data-effect="burning"],[data-effect="healing"]) { padding:3px 6px; }
+.pet-battle-status-tag:is([data-effect="shielded"],[data-effect="burning"],[data-effect="healing"]) b { display:none; }
+.pet-battle-status-tag[data-effect="shielded"] { color:#b0eeff; }
+.pet-battle-status-tag[data-effect="burning"] { color:#ffc591; }
 @keyframes pet-battle-burn { to { transform:translateY(-8px) scale(1.12); } }
 @media(prefers-reduced-motion:reduce) {
     .pet-battle-status-fx.is-burning .burn-flame,.pet-battle-status-fx.is-healing .heal-sign { animation:none; }

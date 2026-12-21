@@ -1435,8 +1435,9 @@ test('guardian combat effects, durations and visible statuses follow the selecte
  assert.equal(pixiu.turns[2].statuses[0].charged,true,'Tỳ Hưu visibly accumulates damage before releasing it');
  assert.equal(pixiuUlt.statuses[0].shielded,true,'Tỳ Hưu converts accumulated damage into a shield');
  const pixiuShieldHeals=pixiu.turns.filter(turn=>turn.defender==='a'&&turn.shieldHeal>0);
- assert.equal(pixiuShieldHeals.length,1,'Tỳ Hưu heals only on the first shield break');
+ assert.ok(pixiuShieldHeals.length>0,'Tỳ Hưu heals when its ultimate shield breaks');
  assert.equal(pixiuShieldHeals[0].shieldHeal,Number((pixiu.maxHp[0]*.01).toFixed(2)));
+ assert.ok(pixiuShieldHeals.every(turn=>turn.guardianCounterElement==='pixiu'&&turn.guardianCounterTarget===turn.attacker));
  const griffin=battle('griffin','wood'),griffinUlt=griffin.turns.find(turn=>turn.special==='griffin');
  assert.equal(griffinUlt.statuses[1].armorBroken,true,'Griffin exposes the opponent armor');
  const fragile={attack:10,defense:3,health:70};
@@ -1794,6 +1795,10 @@ test('new and rebalanced guardians preserve useful solo turns and distinct team 
  assert.ok(casts('bifang').some(turn=>turn.guardianDamage>0));
  assert.ok(casts('stardeer').some(turn=>turn.healed>0));
  assert.ok(solo('cloudwhale',null,{attack:65,magic:1}).turns.some(turn=>turn.shieldExpiredHeal>0));
+ const pixiuTurns=solo('cloudwhale','pixiu').turns.filter(turn=>turn.defender==='b');
+ assert.ok(pixiuTurns.some(turn=>turn.statuses[1].guarded));
+ const firstPixiuCast=solo('cloudwhale','pixiu').turns.find(turn=>turn.special==='pixiu');
+ assert.ok(pixiuTurns.filter(turn=>turn.index<firstPixiuCast.index).every(turn=>!turn.guardianCounter&&!turn.reflectedDamage));
  const wolf=solo('shadowwolf').turns.find(turn=>turn.special==='shadowwolf'&&!turn.dodged);
  assert.ok(wolf.guardianDamage>=Number((wolf.damage*.12).toFixed(2)));
  assert.ok(wolf.guardianDamage<=Number((wolf.damage*.28).toFixed(2)));
@@ -2101,6 +2106,7 @@ test('Firestore-only 2v2 reserves and settles each own profile with no callable'
  assert.equal(soloReady.ready.c.element,'butterfly');
  const {match:soloFight}=await soloAction('fund');
  assert.equal(soloFight.status,'team-rps');
+ assert.deepEqual(Object.keys(lastRoomUpdate).sort(),['funded','phaseDeadline','players','status']);
  assert.equal(soloFight.stakeGrams,400);
  assert.equal(docs.get('users/c').petBattleLocks[solo.id].stakeGrams,400);
  assert.equal(Object.keys(soloFight.funded).length,1);
@@ -2108,8 +2114,10 @@ test('Firestore-only 2v2 reserves and settles each own profile with no callable'
  assert.ok(soloFight.players.every(player=>player.appearance.level===soloFight.players[0].appearance.level));
  clock=soloFight.phaseDeadline;
  const {match:soloTarget}=await soloAction('advance');
+ assert.deepEqual(Object.keys(lastRoomUpdate).sort(),['firstTeam','phaseDeadline','status']);
  clock=soloTarget.phaseDeadline;
  const {match:soloCombat}=await soloAction('advance');
+ assert.deepEqual(Object.keys(lastRoomUpdate).sort(),['firstUid','maxHp','startedAt','status','turns','winnerTeam','winnerUid']);
  if(soloCombat.winnerTeam!==null){
   const losingSide=1-soloCombat.winnerTeam;
   const teamHp=turn=>turn.hp.slice(losingSide*2,losingSide*2+2);

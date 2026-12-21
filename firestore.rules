@@ -33,14 +33,14 @@ service cloud.firestore {
     function ownerKeepsBotBonus() {
       let before = botUsage(resource.data);
       let after = botUsage(request.resource.data);
-      return after is map
+      return after == before || (after is map && before is map
         && (
           botBonus(request.resource.data) == botBonus(resource.data)
           || (
             after.get('day', '') != before.get('day', '')
             && botBonus(request.resource.data) == {}
           )
-        );
+        ));
     }
 
     function validBotBonus(bonus) {
@@ -361,12 +361,38 @@ service cloud.firestore {
 
       function validTeamRpsInput(before, after) {
         let uid = request.auth.uid;
+        let fields = after.diff(before).affectedKeys();
         return before.version == 2 && before.mode == 'teams'
           && before.status == 'team-rps' && request.time.toMillis() < before.phaseDeadline
           && isJoinedTeamSeat(before.joined, uid) && uid in before.captains
-          && after.diff(before).affectedKeys().hasOnly(['commits', 'reveals'])
-          && after.commits.diff(before.commits).affectedKeys().hasOnly([uid])
-          && after.reveals.diff(before.reveals).affectedKeys().hasOnly([uid]);
+          && ((fields.hasOnly(['commits', 'reveals'])
+              && after.commits.diff(before.commits).affectedKeys().hasOnly([uid])
+              && after.reveals.diff(before.reveals).affectedKeys().hasOnly([uid]))
+            || (uid in before.commits && !(uid in before.reveals)
+              && ((after.status == 'team-target'
+                  && fields.hasOnly(['reveals', 'rpsResult', 'status', 'firstTeam', 'phaseDeadline'])
+                  && after.firstTeam in [0, 1] && after.phaseDeadline is int
+                  && uid in after.reveals
+                  && after.reveals.diff(before.reveals).affectedKeys().hasOnly([uid]))
+                || (fields.hasOnly(['commits', 'reveals', 'rpsResult', 'rpsRound', 'phaseDeadline'])
+                  && before.rpsRound == 0 && after.rpsRound == 1
+                  && after.commits == {} && after.reveals == {} && after.phaseDeadline is int))));
+      }
+
+      function validTeamPhaseAdvance(before, after) {
+        let fields = after.diff(before).affectedKeys();
+        return before.version == 2 && before.mode == 'teams'
+          && isJoinedTeamSeat(before.joined, request.auth.uid)
+          && before.phaseDeadline <= request.time.toMillis()
+          && ((before.status == 'team-rps' && after.status == 'team-target'
+              && fields.hasOnly(['status', 'firstTeam', 'phaseDeadline'])
+              && after.firstTeam in [0, 1] && after.phaseDeadline is int)
+            || (before.status == 'team-target' && after.status == 'fighting'
+              && fields.hasOnly(['status', 'firstUid', 'startedAt', 'turns', 'maxHp', 'winnerTeam', 'winnerUid'])
+              && before.firstTeam in [0, 1] && after.firstUid == before.slots[before.firstTeam * 2]
+              && after.startedAt is int && after.turns is list && after.turns.size() > 0
+              && after.maxHp is list && after.maxHp.size() == 4
+              && after.winnerTeam in [0, 1, null] && after.winnerUid == null));
       }
 
       function validTeamSeatGuardian(room, member) {
@@ -631,6 +657,9 @@ service cloud.firestore {
 
       allow update: if battleParticipant(resource.data)
         && validTeamSettlement(resource.data, request.resource.data);
+
+      allow update: if battleParticipant(resource.data)
+        && validTeamPhaseAdvance(resource.data, request.resource.data);
 
       allow update: if battleParticipant(resource.data)
         && validLobbySeating(resource.data, request.resource.data);
