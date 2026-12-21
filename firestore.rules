@@ -372,15 +372,17 @@ service cloud.firestore {
 
       function validLobbySeating(before, after) {
         let uid = request.auth.uid;
+        let slots = after.slots;
         return before.version == 2 && before.mode == 'teams'
           && before.status == 'lobby' && request.time.toMillis() < before.phaseDeadline
           && isJoinedTeamSeat(before.joined, uid) && uid in before.slots
           && after.diff(before).affectedKeys()
             .hasOnly(['slots', 'openSeats', 'captains', 'ready', 'swaps'])
-          && validTeamSeats(before, after)
+          && slots is list && slots.size() == 4
+          && validLobbySeats(after, slots, before.joined.keys(), before.get('bots', {}).keys())
           && after.captains.size() == 2
-          && after.captains[0] in [null, after.slots[0], after.slots[1]]
-          && after.captains[1] in [null, after.slots[2], after.slots[3]];
+          && after.captains[0] in [null, slots[0], slots[1]]
+          && after.captains[1] in [null, slots[2], slots[3]];
       }
 
       function validTeamRpsInput(before, after) {
@@ -632,6 +634,9 @@ service cloud.firestore {
       }
 
       allow update: if battleParticipant(resource.data)
+        && validLobbySeating(resource.data, request.resource.data);
+
+      allow update: if battleParticipant(resource.data)
         && validTeamReady(resource.data, request.resource.data);
 
       allow update: if signedIn()
@@ -657,8 +662,7 @@ service cloud.firestore {
         && validLobbyBotUpdate(resource.data, request.resource.data);
 
       allow update: if battleParticipant(resource.data)
-        && (validLobbySeating(resource.data, request.resource.data)
-          || validTeamRpsInput(resource.data, request.resource.data));
+        && validTeamRpsInput(resource.data, request.resource.data);
 
       allow update: if battleParticipant(resource.data)
         && validTeamPreview(resource.data, request.resource.data);

@@ -13488,6 +13488,7 @@ function createAttendancePet3D(buttonId='attendancePetSwimmer',artId='attendance
                 s.facingAngle+=turn*Math.min(1,dt*3);
                 s.model.rotation.y=s.facingAngle+(reduced?0:Math.sin(s.t*.9)*(mode==='walk'?.06:.16));
                 s.model.rotation.z=alive?(reduced?0:Math.sin(s.t*1.3)*(mode==='walk'?.012:.035)):Math.PI*.75;
+                const draft=presentation==='draft';
                 for(const part of s.rig){
                     const {mesh,axis}=part;
                     if(part.laserTail)mesh.rotation.z=0;
@@ -13534,7 +13535,6 @@ function createAttendancePet3D(buttonId='attendancePetSwimmer',artId='attendance
                 const size=battleSlot&&ascended?attendancePetScale({level:ATTENDANCE_PET_MAX_LEVEL})*1.2:
                     attendancePetScale(s.view||{egg:true});
                 const fitted=staged||s.previewMode?size:1;
-                const draft=presentation==='draft';
                 const framing=(draft||fitArena||s.previewMode||ascended&&arena)
                     ?s.model.userData.frameBounds:null;
                 if(s.previewMode||ascended)s.model.position.set(0,0,0);
@@ -17091,6 +17091,11 @@ const PetBattleGame=(()=>{
                     room.stakeGrams=stake;
                 }else if(action==='captain'&&room.joined[data.member]&&room.slots.slice(side*2,side*2+2).includes(data.member)){
                     room.captains[side]=data.member;
+                    if(!room.slots.every(member=>member&&(room.ready[member]||room.bots?.[member]))){
+                        const {slots,openSeats,captains}=room;
+                        tx.update(roomRef,{slots,openSeats,captains});
+                        return {match:{...room,id}};
+                    }
                 }else if(action==='swap'&&data.member!==uid&&room.joined[data.member]&&room.slots.includes(data.member)){
                     const other=data.member;
                     if(room.swaps[other]===uid){
