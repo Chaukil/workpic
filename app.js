@@ -1175,7 +1175,7 @@ function petFireBalance(level){
     return petGuardianLevelScale(level);
 }
 const PET_WOOD_HEAL_NOW=.025,PET_WOOD_HEAL_OVER_TIME=.010,PET_CENTAUR_SHIELD_HEAL=.01,PET_PIXIU_SHIELD_HEAL=.01,PET_QILIN_ULTIMATE_REFLECT=.403;
-const PET_FIRE_PASSIVE_RATE=.015,PET_FIRE_ULTIMATE_RATE=.09;
+const PET_FIRE_PASSIVE_RATE=.015,PET_FIRE_ULTIMATE_RATE=.09,PET_CERBERUS_BITE_SCALE=.95;
 function petBurnDamage(effect,hp,maxHp){
     return {ultimate:0,passive:0,total:0};
 }
@@ -1222,7 +1222,7 @@ function petUltimateDetail(element,level,teams=false){
         kitsune:()=>`Tăng ${fmt(20*factor)} điểm phần trăm né và hồi ${fmt(100*petFoxDodgeHealRate(level)*factor)}% HP tối đa mỗi lần né.`,
         pixiu:()=>`Chuyển lượng tích trữ thành khiên, tối đa ${fmt(24*petGuardianLevelScale(level))}% HP tối đa. Lần đầu khiên của bản thân vỡ, hồi 1% HP tối đa nếu còn sống.`,
         griffin:()=>`Giảm ${fmt(100*(traits?.griffinArmorBreak??.75)*factor*skill)}% Phòng thủ hoặc ít nhất ${fmt((traits?14:18)*factor*skill)} điểm. Phòng thủ thấp nhất là −65.`,
-        cerberus:()=>`Mỗi cú cắn gây ${fmt(100*(traits?.cerberusBite??1.12)*factor*skill)}% sát thương đòn thường.`,
+        cerberus:()=>`Cắn hai lần, mỗi cú gây ${fmt(100*(traits?.cerberusBite??1.12)*PET_CERBERUS_BITE_SCALE*factor*skill)}% sát thương đòn thường và tính né, chí mạng riêng.`,
         centaur:()=>`Khiên bằng ${fmt(100*(traits?.centaurShield??.035)*factor)}% HP tối đa. Khi còn khiên, giảm thêm ${fmt(100*(traits?.centaurShieldReduction??.08)*petGuardianLevelScale(level))}% sát thương nhận. Khi vỡ, hồi ${fmt(100*PET_CENTAUR_SHIELD_HEAL*factor)}% HP tối đa.`,
         qilin:()=>traits
             ?`Phản ${fmt(100*petQilinReflection(petGuardianLevelScale(level),factor,traits,skill))}% sát thương thực nhận trong ${traits.qilinReflectTurns} lượt địch tấn công. Khi nhận đòn chí mạng, hồi ${fmt(100*traits.qilinCriticalHeal)}% HP tối đa.${
@@ -1257,9 +1257,9 @@ function petGuardianPassiveDetail(element,level,teams=false,stats){
     if(!effect)return base+' Dồn thêm điểm thủ để kích hoạt kỹ năng phòng ngự.';
     const trigger={
         wood:'Sau mỗi hai lượt đánh trúng',
-        water:'Sau mỗi hai lượt bị đánh trúng',
-        kitsune:'Mỗi lần né toàn bộ đòn đánh',
-        centaur:'Sau mỗi hai lượt bị đánh trúng hoặc khi khiên vỡ',
+        water:'Sau mỗi hai lượt bị đánh trúng, đánh trả',
+        kitsune:'Mỗi lần né toàn bộ đòn đánh, đánh trả',
+        centaur:'Sau mỗi hai lượt bị đánh trúng hoặc khi khiên vỡ, đánh trả',
         pixiu:'Sau mỗi hai lượt bị đánh trúng, tạo khiên bằng 3% HP bản thân và đánh trả'
     }[element];
     return `${base} ${trigger}, gây thêm ${percent(effect)}% HP tối đa của mục tiêu.`;
@@ -1447,7 +1447,7 @@ function petBattleSimulation(players,firstUid,matchId='',sharedGuardianTuning=pl
             }
             if(element==='ironcrane'&&!hitDodged){rawPhysical+=physicalBase;rawMagic+=magicBase;}
             const griffinBonus=element==='griffin'?1+(traits?.griffinDamage??.15)*passiveScale*(teamSkill[attacker]??1):1;
-            const bite=element==='cerberus'&&special?(traits?.cerberusBite??1.12)*ultimate*(teamSkill[attacker]??1):1;
+            const bite=element==='cerberus'&&special?(traits?.cerberusBite??1.12)*PET_CERBERUS_BITE_SCALE*ultimate*(teamSkill[attacker]??1):1;
             const craneBonus=(element==='ironcrane'?1.10:1)*(assist?.ironcrane?1.12:1);
             const hitDamage=hitDodged?0:Math.max(1,Math.round((modern?hitPhysical+hitMagic:hitPhysical)*damageScale*hitMultiplier*griffinBonus*bite*craneBonus));
             if(target.armorBreak>0)target.armorBreak--;
@@ -1554,7 +1554,7 @@ function petBattleSimulation(players,firstUid,matchId='',sharedGuardianTuning=pl
         const damageTaken=Math.min(hp[defender],damage);
         hp[defender]=Math.max(0,petBattleNumber(hp[defender]-damage));
         const reflectedDamage=damageTaken>0&&(rival==='qilin'||guard?.qilin)
-            ?petBattleNumber(damageTaken*((rival==='qilin'?petQilinReflection(rivalPassiveScale,target.reflectTurns>0?rivalUltimate:0,rivalTraits,teamSkill[defender]??1):0)+(guard?.qilin?.10:0))):0;
+            ?petBattleNumber(Math.min(hp[damageSource],damageTaken*((rival==='qilin'?petQilinReflection(rivalPassiveScale,target.reflectTurns>0?rivalUltimate:0,rivalTraits,teamSkill[defender]??1):0)+(guard?.qilin?.10:0)))):0;
         const reflectionAssist=Boolean(guard?.qilin&&damageTaken>0);
         if(reflectionAssist)delete guard.qilin;
         if(guard?.kitsune)delete guard.kitsune;
@@ -1563,8 +1563,10 @@ function petBattleSimulation(players,firstUid,matchId='',sharedGuardianTuning=pl
             if(sharedGuardianTuning&&rival==='qilin')target.qilinCharge=true;
         }
         let guardianDamage=0, guardianCounter=0, shieldExpiredHeal=0;
+        let guardianCounterTarget=damageSource;
         const reaction=guardReaction[defender];
         if(reaction>0&&dodged&&rival==='kitsune'){
+            guardianCounterTarget=attacker;
             guardianCounter=petGuardianEffectDamage(hp,maxHp,attacker,reaction);
         }
         if(reaction>0&&contactLanded&&['water','centaur','pixiu'].includes(rival)){
@@ -1728,7 +1730,8 @@ function petBattleSimulation(players,firstUid,matchId='',sharedGuardianTuning=pl
             ...(foxHealed?{dodgeHealed:foxHealed}:{}),...(criticalHeal?{criticalHeal}:{}),
             ...(special&&['centaur','cloudwhale'].includes(element)?{shielded:true}:{}),...(hitResults.length>1?{hits:hitResults}:{}),
             ...(delayed?{ultimateDelayed:true}:{}),...(weakened?{guardianWeakened:true}:{}),...(deferred?{deferred}:{}),...(deferredPaid?{deferredPaid}:{}),...(forgiven?{forgiven}:{}),
-            ...(guardianDamage?{guardianDamage}:{}),...(guardianCounter?{guardianCounter}:{}),
+            ...(guardianDamage?{guardianDamage}:{}),...(guardianCounter?{guardianCounter,
+                guardianCounterSource:players[defender].uid,guardianCounterTarget:players[guardianCounterTarget].uid}:{}),
             ...(target.shieldHeal?{shieldHeal:target.shieldHeal}:{}),...(shieldExpiredHeal?{shieldExpiredHeal}:{}),
             ...(supported?{supportedUid:players[ally].uid}:{}),...(teamBlocked?{teamBlocked}:{}),
             statuses,
@@ -1780,7 +1783,7 @@ function petBattleEndAt(match){
     const started=petBattleTime(match.startedAt),count=match.turns?.length||0;
     if(!started||!count)return 0;
     const intro=match.introMs===5000?5000:2000;
-    return started+intro+(count-1)*PET_BATTLE_STEP_MS+(match.mode==='teams'?1000:PET_BATTLE_STEP_MS);
+    return started+intro+(count-1)*PET_BATTLE_STEP_MS+(match.mode==='teams'?630:PET_BATTLE_STEP_MS);
 }
 function petBattlePlayback(match,now=Date.now()){
     const intro=match.introMs===5000?5000:2000;
@@ -16254,7 +16257,7 @@ const PetBattleGame=(()=>{
     const el=id=>document.getElementById(id),mine=()=>currentUser&&state.uid===currentUser.uid;
     const ownRef=()=>attendancePetRef||authenticatedProfileSnapshot?.ref;
     const teamRoom={match:null,rooms:[],notices:[],invitePicker:false,stakeEditor:false,draft:null,models:new Map(),busy:false,reading:false,
-        revision:0,frameKey:'',connectionError:'',pollAt:0,listAt:0,recoverAt:0,clock:0,key:'',formRoom:null,pendingExit:null};
+        revision:0,frameKey:'',connectionError:'',pollAt:0,settlementKey:null,listAt:0,recoverAt:0,clock:0,key:'',formRoom:null,pendingExit:null};
     const teamRpsLabels={rock:'✊ Búa',paper:'✋ Bao',scissors:'✌ Kéo'};
     const teamLabel=side=>side===0?'Đội A':'Đội B';
     function teamRoomNumbers(ids){
@@ -16547,7 +16550,7 @@ const PetBattleGame=(()=>{
         }
         if((first||open)&&!dialog.open)dialog.showModal();
     }
-    function renderBattleDamage(damage,turn,turnKey,{attacking=false,hit=false,support=0,waiting=false,reflected=attacking&&!turn?.reflectedUid}={}){
+    function renderBattleDamage(damage,turn,turnKey,{attacking=false,hit=false,support=0,waiting=false,reflected=attacking&&!turn?.reflectedUid,countered=attacking}={}){
         const dodged=hit&&turn?.dodged,critical=hit&&!dodged&&turn?.critical;
         const notes=[];
         const blocked=hit?(turn.blockedDamage||0)+(turn.teamBlocked||0):0;
@@ -16562,7 +16565,7 @@ const PetBattleGame=(()=>{
         if(attacking&&turn?.forgiven)notes.push('XOÁ NỢ '+petBattleAmount(turn.forgiven)+' HP');
         if(hit&&turn.shadowAssistUid)notes.push(`ẢNH LANG TRUY KÍCH −${petBattleAmount(turn.shadowAssistDamage)} HP`);
         if(hit&&turn.guardianDamage)notes.push('HỘ MỆNH −'+petBattleAmount(turn.guardianDamage)+' HP');
-        if(attacking&&turn?.guardianCounter)notes.push('ĐÁNH TRẢ −'+petBattleAmount(turn.guardianCounter)+' HP');
+        if(countered&&turn?.guardianCounter)notes.push('ĐÁNH TRẢ −'+petBattleAmount(turn.guardianCounter)+' HP');
         if(attacking&&turn?.healed)notes.push(`HỒI +${petBattleAmount(turn.healed)} HP`);
         if(hit&&turn?.dodgeHealed)notes.push(`HỒI +${petBattleAmount(turn.dodgeHealed)} HP`);
         if(hit&&turn?.criticalHeal)notes.push('HỒI +'+petBattleAmount(turn.criticalHeal)+' HP');
@@ -16620,13 +16623,14 @@ const PetBattleGame=(()=>{
             log.innerHTML=room.turns.slice(Math.max(0,play.count-6),play.count).map(entry=>{
                 const attacker=room.players.find(player=>player.uid===entry.attacker),target=room.players.find(player=>player.uid===entry.defender);
                 const ally=room.players.find(player=>player.uid===entry.supportedUid);
+                const counterSource=room.players.find(player=>player.uid===(entry.guardianCounterSource||entry.defender));
                 const effects=[entry.specialName,entry.ultimateDelayed?'Lùi tuyệt chiêu 1 lượt':'',
                     entry.deferredPaid?'Trả nợ −'+petBattleAmount(entry.deferredPaid)+' HP':'',
                     entry.forgiven?'Xóa nợ '+petBattleAmount(entry.forgiven)+' HP':'',(entry.burnApplied||entry.burnDamage)?`Thiêu đốt −${petBattleAmount(entry.burnApplied||entry.burnDamage)} HP`:'',
                     entry.reflectedDamage?`${entry.reflectionAssist?'Phản đòn hỗ trợ':'Phản đòn'} −${petBattleAmount(entry.reflectedDamage)} HP`:'',
                     entry.shadowAssistUid?`Ảnh Lang truy kích −${petBattleAmount(entry.shadowAssistDamage)} HP`:'',
                     entry.guardianDamage?`Hộ mệnh −${petBattleAmount(entry.guardianDamage)} HP`:'',
-                    entry.guardianCounter?`Đánh trả −${petBattleAmount(entry.guardianCounter)} HP`:'',ally?`Hỗ trợ ${ally.petName}`:''].filter(Boolean);
+                    entry.guardianCounter?`${counterSource?.petName||'Hộ mệnh'} đánh trả −${petBattleAmount(entry.guardianCounter)} HP`:'',ally?`Hỗ trợ ${ally.petName}`:''].filter(Boolean);
                 return `<li><strong>Lượt ${entry.index}</strong> · ${escapeHtml(attacker.petName)} → ${escapeHtml(target.petName)} · ${entry.dodged?'Né đòn':petBattleAmount(entry.damage)+' sát thương'}${effects.length?' · '+escapeHtml(effects.join(' · ')):''}</li>`;
             }).join('');
         }
@@ -16692,7 +16696,8 @@ const PetBattleGame=(()=>{
             const note=el(`petTeamHit${index}`);
             if(note){
                 const reflected=contact&&(turn?.reflectedUid?turn.reflectedUid===player.uid:attacking);
-                renderBattleDamage(note,turn,turnKey,{attacking,hit:hit&&contact,support,reflected,waiting:(!contact&&!turn?.burnDamage&&!turn?.deferredPaid)||now>=at+PET_BATTLE_STEP_MS});
+                const countered=contact&&(turn?.guardianCounterTarget?turn.guardianCounterTarget===player.uid:attacking);
+                renderBattleDamage(note,turn,turnKey,{attacking,hit:hit&&contact,support,reflected,countered,waiting:(!contact&&!turn?.burnDamage&&!turn?.deferredPaid)||now>=at+PET_BATTLE_STEP_MS});
             }
             const renderer=teamRoom.models.get(index)?.renderer;
             if(!renderer)return;
@@ -16979,6 +16984,7 @@ const PetBattleGame=(()=>{
             };
             if(action==='fund'&&(room.status!=='funding'||room.funded[uid]))return {match:{...room,id}};
             if(action==='advance'||action==='fund'){
+                const endingFight=room.status==='fighting'&&petBattlePlayback(room,stamp).finished;
                 if(['lobby','funding'].includes(room.status)&&stamp>=room.phaseDeadline)room.status='expired';
                 else if(room.status==='team-rps'&&stamp>=room.phaseDeadline){
                     const [a,b]=petTeamRpsChoices(room,Object.fromEntries(Object.entries(room.reveals).map(([member,reveal])=>[member,reveal.choice])),
@@ -16989,8 +16995,7 @@ const PetBattleGame=(()=>{
                     const firstUid=room.slots[room.firstTeam*2];
                     Object.assign(room,petBattleSimulation(room.players,firstUid,id),
                         {firstUid,status:'fighting',startedAt:stamp});
-                }else if(room.status==='fighting'&&petBattlePlayback(room,stamp).finished)room.status='finished';
-                else if(room.status==='funding'&&room.ready[uid]&&!room.funded[uid]){
+                }else if(room.status==='funding'&&room.ready[uid]&&!room.funded[uid]){
                     if(room.stakeGrams!==previousStake)throw new Error('Mức cược phòng bot không hợp lệ. Phòng sẽ hoàn cược khi hết hạn.');
                     const owner=await ownProfile();
                     const {petId,element,stats:preparedStats}=room.ready[uid];
@@ -17016,7 +17021,8 @@ const PetBattleGame=(()=>{
                     tx.update(roomRef,fundingUpdate);
                     tx.update(profileRef,patch);
                     return {match:{...room,id},patch};
-                }else if(['finished','expired','cancelled'].includes(room.status)&&room.funded[uid]&&!room.claims[uid]){
+                }else if((endingFight||['finished','expired','cancelled'].includes(room.status))&&room.funded[uid]&&!room.claims[uid]){
+                    if(endingFight)room.status='finished';
                     const owner=await ownProfile(), player=room.funded[uid], lock=owner.petBattleLocks?.[id];
                     if(lock?.petId!==player.petId||lock.stakeGrams!==room.stakeGrams)throw new Error('Thông tin cược không khớp.');
                     const finished=room.status==='finished', decided=finished&&room.winnerTeam!==null;
@@ -17035,6 +17041,15 @@ const PetBattleGame=(()=>{
                     patch.attendancePet=pet;
                     patch.petBattleLocks={...owner.petBattleLocks};delete patch.petBattleLocks[id];
                     room.claims[uid]=true;
+                    const changes={claims:room.claims};
+                    if(finished)changes.xpChanges=room.xpChanges;
+                    if(endingFight)changes.status=room.status;
+                    tx.update(roomRef,changes);
+                    tx.update(profileRef,patch);
+                    return {match:{...room,id},patch};
+                }else if(endingFight){
+                    tx.update(roomRef,{status:'finished'});
+                    return {match:{...room,status:'finished',id}};
                 }else return {match:{...room,id}};
             }else if(room.status==='lobby'&&stamp<room.phaseDeadline){
                 if(action==='join'){
@@ -17278,15 +17293,19 @@ const PetBattleGame=(()=>{
         }
         if(teamRoom.connectionError)return;
         if(visible&&room){
-            if(teamRoom.busy||now<teamRoom.pollAt)return;
             const fighting=room.status==='fighting', syncedNow=now+teamRoom.clock;
-            teamRoom.pollAt=now+(room.status==='lobby'||fighting?1800:700);
+            const ended=fighting&&petBattlePlayback(room,syncedNow).finished;
             const canClaim=!PET_CLOUD_ENABLED&&room.funded?.[state.uid]&&!room.claims?.[state.uid];
-            if(['finished','expired','cancelled'].includes(room.status)){
+            const settledPhase=['finished','expired','cancelled'].includes(room.status);
+            const settlementKey=ended||settledPhase&&canClaim?room.id+'/'+room.status:null;
+            if(teamRoom.busy||now<teamRoom.pollAt&&(!settlementKey||settlementKey===teamRoom.settlementKey))return;
+            teamRoom.settlementKey=settlementKey;
+            teamRoom.pollAt=now+(room.status==='lobby'||fighting?1800:700);
+            if(settledPhase){
                 if(canClaim)void requestTeamRoom('advance');
                 return;
             }
-            if(fighting?petBattlePlayback(room,syncedNow).finished:room.phaseDeadline<=syncedNow){void requestTeamRoom('advance');return;}
+            if(fighting?ended:room.phaseDeadline<=syncedNow){void requestTeamRoom('advance');return;}
             if(!PET_CLOUD_ENABLED&&room.status==='funding'&&room.ready[state.uid]&&!room.funded[state.uid]){
                 void requestTeamRoom('fund');return;
             }
@@ -17610,7 +17629,7 @@ const PetBattleGame=(()=>{
     function stop(){
         stopTeamModels();
         Object.assign(teamRoom,{match:null,rooms:[],notices:[],invitePicker:false,stakeEditor:false,draft:null,busy:false,reading:false,
-            revision:teamRoom.revision+1,frameKey:'',connectionError:'',pollAt:0,listAt:0,recoverAt:0,clock:0,key:'',formRoom:null,pendingExit:null});
+            revision:teamRoom.revision+1,frameKey:'',connectionError:'',pollAt:0,settlementKey:null,listAt:0,recoverAt:0,clock:0,key:'',formRoom:null,pendingExit:null});
         if(el('petTeamDialog')?.open)el('petTeamDialog').close();
         clearInterval(state.timer);state.timer=null;state.subs.forEach(unsubscribe=>unsubscribe());state.subs.clear();state.failedSubs.clear();state.matches.clear();state.autoOpened.clear();state.inviteSnoozedUntil.clear();disposeModels();stopDraftModel();
         state.inviteUnsubscribe?.();state.inviteUnsubscribe=null;state.inviteFailed=false;state.invites=new Set();

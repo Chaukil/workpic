@@ -1447,6 +1447,7 @@ test('guardian combat effects, durations and visible statuses follow the selecte
  const cerberus=battle('cerberus','wood'),cerberusUlt=cerberus.turns.find(turn=>turn.special==='cerberus');
  assert.equal(cerberusUlt.hits.length,2,'Cerberus ultimate resolves as two individual bites');
  assert.equal(cerberusUlt.statuses[1].healingBlocked,true,'Cerberus reduces the target healing');
+ assert.ok(cerberus.turns.every(turn=>!turn.guardianCounter&&!turn.reflectedDamage));
  const centaur=battle('centaur','wood'),centaurUlt=centaur.turns.find(turn=>turn.special==='centaur');
  assert.equal(centaurUlt.statuses[0].guarded,true,'Nhân Mã displays its shield');
  const qilin=battle('qilin','wood'),qilinUlt=qilin.turns.find(turn=>turn.special==='qilin');
@@ -2116,8 +2117,13 @@ test('Firestore-only 2v2 reserves and settles each own profile with no callable'
   assert.ok(soloCombat.turns.slice(0,-1).every(turn=>teamHp(turn).some(hp=>hp>0)));
  }
  clock=seatHelpers.petBattleEndAt(soloCombat);
- assert.equal((await soloAction('advance')).match.status,'finished');
+ const settled=await soloAction('advance');
+ assert.equal(settled.match.status,'finished');
+ assert.equal(settled.match.claims.c,true);
+ assert.deepEqual(Object.keys(lastRoomUpdate).sort(),['claims','status','xpChanges']);
+ const settledProfile=structuredClone(docs.get('users/c'));
  await soloAction('advance');
+ assert.deepEqual(docs.get('users/c'),settledProfile);
  const soloDelta=soloCombat.winnerTeam===null?0:soloCombat.winnerTeam===0?400:-400;
  assert.equal(docs.get('users/c').attendancePet.weightGrams,priorWeight+soloDelta);
  const soloHistory=docs.get('users/c').attendancePet.battleHistory.find(item=>item.id===solo.id);

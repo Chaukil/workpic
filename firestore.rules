@@ -468,6 +468,30 @@ service cloud.firestore {
         return removed.size() == 1 && removedTeamMember(before, after, removed[0]);
       }
 
+      function teamFightEnd(room) {
+        return room.startedAt + (room.get('introMs', 2000) == 5000 ? 5000 : 2000)
+          + (room.turns.size() - 1) * 1800 + 630;
+      }
+
+      function validTeamSettlement(before, after) {
+        let uid = request.auth.uid;
+        let fields = after.diff(before).affectedKeys();
+        let closesFight = before.status == 'fighting' && after.status == 'finished'
+          && before.turns.size() > 0 && request.time.toMillis() >= teamFightEnd(before);
+        return before.version == 2 && before.mode == 'teams'
+          && (closesFight || (before.status in ['finished', 'expired', 'cancelled']
+            && after.status == before.status))
+          && fields.hasOnly(['status', 'claims', 'xpChanges'])
+          && ((closesFight && fields.hasOnly(['status']))
+            || (uid in before.funded && !before.claims.get(uid, false)
+              && after.claims.get(uid, false) == true
+              && after.claims.diff(before.claims).affectedKeys().hasOnly([uid])
+              && (after.status == 'finished'
+                ? after.get('xpChanges', {}).diff(before.get('xpChanges', {})).affectedKeys().hasOnly([uid])
+                  && after.xpChanges.get(uid, null) in [-1, 0, 1]
+                : !fields.hasAny(['xpChanges']))));
+      }
+
       function validTeamSurrender(before, after, firstSlot, losingTeam) {
         let first = before.slots[firstSlot];
         let second = before.slots[firstSlot + 1];
@@ -481,9 +505,7 @@ service cloud.firestore {
           && before.joined.get(second, false) == true
           && votes.get(uid, null) is bool
           && votes.diff(before.get('surrenderVotes', {})).affectedKeys().hasOnly([uid])
-          && after.get('surrenderedAt', now) < before.startedAt
-            + (before.get('introMs', 2000) == 5000 ? 5000 : 2000)
-            + (before.turns.size() - 1) * 1800 + 1000
+          && after.get('surrenderedAt', now) < teamFightEnd(before)
           && (agreed
             ? after.status == 'finished'
               && after.winnerTeam == 1 - losingTeam
@@ -606,6 +628,9 @@ service cloud.firestore {
           || (captain == back && isJoinedTeamSeat(after.joined, back)
             && !isJoinedTeamSeat(after.joined, front));
       }
+
+      allow update: if battleParticipant(resource.data)
+        && validTeamSettlement(resource.data, request.resource.data);
 
       allow update: if battleParticipant(resource.data)
         && validLobbySeating(resource.data, request.resource.data);
