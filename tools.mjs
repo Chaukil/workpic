@@ -2949,14 +2949,30 @@ test('copy and transfer preserve recurrence type, excluded weekdays and duration
     for (const mode of ['copy', 'transfer']) {
         for (const type of ['daily', 'weekly', 'biweekly', 'monthly', 'once']) {
             const original = { id: 'original', title: 'Recurring job', type, date: '2026-11-16', time: '09:00', description: '', excludedWeekdays: [2, 4, 0], duration: 75, enableNotification: true, workOnSunday: true, isPaused: false, isOutOfSchedule: false, ownerId: 'sender' };
-            let request, copied;
+            let request, copied, generatedId = 0;
+            const snapshots = ref => ({ data: () => ref.name === 'jobs' ? original : request });
+            const write = (ref, data) => {
+                if (ref.name === 'transferRequests') request = { ...request, ...data };
+                if (ref.name === 'jobs') copied = data;
+            };
+            const update = (ref, patch) => {
+                if (ref.name !== 'jobs') return write(ref, patch);
+                for (const [key, value] of Object.entries(patch)) {
+                    if (key.startsWith('transferOffers.')) {
+                        (original.transferOffers ??= {})[key.split('.')[1]] = value;
+                    } else original[key] = value;
+                }
+            };
             const context = vm.createContext({
                 accessControl: { requireAccess: () => true }, currentViewingJobId: 'original', jobs: [original],
                 document: { getElementById: () => ({ value: 'recipient' }) }, assertSameDeptTarget: () => true,
                 currentTransferMode: mode, currentUser: { uid: 'sender', email: 'sender@example.com' }, DEFAULT_JOB_DURATION: 30,
-                db: {}, collection: (_, name) => name, doc: (_, name, id) => ({ name, id }),
+                db: {}, collection: (_, name) => name,
+                doc: (dbOrCollection, name, id) => name
+                    ? { name, id } : { name: dbOrCollection, id: `generated-${++generatedId}` },
                 addDoc: async (name, data) => { if (name === 'transferRequests') request = data; if (name === 'jobs') copied = data; },
-                updateDoc: async (ref, patch) => { if (ref.name === 'jobs') Object.assign(original, patch); },
+                writeBatch: () => ({ set: write, update, commit: async () => {} }),
+                runTransaction: (_, callback) => callback({ get: async ref => snapshots(ref), set: write, update }),
                 showNotification() {}, pushNotification: async () => {}, viewJobModal: { hide() {} }, transferConfirmModal: { hide() {} }, console
             });
             for (const name of ['transferJob', 'acceptTransfer', 'getJobOccurrences']) {
@@ -2965,9 +2981,11 @@ test('copy and transfer preserve recurrence type, excluded weekdays and duration
             }
             await context.transferJob();
             assert.ok(request, 'request created');
-            context.pendingTransferRequestId = 'request'; context.pendingTransferRequestData = request;
+            context.pendingTransferRequestId = mode === 'transfer' ? Object.keys(original.transferOffers)[0] : 'request';
+            context.pendingTransferRequestData = request;
             context.currentUser = { uid: 'recipient', email: 'recipient@example.com' };
             await context.acceptTransfer();
+            assert.equal(request.status, 'accepted');
             const received = mode === 'copy' ? copied : original;
             assert.equal(received.ownerId, 'recipient');
             assert.equal(received.type, type);

@@ -8350,7 +8350,7 @@ async function transferJob() {
 
     try {
         // Tạo transfer request
-        await addDoc(collection(db, 'transferRequests'), {
+        const requestData = {
             jobId: jobId,
             jobTitle: job.title,
             jobData: { // Lưu toàn bộ job data để copy
@@ -8375,7 +8375,16 @@ async function transferJob() {
             mode: mode, // 'transfer' hoặc 'copy'
             status: 'pending',
             timestamp: new Date().toISOString()
-        });
+        };
+        if (mode === 'transfer') {
+            const requestRef = doc(collection(db, 'transferRequests'));
+            const batch = writeBatch(db);
+            batch.set(requestRef, requestData);
+            batch.update(doc(db, 'jobs', jobId), { [`transferOffers.${requestRef.id}`]: targetUid });
+            await batch.commit();
+        } else {
+            await addDoc(collection(db, 'transferRequests'), requestData);
+        }
 
         showNotification(
             'Đã gửi yêu cầu',
@@ -8458,58 +8467,50 @@ async function acceptTransfer() {
     if (!accessControl.requireAccess('transfers', 'edit')) return;
     if (!pendingTransferRequestId || !pendingTransferRequestData) return;
 
+    const requestId = pendingTransferRequestId;
+    const recipient = currentUser;
     const mode = pendingTransferRequestData.mode || 'transfer';
     const actionText = mode === 'transfer' ? 'chuyển' : 'copy';
 
     try {
-        // Cập nhật trạng thái request
-        await updateDoc(doc(db, 'transferRequests', pendingTransferRequestId), {
-            status: 'accepted',
-            respondedAt: new Date().toISOString()
+        const requestRef = doc(db, 'transferRequests', requestId);
+        const notificationRef = doc(collection(db, 'notifications'));
+        const copyRef = mode === 'copy' ? doc(collection(db, 'jobs')) : null;
+        const request = await runTransaction(db, async tx => {
+            const latest = (await tx.get(requestRef)).data();
+            if (currentUser?.uid !== recipient.uid || latest?.toUid !== recipient.uid ||
+                latest.status !== 'pending' || (latest.mode || 'transfer') !== mode) {
+                throw new Error('Yêu cầu đã thay đổi hoặc đã được xử lý.');
+            }
+            const stamp = new Date().toISOString();
+            if (mode === 'transfer') {
+                const jobRef = doc(db, 'jobs', latest.jobId);
+                const job = (await tx.get(jobRef)).data();
+                if (job?.ownerId !== latest.fromUid || job?.transferOffers?.[requestId] !== recipient.uid) {
+                    throw new Error('Yêu cầu bàn giao không còn hiệu lực. Nhờ người gửi gửi lại từ task gốc.');
+                }
+                tx.update(jobRef, {
+                    ownerId: recipient.uid, updatedAt: stamp, transferOffers: {}, acceptedTransferId: requestId
+                });
+            } else {
+                const { transferHistory, copyHistory, ...jobData } = latest.jobData;
+                tx.set(copyRef, {
+                    ...jobData, ownerId: recipient.uid, createdAt: stamp, updatedAt: stamp, copiedFrom: latest.jobId
+                });
+            }
+            tx.update(requestRef, { status: 'accepted', respondedAt: stamp });
+            tx.set(notificationRef, {
+                userId: latest.fromUid,
+                type: mode === 'transfer' ? 'transfer_accepted' : 'copy_success',
+                message: `${recipient.displayName || recipient.email} đã chấp nhận ${actionText} task "${latest.jobTitle}"`,
+                jobId: latest.jobId, timestamp: stamp, read: false
+            });
+            return latest;
         });
-
-        if (mode === 'transfer') {
-            // CHUYỂN: Update ownerId của job gốc
-            const jobRef = doc(db, 'jobs', pendingTransferRequestData.jobId);
-            await updateDoc(jobRef, {
-                ownerId: currentUser.uid,
-                updatedAt: new Date().toISOString()
-            });
-
-            // Gửi notification cho người chuyển rằng đã được chấp nhận
-            await pushNotification(
-                pendingTransferRequestData.fromUid,
-                'transfer_accepted',
-                `${currentUser.displayName || currentUser.email} đã chấp nhận nhận task "${pendingTransferRequestData.jobTitle}"`,
-                pendingTransferRequestData.jobId
-            );
-        } else {
-            // COPY: Tạo job mới cho người nhận
-            const newJobData = {
-                ...pendingTransferRequestData.jobData,
-                ownerId: currentUser.uid,
-                createdAt: new Date().toISOString(),
-                updatedAt: new Date().toISOString(),
-                copiedFrom: pendingTransferRequestData.jobId
-            };
-
-            delete newJobData.transferHistory; delete newJobData.copyHistory;
-            await addDoc(collection(db, 'jobs'), newJobData);
-
-            // Gửi notification cho người copy rằng đã thành công
-            await addDoc(collection(db, 'notifications'), {
-                userId: pendingTransferRequestData.fromUid,
-                type: 'copy_success',
-                message: `${currentUser.displayName || currentUser.email} đã chấp nhận copy task "${pendingTransferRequestData.jobTitle}"`,
-                jobId: pendingTransferRequestData.jobId,
-                timestamp: new Date().toISOString(),
-                read: false
-            });
-        }
 
         showNotification(
             'Đã nhận task',
-            `Bạn đã nhận ${mode === 'transfer' ? '' : 'bản copy của '}task "${pendingTransferRequestData.jobTitle}"!`,
+            `Bạn đã nhận ${mode === 'transfer' ? '' : 'bản copy của '}task "${request.jobTitle}"!`,
             false,
             'success'
         );
@@ -8519,7 +8520,7 @@ async function acceptTransfer() {
         pendingTransferRequestData = null;
 
     } catch (error) {
-        showNotification('Lỗi', 'Không thể nhận task.', false, 'danger');
+        showNotification('Lỗi', error.code ? 'Không thể nhận task.' : error.message, false, 'danger');
     }
 }
 
@@ -14555,8 +14556,14 @@ async function applyPetAdminAction(action,trigger=null) {
             if(!canControlPets()||auth.currentUser.uid!==uid)throw new Error('Session changed');
             const snapshot=await transaction.get(item.ref);
             if(!snapshot.exists()||snapshot.data().uid!==item.uid)throw new Error('Profile changed');
-            const change=transitionPetHousehold(snapshot.data().attendancePet,action,Date.now(),targetId,level);
-            if(change.changed)transaction.update(item.ref,{attendancePet:change.pet,...(action==='revive'?{revivalPending:false}:{})});return change;
+            const profile=snapshot.data();
+            const change=transitionPetHousehold(profile.attendancePet,action,Date.now(),targetId,level);
+            if(change.changed){
+                const patch={attendancePet:change.pet};
+                if(action==='revive'&&profile.revivalPending===true)patch.revivalPending=false;
+                transaction.update(item.ref,patch);
+            }
+            return change;
         },{maxAttempts:1});
         if(!canControlPets()||auth.currentUser.uid!==uid)return;
         item.pet=result.pet;renderPetAdminSummary(action);
@@ -16318,7 +16325,7 @@ const PetBattleGame=(()=>{
                     <div><div class="pet-team-room-identity"><small class="pet-team-room-number">Số phòng <b>${numbers.get(item.id)}</b></small>
                     <strong>${escapeHtml(item.names[item.challengerUid])}</strong></div>
                     <small>${petWeightLabel(petTeamStakeGrams(item))} mỗi thú · ${Object.keys(item.joined||{}).length>=4?'Đã đầy':Object.keys(item.joined||{}).length+'/4 người'}</small></div>
-                    ${teamButton('open',Object.keys(item.joined||{}).length>=4?'Đã đầy':item.joined[uid]?'Xem phòng':'Tham gia',item.id)}</li>`).join('');
+                    ${teamButton('open',item.joined[uid]?'Xem phòng':item.slots?.includes(null)?'Tham gia':'Đã đầy',item.id)}</li>`).join('');
                 return `<section class="pet-room-create" aria-labelledby="petTeamCreateTitle">
                     <h6 id="petTeamCreateTitle">Tạo phòng 2v2</h6>
                     <div class="pet-room-stake">
@@ -17027,18 +17034,26 @@ const PetBattleGame=(()=>{
                 }else return {match:{...room,id}};
             }else if(room.status==='lobby'&&stamp<room.phaseDeadline){
                 if(action==='join'){
+                    const wasInvited=room.participantUids.includes(uid);
                     if(room.joined[uid]){
-                        if(room.inviteExpires?.[uid])room.inviteExpires[uid]=-room.inviteExpires[uid];
-                        tx.update(roomRef,{inviteExpires:room.inviteExpires});
+                        if(room.inviteExpires?.[uid]>0){
+                            room.inviteExpires[uid]=-room.inviteExpires[uid];
+                            tx.update(roomRef,{inviteExpires:room.inviteExpires});
+                        }
                         return {match:{...room,id}};
                     }
                     if(!room.slots.includes(null))throw new Error('Phòng đã đủ bốn người.');
                     petTeamJoin(room,uid);
-                    if(room.inviteExpires?.[uid])room.inviteExpires[uid]=-room.inviteExpires[uid];
                     room.captains=petTeamCaptains(room);
                     if(petTeamStakeGrams(room)!==previousStake)room.ready={};
-                    const {slots,openSeats,joined,inviteExpires,captains,ready}=room;
-                    tx.update(roomRef,{slots,openSeats,joined,captains,ready,...(inviteExpires?{inviteExpires}:{})});
+                    const {slots,openSeats,joined,captains,ready}=room;
+                    const joinUpdate={slots,openSeats,joined,captains,ready};
+                    if(!wasInvited)joinUpdate.participantUids=room.participantUids;
+                    else if(room.inviteExpires?.[uid]>0){
+                        room.inviteExpires[uid]=-room.inviteExpires[uid];
+                        joinUpdate.inviteExpires=room.inviteExpires;
+                    }
+                    tx.update(roomRef,joinUpdate);
                     return {match:{...room,id}};
                 }
                 else if(action==='decline'&&petTeamPendingInvite(room,uid,stamp)){
@@ -17055,6 +17070,9 @@ const PetBattleGame=(()=>{
                     if(!listed)room.participantUids.push(member);
                     room.names[member]=profile.displayName||profile.email?.split('@')[0]||'Thành viên';
                     room.inviteExpires={...room.inviteExpires,[member]:stamp+60000};
+                    const {participantUids,names,inviteExpires}=room;
+                    tx.update(roomRef,{participantUids,names,inviteExpires});
+                    return {match:{...room,id}};
                 }
                 else if(action==='stake'&&uid===room.challengerUid){
                     const stake=stakeValue(data.stakeGrams);
@@ -17397,7 +17415,7 @@ const PetBattleGame=(()=>{
             if(action==='open'){
                 const invite=teamRoom.rooms.find(item=>item.id===value);
                 if(invite){
-                    const full=Object.keys(invite.joined||{}).length>=4&&!invite.joined[state.uid];
+                    const full=!invite.slots?.includes(null)&&!invite.joined[state.uid];
                     if(full){showTeamRequestMessage('Phòng đã đủ bốn người.');return;}
                     void requestTeamRoom(invite.joined[state.uid]?'get':'join',{id:value});
                 }

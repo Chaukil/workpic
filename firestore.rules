@@ -115,12 +115,20 @@ service cloud.firestore {
         && request.resource.data.diff(resource.data).affectedKeys()
           .hasOnly(['attendancePet']);
 
+      allow update: if isPetAdmin()
+        && resource.data.get('revivalPending', false) == true
+        && request.resource.data.get('revivalPending', true) == false
+        && request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly(['revivalPending', 'attendancePet'])
+        && (!request.resource.data.diff(resource.data).affectedKeys()
+          .hasAny(['attendancePet']) || request.resource.data.attendancePet is map);
+
       allow update: if isPetAdmin() && validAdminBotGrant();
 
-      allow delete: if signedIn()
-        && battleParticipant(resource.data)
-        && (resource.data.mode != 'teams'
-          || request.auth.uid == resource.data.challengerUid);
+      allow delete: if isPetAdmin()
+        && resource.data.get('uid', '') is string
+        && resource.data.get('uid', '').size() > 0
+        && resource.data.uid != request.auth.uid;
     }
 
     match /petProfiles/{uid} {
@@ -140,6 +148,34 @@ service cloud.firestore {
           !('ownerId' in resource.data)
           || owns(resource.data, 'ownerId')
         );
+
+      allow update: if isPetAdmin()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'title', 'type', 'date', 'time', 'duration', 'workOnSunday', 'isPaused',
+          'isOutOfSchedule', 'description', 'checklist', 'excludedWeekdays', 'updatedAt'
+        ]);
+
+      function validTransferAcceptance() {
+        let after = request.resource.data;
+        let transferId = after.get('acceptedTransferId', '');
+        let transferPath = /databases/$(database)/documents/transferRequests/$(transferId);
+        let beforeTransfer = get(transferPath).data;
+        let afterTransfer = getAfter(transferPath).data;
+        return owns(after, 'ownerId')
+          && resource.data.ownerId != after.ownerId
+          && resource.data.get('transferOffers', {}).get(transferId, '') == request.auth.uid
+          && after.transferOffers == {}
+          && beforeTransfer.jobId == id
+          && beforeTransfer.fromUid == resource.data.ownerId
+          && beforeTransfer.toUid == request.auth.uid
+          && beforeTransfer.get('mode', 'transfer') == 'transfer'
+          && beforeTransfer.status == 'pending'
+          && afterTransfer.status == 'accepted'
+          && after.diff(resource.data).affectedKeys()
+            .hasOnly(['ownerId', 'updatedAt', 'transferOffers', 'acceptedTransferId']);
+      }
+
+      allow update: if signedIn() && validTransferAcceptance();
 
       allow delete: if isPetAdmin()
         || (signedIn()
@@ -246,23 +282,30 @@ service cloud.firestore {
       }
 
       function validTeamSeats(before, after) {
-        let occupied = after.slots.removeAll([null]);
+        let slots = after.slots;
         let botKeys = after.get('bots', {}).keys();
-        let humans = occupied.removeAll(botKeys);
-        return after.slots.size() == 4
+        let humanKeys = after.joined.keys();
+        return slots is list && slots.size() == 4
           && botKeys.size() <= 3
           && botKeys.hasOnly(['team-bot-0', 'team-bot-1', 'team-bot-2', 'team-bot-3'])
-          && occupied.hasAll(botKeys)
+          && slots.hasAll(botKeys)
           && (after.get('bots', {}) == before.get('bots', {})
             || (before.status == 'lobby' && request.auth.uid == before.challengerUid))
           && (before.status != 'lobby'
-            ? after.slots == before.slots && after.joined == before.joined
+            ? slots == before.slots && after.joined == before.joined
               && after.get('openSeats', false) == before.get('openSeats', false)
-            : after.get('openSeats', false) == true
-              && humans.toSet() == after.joined.keys().toSet()
-              && occupied.size() == after.joined.size() + botKeys.size()
-              && after.participantUids.hasAll(humans)
-              && (after.status != 'funding' || occupied.size() == 4));
+            : validLobbySeats(after, slots, humanKeys, botKeys));
+      }
+
+      function validLobbySeats(room, slots, humans, bots) {
+        let occupied = (slots[0] == null ? 0 : 1) + (slots[1] == null ? 0 : 1)
+          + (slots[2] == null ? 0 : 1) + (slots[3] == null ? 0 : 1);
+        return room.get('openSeats', false) == true
+          && !humans.hasAny(bots)
+          && slots.hasAll(humans)
+          && occupied == humans.size() + bots.size()
+          && room.participantUids.hasAll(humans)
+          && (room.status != 'funding' || occupied == 4);
       }
 
       function validTeamTransition(before, after) {
@@ -275,10 +318,14 @@ service cloud.firestore {
       }
 
       function teamHasHumanOpponents(room) {
-        let humans = room.joined.keys();
+        let humans = room.joined;
         return room.slots.size() == 4
-          && humans.hasAny([room.slots[0], room.slots[1]])
-          && humans.hasAny([room.slots[2], room.slots[3]]);
+          && (isJoinedTeamSeat(humans, room.slots[0]) || isJoinedTeamSeat(humans, room.slots[1]))
+          && (isJoinedTeamSeat(humans, room.slots[2]) || isJoinedTeamSeat(humans, room.slots[3]));
+      }
+
+      function isJoinedTeamSeat(joined, seat) {
+        return seat is string && joined.get(seat, false) == true;
       }
 
       function validFundedTeamStake(room) {
@@ -290,6 +337,39 @@ service cloud.firestore {
         return element in ['wood', 'fire', 'water', 'metal', 'kitsune', 'pixiu',
           'griffin', 'cerberus', 'centaur', 'qilin', 'stardeer', 'cloudwhale', 'baize', 'kuiniu', 'butterfly',
           'ironcrane', 'bifang', 'shadowwolf'];
+      }
+
+      function validLobbyBotSlot(before, after, index, botId) {
+        let oldSeat = before.slots[index];
+        let newSeat = after.slots[index];
+        let oldBots = before.get('bots', {});
+        let newBots = after.get('bots', {});
+        return before.slots[(index + 1) % 4] == after.slots[(index + 1) % 4]
+          && before.slots[(index + 2) % 4] == after.slots[(index + 2) % 4]
+          && before.slots[(index + 3) % 4] == after.slots[(index + 3) % 4]
+          && newBots.diff(oldBots).affectedKeys().hasOnly([botId])
+          && ((oldSeat == null && newSeat == botId && !(botId in oldBots)
+              && validTeamGuardian(newBots.get(botId, '')))
+            || (oldSeat == botId && newSeat == null && botId in oldBots
+              && !(botId in newBots)));
+      }
+
+      function validLobbyBotUpdate(before, after) {
+        let changed = after.diff(before).affectedKeys();
+        return before.version == 2 && before.mode == 'teams'
+          && before.status == 'lobby' && request.time.toMillis() < before.phaseDeadline
+          && before.challengerUid == request.auth.uid
+          && before.joined.get(request.auth.uid, false) == true
+          && changed.hasOnly(['bots', 'slots', 'captains'])
+          && before.slots.size() == 4 && after.slots.size() == 4
+          && after.get('bots', {}).size() <= 3
+          && after.captains.size() == 2
+          && (after.captains[0] == null || after.captains[0] in [after.slots[0], after.slots[1]])
+          && (after.captains[1] == null || after.captains[1] in [after.slots[2], after.slots[3]])
+          && (validLobbyBotSlot(before, after, 0, 'team-bot-0')
+            || validLobbyBotSlot(before, after, 1, 'team-bot-1')
+            || validLobbyBotSlot(before, after, 2, 'team-bot-2')
+            || validLobbyBotSlot(before, after, 3, 'team-bot-3'));
       }
 
       function validTeamSeatGuardian(room, member) {
@@ -452,6 +532,65 @@ service cloud.firestore {
                 && newInvites.get(request.auth.uid, 1) == -oldInvites.get(request.auth.uid, 0))));
       }
 
+      function validHostInvite(before, after) {
+        let added = after.participantUids.removeAll(before.participantUids);
+        let member = added.size() == 1 ? added[0] : '';
+        return request.auth.uid == before.challengerUid
+          && request.time.toMillis() < before.phaseDeadline
+          && before.slots.hasAny([null])
+          && validTeamInvites(after.participantUids)
+          && member is string && member.size() > 0
+          && after.participantUids == before.participantUids.concat([member])
+          && after.diff(before).affectedKeys().hasOnly(['participantUids', 'names', 'inviteExpires'])
+          && after.names.diff(before.names).affectedKeys().hasOnly([member])
+          && after.names[member] is string
+          && after.inviteExpires.diff(before.get('inviteExpires', {})).affectedKeys().hasOnly([member])
+          && after.inviteExpires[member] is int
+          && after.inviteExpires[member] > request.time.toMillis()
+          && after.inviteExpires[member] <= request.time.toMillis() + 75000;
+      }
+
+      function validPublicTeamJoin(before, after) {
+        let uid = request.auth.uid;
+        return before.get('public', false) == true
+          && request.time.toMillis() < before.phaseDeadline
+          && !(uid in before.participantUids)
+          && validTeamInvites(after.participantUids)
+          && after.participantUids == before.participantUids.concat([uid])
+          && after.diff(before).affectedKeys().hasOnly([
+            'participantUids', 'slots', 'openSeats', 'joined', 'captains', 'ready'
+          ])
+          && after.joined.get(uid, false) == true
+          && after.joined.diff(before.joined).affectedKeys().hasOnly([uid])
+          && validTeamSeats(before, after)
+          && (before.slots[0] == null || before.slots[0] == after.slots[0])
+          && (before.slots[1] == null || before.slots[1] == after.slots[1])
+          && (before.slots[2] == null || before.slots[2] == after.slots[2])
+          && (before.slots[3] == null || before.slots[3] == after.slots[3])
+          && after.captains.size() == 2
+          && validPublicJoinCaptain(before, after, 0)
+          && validPublicJoinCaptain(before, after, 1)
+          && (after.ready == before.ready || (after.ready == {} && before.stakeGrams != 400
+            && !teamHasHumanOpponents(before) && teamHasHumanOpponents(after)));
+      }
+
+      function validPublicJoinCaptain(before, after, side) {
+        let captain = after.captains[side];
+        let front = after.slots[side * 2];
+        let back = after.slots[side * 2 + 1];
+        return captain == before.captains[side]
+          || (captain == front && isJoinedTeamSeat(after.joined, front)
+            && !isJoinedTeamSeat(after.joined, back))
+          || (captain == back && isJoinedTeamSeat(after.joined, back)
+            && !isJoinedTeamSeat(after.joined, front));
+      }
+
+      allow update: if signedIn()
+        && resource.data.version == 2 && resource.data.mode == 'teams'
+        && resource.data.status == 'lobby' && request.resource.data.status == 'lobby'
+        && (validHostInvite(resource.data, request.resource.data)
+          || validPublicTeamJoin(resource.data, request.resource.data));
+
       allow update: if battleParticipant(resource.data)
         && resource.data.version == 2 && resource.data.mode == 'teams'
         && resource.data.status == 'fighting'
@@ -464,6 +603,9 @@ service cloud.firestore {
         && resource.data.challengerUid == request.auth.uid
         && request.resource.data.status == 'cancelled'
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status']);
+
+      allow update: if battleParticipant(resource.data)
+        && validLobbyBotUpdate(resource.data, request.resource.data);
 
       allow update: if battleParticipant(resource.data)
         && validTeamReady(resource.data, request.resource.data);
@@ -514,7 +656,35 @@ service cloud.firestore {
     }
 
     match /transferRequests/{id} {
-      allow read, write: if signedIn();
+      allow read: if signedIn();
+
+      allow create: if owns(request.resource.data, 'fromUid')
+        && request.resource.data.jobId is string
+        && request.resource.data.toUid is string
+        && request.resource.data.toUid.size() > 0
+        && request.resource.data.toUid != request.auth.uid
+        && request.resource.data.get('mode', 'transfer') in ['transfer', 'copy']
+        && request.resource.data.status == 'pending'
+        && owns(get(/databases/$(database)/documents/jobs/$(request.resource.data.jobId)).data, 'ownerId');
+
+      function transferredJobMatches() {
+        let jobPath = /databases/$(database)/documents/jobs/$(resource.data.jobId);
+        let before = get(jobPath).data;
+        let after = getAfter(jobPath).data;
+        return before.ownerId == resource.data.fromUid
+          && before.get('transferOffers', {}).get(id, '') == request.auth.uid
+          && owns(after, 'ownerId')
+          && after.get('acceptedTransferId', '') == id
+          && after.transferOffers == {};
+      }
+
+      allow update: if owns(resource.data, 'toUid')
+        && resource.data.status == 'pending'
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'respondedAt'])
+        && request.resource.data.respondedAt is string
+        && (request.resource.data.status == 'rejected'
+          || (request.resource.data.status == 'accepted'
+            && (resource.data.get('mode', 'transfer') == 'copy' || transferredJobMatches())));
     }
 
     match /quickJobTransferRequests/{id} {
