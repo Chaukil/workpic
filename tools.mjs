@@ -1284,7 +1284,8 @@ test('all selectable guardians have unique abilities and five elements each have
   if(guardian==='kuiniu'){
    const regular=battle.turns.find(turn=>turn.attacker==='a'&&!turn.special&&!turn.dodged&&!turn.critical);
    assert.ok(!ultimate.dodged&&!ultimate.critical);
-   assert.equal(ultimate.magic,Number((regular.magic*1.4).toFixed(2)));
+   assert.ok(Math.abs(ultimate.magic-regular.magic*1.45)<.01);
+   assert.equal(ultimate.physical,regular.physical,'Thunder Seals boost only the magic portion');
   }
  }
 });

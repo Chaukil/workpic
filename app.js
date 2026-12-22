@@ -870,7 +870,7 @@ const PET_BATTLE_SPIRITS={
     bifang:{name:'Tất Phương',role:'support',move:'Hỏa Vũ Bùng Sáng',icon:'bi-fire',passive:'Mỗi hai đòn trúng cùng mục tiêu tích một Hỏa Vũ, tối đa hai.',ultimate:'Tuyệt chiêu trúng gây thêm 2% HP tối đa của mục tiêu, cộng 1% mỗi Hỏa Vũ đã tích và tiêu hết dấu.',color:'#fb7185',motion:'dive',effect:'fire',ability:'fire-feather'},
     shadowwolf:{name:'Ảnh Lang',role:'attack',move:'Song Ảnh Truy Kích',icon:'bi-moon-stars',passive:'Tăng 20% sát thương đòn đánh. Mỗi đòn bị né tích một Ảnh Ấn, tối đa hai.',ultimate:'Khi tuyệt chiêu trúng, truy kích bằng 12% sát thương thực nhận của đòn chính, cộng 8 điểm phần trăm mỗi Ấn, tối đa 28%. Tiêu hết ấn. Nếu tuyệt chiêu bị né, dời truy kích sang đòn trúng kế tiếp với nửa sức mạnh.',color:'#92e6ec',motion:'bite',effect:'wind',ability:'shadow-followup'},
     butterfly:{name:'Huyền Điệp',role:'defense',move:'Thoát Kén',icon:'bi-shield',passive:'Kén Mộng: trì hoãn 25% sát thương nhận từ đòn trúng sau khi trừ khiên, chia đều vào hai lượt đánh kế tiếp của bản thân.',ultimate:'Xóa 90% sát thương còn nợ trước khi trừ HP của lượt này. Nếu đòn tuyệt chiêu trúng, gây thêm sát thương bằng ba lần phần đã xóa. Trong 2v2, sát thương thêm tối thiểu tăng dần sau cấp 40, lên 4,5% HP tối đa mục tiêu ở cấp 50.',color:'#38bdf8',motion:'shield',effect:'wave',ability:'deferred-damage'},
-    kuiniu:{name:'Quỳ Ngưu',role:'attack',move:'Lôi Ấn Chấn Địa',icon:'bi-lightning-charge',passive:'Mỗi đòn trúng tích một Lôi Ấn, tối đa hai ấn.',ultimate:'Khi tuyệt chiêu trúng, tiêu các Lôi Ấn đã tích. Ấn đầu cộng 30% sát thương phép, ấn thứ hai cộng thêm 10%.',color:'#c084fc',motion:'slam',effect:'wave',ability:'thunder-seals'},
+    kuiniu:{name:'Quỳ Ngưu',role:'attack',move:'Lôi Ấn Chấn Địa',icon:'bi-lightning-charge',passive:'Mỗi đòn trúng tích một Lôi Ấn, tối đa hai ấn.',ultimate:'Khi tuyệt chiêu trúng, tiêu các Lôi Ấn đã tích. Ấn đầu cộng 35% sát thương phép, ấn thứ hai cộng thêm 10%.',color:'#c084fc',motion:'slam',effect:'wave',ability:'thunder-seals'},
     cloudwhale:{name:'Vân Kình',role:'support',move:'Vân Hải Triều Dâng',icon:'bi-water',passive:'Sau hai lượt bị đánh trúng, đòn trúng kế tiếp gây thêm sát thương theo HP tối đa của mục tiêu và hồi 2% HP bản thân.',ultimate:'Tạo khiên bằng 6% HP tối đa. Khi khiên vỡ, sóng đánh trả thú vừa phá khiên một lần. Sau hai lượt đối thủ tấn công, khiên còn lại hết hạn và hồi HP bằng nửa giá trị còn lại, tối đa 2% HP tối đa.',color:'#a5b4fc',motion:'shield',effect:'wave',ability:'tide'},
 };
 function petBattleSpirit(element){return PET_BATTLE_SPIRITS[element]||null;}
@@ -1416,7 +1416,7 @@ function petBattleSimulation(players,firstUid,matchId='',sharedGuardianTuning=pl
         const hits=element==='cerberus'&&special?2:1;
         const assist=self.teamAssist, guard=target.teamAssist;
         const thunderSeals=self.thunderSeals||0;
-        const thunderBonus=special&&element==='kuiniu'&&thunderSeals>0?.30+.10*(thunderSeals-1):0;
+        const thunderBonus=special&&element==='kuiniu'&&thunderSeals>0?.35+.10*(thunderSeals-1):0;
         const thunderMultiplier=1+thunderBonus+(assist?.kuiniu?.10:0);
         const hitResults=[];
         let rawPhysical=0,rawMagic=0;
@@ -1438,8 +1438,8 @@ function petBattleSimulation(players,firstUid,matchId='',sharedGuardianTuning=pl
             const magicBase=modern?(a.magic||0)*2*thunderMultiplier:0;
             const physicalFactor=modern?100/(100+(d.physicalReduction||0)*2):1;
             const magicFactor=100/(100+(d.magicReduction||0)*2);
-            let hitPhysical=modern?physicalBase*defenseMultiplier*100/(100+(d.physicalReduction||0)*2):physicalBase*defenseMultiplier;
-            let hitMagic=modern?(a.magic||0)*2*defenseMultiplier*100/(100+(d.magicReduction||0)*2)*thunderMultiplier:0;
+            let hitPhysical=physicalBase*physicalFactor*defenseMultiplier;
+            let hitMagic=magicBase*magicFactor*defenseMultiplier;
             if(element==='ironcrane'||assist?.ironcrane){
                 const [convertedPhysical,convertedMagic]=petCraneDamage(physicalBase,magicBase,physicalFactor,magicFactor,
                     self.craneDamageHistory,element==='ironcrane'&&special,assist?.ironcrane,element==='ironcrane');
@@ -5044,6 +5044,55 @@ function drawNoelTree() {
     const art = tree.getContext('2d'), glow = lights.getContext('2d');
     if (!art || !glow) return;
     tree.dataset.drawn = 'true';
+    const scene = tree.parentElement;
+    const deer = scene.parentElement.querySelector('.noel-golden-deer');
+    const deerHead = deer.querySelector('.noel-deer-head');
+    let growth = 0;
+    let drag = null;
+    let suppressClick = false;
+    let deerReaction;
+    const moveTree = x => scene.style.setProperty('--tree-x', `${Math.max(0, x)}px`);
+    scene.addEventListener('click', event => {
+        if (event.detail && suppressClick) return;
+        if (growth < 5) scene.style.setProperty('--tree-growth', String(1 + ++growth * .12));
+        scene.classList.add('is-lit');
+    });
+    scene.addEventListener('pointerdown', event => {
+        if (event.button !== 0 || drag) return;
+        suppressClick = false;
+        drag = { id: event.pointerId, x: event.clientX, left: scene.offsetLeft };
+        scene.setPointerCapture(event.pointerId);
+    });
+    scene.addEventListener('pointermove', event => {
+        if (event.pointerId !== drag?.id) return;
+        const offset = event.clientX - drag.x;
+        if (Math.abs(offset) > 5) suppressClick = true;
+        if (suppressClick) moveTree(drag.left + offset);
+    });
+    scene.addEventListener('pointerup', event => {
+        if (event.pointerId !== drag?.id) return;
+        drag = null;
+        if (!suppressClick) return;
+        const treeBounds = tree.getBoundingClientRect(), head = deerHead.getBoundingClientRect();
+        if (treeBounds.right - treeBounds.width * .14 < head.left
+            || treeBounds.left + treeBounds.width * .14 > head.right || treeBounds.top > head.bottom) return;
+        deerReaction?.cancel();
+        if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+            deerReaction = deer.animate([
+                { transform:'translateY(0) rotate(0)' },
+                { transform:'translateY(-18px) rotate(-7deg)', offset:.4 },
+                { transform:'translateY(0) rotate(0)' }
+            ], { duration:410, easing:'ease-out' });
+        }
+    });
+    for (const eventName of ['pointercancel', 'lostpointercapture']) {
+        scene.addEventListener(eventName, () => { drag = null; });
+    }
+    scene.addEventListener('keydown', event => {
+        if (!['ArrowLeft', 'ArrowRight'].includes(event.key)) return;
+        event.preventDefault();
+        moveTree(scene.offsetLeft + (event.key === 'ArrowLeft' ? -24 : 24));
+    });
     art.scale(2, 2);
     glow.scale(2, 2);
 
