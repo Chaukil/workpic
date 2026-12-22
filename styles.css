@@ -16464,6 +16464,18 @@ body.theme-dark .pet-power-badge { border-color:#fbbf2480; background:linear-gra
 .pet-guardian-name { min-width:0; color:var(--text); font-size:.77rem; font-weight:750; line-height:1.2; white-space:normal; }
 .pet-guardian-affinity { min-width:0; color:var(--muted); font-size:.65rem; line-height:1.2; white-space:normal; }
 .pet-battle-dialog .pet-battle-elements button.pet-guardian-button[aria-pressed=true] { border-color:var(--element-color); background:linear-gradient(135deg,color-mix(in srgb,var(--element-color) 22%,var(--surface)),color-mix(in srgb,var(--element-color) 8%,var(--surface))); box-shadow:0 4px 16px color-mix(in srgb,var(--element-color) 18%,transparent),inset 0 0 0 1px color-mix(in srgb,var(--element-color) 26%,transparent); }
+@property --guardian-ring-angle { syntax:"<angle>"; inherits:false; initial-value:0deg; }
+.pet-battle-dialog .pet-battle-elements button.pet-guardian-button[aria-pressed=true]::before {
+    content:""; position:absolute; inset:0; border-radius:inherit; padding:2px; pointer-events:none;
+    background:conic-gradient(from var(--guardian-ring-angle),#ff475c,#ff983c,#ffe05a,#4be68b,#54c8ff,#6875ff,#d77cff,#ff475c);
+    mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);
+    mask-composite:exclude;
+    animation:guardian-ring-spin 3s linear infinite;
+}
+@keyframes guardian-ring-spin { to { --guardian-ring-angle:360deg; } }
+@media (prefers-reduced-motion:reduce) {
+    .pet-battle-dialog .pet-battle-elements button.pet-guardian-button[aria-pressed=true]::before { animation:none; }
+}
 .pet-battle-dialog .pet-battle-elements button.pet-guardian-button:is(.is-recommended,.is-countered)::after { position:absolute; top:5px; left:5px; padding:2px 5px; border:1px solid #34d39955; border-radius:999px; content:attr(data-matchup-label); color:#6ee7b7; background:#064e3b; font-size:.53rem; font-weight:850; line-height:1.2; white-space:nowrap; }
 .pet-battle-dialog .pet-battle-elements button.pet-guardian-button:hover,.pet-battle-dialog .pet-battle-elements button.pet-guardian-button:focus-visible { z-index:1; border-color:var(--element-color); box-shadow:0 5px 16px color-mix(in srgb,var(--element-color) 22%,transparent); transform:translateY(-2px); }
 .pet-battle-dialog .pet-battle-elements button.pet-guardian-button:focus-visible { outline:2px solid color-mix(in srgb,var(--element-color) 72%,white); outline-offset:2px; }

@@ -796,14 +796,21 @@ function saveStormWater(water, storage) {
 const PET_BATTLE_STEP_MS=1800,PET_BATTLE_MAX_TURNS=240;
 const PET_TEAM_MAX_TURNS=200;
 const BOT_DAILY_LIMIT=10,BOT_RECOVERY_MS=30*60*1000;
-const PET_BOT_DIFFICULTIES=['easy','medium','hard','extreme'];
+const PET_BOT_CONFIG={
+    easy:{label:'Dễ',budget:100,stakeGrams:200,level:1},
+    medium:{label:'Trung bình',budget:108,stakeGrams:300,level:9},
+    hard:{label:'Khó',budget:120,stakeGrams:400,level:15},
+    extreme:{label:'Siêu khó',budget:150,stakeGrams:600,level:ATTENDANCE_PET_MAX_LEVEL},
+    special:{label:'Đặc biệt',budget:220,stakeGrams:600,level:ATTENDANCE_PET_MAX_LEVEL}
+};
+const PET_BOT_DIFFICULTIES=Object.keys(PET_BOT_CONFIG);
 function petBotBattleLimit(usage,difficulty){
     return BOT_DAILY_LIMIT+Math.max(0,Number(usage.bonus?.[difficulty])||0);
 }
 function petBotBattleUsage(profile,now=Date.now()){
     const day=attendancePetDay(now),saved=profile?.petBotDailyBattles;
     const current=saved?.day===day?saved:{};
-    const usage={day,easy:0,medium:0,hard:0,extreme:0,nextRecoveryAt:null};
+    const usage={day,nextRecoveryAt:null};
     if(current.bonus)usage.bonus=current.bonus;
     for(const difficulty of PET_BOT_DIFFICULTIES)usage[difficulty]=Math.max(0,Math.floor(Number(current[difficulty])||0));
     const depleted=PET_BOT_DIFFICULTIES.filter(difficulty=>usage[difficulty]>0);
@@ -1902,9 +1909,8 @@ function petBotArchetypeName(element,variant,role){
     return `${roleName} · ${guardianName}`;
 }
 function makePetBattleBot(level,difficulty='easy',variant=0){
-    const levels={easy:{label:'Dễ',budget:100,stakeGrams:200},medium:{label:'Trung bình',budget:108,stakeGrams:300},hard:{label:'Khó',budget:120,stakeGrams:400},extreme:{label:'Siêu khó',budget:150,stakeGrams:600}};
-    const config=levels[difficulty]||levels.easy;
-    const botLevel=difficulty==='extreme'?ATTENDANCE_PET_MAX_LEVEL:config.budget===100?1:config.budget===108?9:15;
+    const config=PET_BOT_DIFFICULTIES.includes(difficulty)?PET_BOT_CONFIG[difficulty]:PET_BOT_CONFIG.easy;
+    const botLevel=config.level;
     const branches=selectablePetBranches.map(([key])=>key);
     const roll=Math.max(0,Math.floor(Number(variant)||0)),seed=level+config.budget;
     const branch=branches[(seed+roll)%branches.length];
@@ -14718,7 +14724,7 @@ function initPetAdminPanel() {
             const difficulty=document.getElementById('petAdminBotDifficulty').value;
             const amount=document.getElementById('petAdminBotAmount');
             const status=document.getElementById('petAdminStatus');
-            const label={easy:'Dễ',medium:'Trung bình',hard:'Khó',extreme:'Siêu khó'}[difficulty];
+            const label=PET_BOT_CONFIG[difficulty]?.label;
             if(!item||!label||!amount.reportValidity())return;
             const count=amount.valueAsNumber,button=event.currentTarget,uid=auth.currentUser.uid;
             petAdminBusy=true;button.disabled=true;
@@ -14732,7 +14738,8 @@ function initPetAdminPanel() {
                     const day=attendancePetDay(Date.now());
                     const saved=profile.petBotDailyBattles;
                     // Leave recovery to the normal Bot battle flow.
-                    const usage={day,easy:0,medium:0,hard:0,extreme:0,...(saved?.day===day?saved:{})};
+                    const counts=Object.fromEntries(PET_BOT_DIFFICULTIES.map(key=>[key,0]));
+                    const usage={day,...counts,...(saved?.day===day?saved:{})};
                     const bonus={...usage.bonus,[difficulty]:(Number(usage.bonus?.[difficulty])||0)+count};
                     tx.update(item.ref,{petBotDailyBattles:{...usage,bonus}});
                 },{maxAttempts:3});
@@ -18310,7 +18317,7 @@ const PetBattleGame=(()=>{
             else if(action==='start'){
                 const ref=ownRef(),stake=state.bot?.stakeGrams||payload.stakeGrams,difficulty=state.botDifficulty||'easy';
                 if(!ref||!Number.isSafeInteger(stake)||stake<100||stake%100)throw new Error('Cược tối thiểu 0,1 kg, theo bước 0,1 kg.');
-                if(!['easy','medium','hard','extreme'].includes(difficulty))throw new Error('Độ khó Bot không hợp lệ.');
+                if(!PET_BOT_DIFFICULTIES.includes(difficulty))throw new Error('Độ khó Bot không hợp lệ.');
                 const usageResult=await runTransaction(db,async transaction=>{
                     const snapshot=await transaction.get(ref);
                     if(!snapshot.exists()||snapshot.data().uid!==uid)throw new Error('Không đọc được hồ sơ thú cưng.');
@@ -18318,7 +18325,7 @@ const PetBattleGame=(()=>{
                     const player=petBattleFighter({...profile,uid},ref.id,payload.petId,payload.stats,now,payload.element);
                     petBattleChangeWeight(profile.attendancePet,player.petId,-stake,now);
                     if(!petBotSpendTurn(usage,difficulty,now)){
-                        const label={easy:'Dễ',medium:'Trung bình',hard:'Khó',extreme:'Siêu khó'}[difficulty];
+                        const label=PET_BOT_CONFIG[difficulty].label;
                         throw new Error(`Đã hết lượt Bot ${label}. Chờ hồi lượt rồi thử lại.`);
                     }
                     const petBattleStatsByPet={...(profile.petBattleStatsByPet||{}),[player.petId]:player.stats};
@@ -18665,7 +18672,7 @@ const PetBattleGame=(()=>{
         }
         el('petBattlePot').textContent=petWeightLabel(m.stakeGrams);
         el('petBattleStakeDetail').textContent=m.bot
-            ?`Bot ${({easy:'Dễ',medium:'Trung bình',hard:'Khó',extreme:'Siêu khó'})[m.botDifficulty]||''} · Thắng +1 EXP`
+            ?`Bot ${PET_BOT_CONFIG[m.botDifficulty]?.label||''} · Thắng +1 EXP`
             :`Quỹ trận ${petWeightLabel(m.stakeGrams*2)}`;
         for(let i=0;i<2;i++){
             const p=m.players[i],guest=i===1?guestView:null;

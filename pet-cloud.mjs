@@ -16,7 +16,7 @@ const helpers = await import('data:text/javascript;base64,' + Buffer.from(shared
         attendancePetView, buildPetComparison, transitionPetHousehold, petBattleFighter,
         petBattleChangeWeight, petBattlePower, petBattleBudget, petBattleSimulation, petBattleTime,
         petBattleSettleXp, petBattleCompletePet, petBattleHistoryFighters, makePetBattleBot,
-        petBotBattleUsage, petBotSpendTurn, petBattleRecordResult, petBattleRps, PET_TEAM_ASSIST,
+        petBotBattleUsage, petBotSpendTurn, petBattleRecordResult, petBattleRps, PET_TEAM_ASSIST, PET_BOT_DIFFICULTIES,
         petTeamOpenSlots, petTeamMoveToOpenSlot, petTeamJoin, petTeamPreview, petTeamPendingInvite,
         petTeamToggleBot, petTeamCaptains, petTeamBotFighter, petTeamInviteRetryAt, petTeamStakeGrams, petBattleEndAt, PET_BATTLE_STEP_MS };
 `).toString('base64'));
@@ -24,7 +24,7 @@ const { ATTENDANCE_PET_BRANCHES, attendancePetActivityTime, attendancePetRecords
     attendancePetView, buildPetComparison, transitionPetHousehold, petBattleFighter,
     petBattleChangeWeight, petBattlePower, petBattleBudget, petBattleSimulation, petBattleTime,
     petBattleSettleXp, petBattleCompletePet, petBattleHistoryFighters, makePetBattleBot,
-    petBotBattleUsage, petBotSpendTurn, petBattleRecordResult, petBattleRps, PET_TEAM_ASSIST,
+    petBotBattleUsage, petBotSpendTurn, petBattleRecordResult, petBattleRps, PET_TEAM_ASSIST, PET_BOT_DIFFICULTIES,
     petTeamOpenSlots, petTeamMoveToOpenSlot, petTeamJoin, petTeamPreview, petTeamPendingInvite,
     petTeamToggleBot, petTeamCaptains, petTeamBotFighter, petTeamInviteRetryAt, petTeamStakeGrams, petBattleEndAt, PET_BATTLE_STEP_MS } = helpers;
 
@@ -543,7 +543,7 @@ async function battle(uid, data) {
 
 async function botBattle(uid, data) {
     if (data.action === 'start') {
-        const difficulty = ['easy', 'medium', 'hard', 'extreme'].includes(data.difficulty) ? data.difficulty : 'easy';
+        const difficulty = PET_BOT_DIFFICULTIES.includes(data.difficulty) ? data.difficulty : 'easy';
         validateElement(data.element);
         const id = `bot-${randomUUID()}`, ref = profiles.doc(uid), matchRef = battles.doc(id);
         let match, usage;

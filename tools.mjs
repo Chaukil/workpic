@@ -254,7 +254,7 @@ test('Bot recovers one random depleted difficulty per elapsed interval and reset
     assert.equal(full.nextRecoveryAt,start+13*interval);
     profile.petBotDailyBattles={...usage,bonus:{hard:5}};
     assert.deepEqual(petBotBattleUsage(profile,Date.parse('2026-12-01T00:00:00+07:00')),
-        {day:'2026-12-01',easy:0,medium:0,hard:0,extreme:0,nextRecoveryAt:null});
+        {day:'2026-12-01',easy:0,medium:0,hard:0,extreme:0,special:0,nextRecoveryAt:null});
     const legacy={uid:'me',petBotDailyBattles:{day:usage.day,hard:10},petBotClaims:{last:{settledAt:start}}};
     assert.equal(petBotBattleUsage(legacy,start+interval-1).hard,10);
     assert.equal(petBotBattleUsage(legacy,start+interval).hard,9);
@@ -1581,7 +1581,7 @@ test('Bot difficulty keeps its stake and EXP reward consistent across modes',()=
  assert.deepEqual([easy.stakeXp,medium.stakeXp,hard.stakeXp],[1,1,1]);
  assert.deepEqual([easy.rewardMultiplier,medium.rewardMultiplier,hard.rewardMultiplier],[1,1,1]);
  assert.doesNotThrow(()=>petBattleSimulation([{...easy,uid:'player-a'},hard],'player-a'));
- for(const [difficulty,budget,stake] of [['easy',100,200],['medium',108,300],['hard',120,400],['extreme',150,600]]){
+ for(const [difficulty,budget,stake] of [['easy',100,200],['medium',108,300],['hard',120,400],['extreme',150,600],['special',220,600]]){
   const first=makePetBattleBot(18,difficulty,1),second=makePetBattleBot(18,difficulty,2);
   assert.notEqual(first.name,second.name,`${difficulty} reroll changes the Bot identity`);
   assert.notEqual(first.element,second.element,`${difficulty} reroll changes the guardian`);
@@ -1605,6 +1605,7 @@ test('two-client battle escrow, hidden RPS, automatic fight, payout and refunds 
   usersDirectorySnapshot:{docs:['a','b'].map(id=>({id,data:()=>structuredClone(profiles.get(id))}))},
   doc:(_,collection,id)=>({collection,id}),onSnapshot:()=>()=>{},serverTimestamp:()=>clock,todayKey:()=>new Date(clock).toISOString().slice(0,10),assertPetQuotaAvailable(){},petQuotaErrorText:()=>'',renderAttendancePet(){},setInterval:()=>1,clearInterval(){},
   petBotBattleUsage,petBotSpendTurn,
+  ...new Function(helperSource+'\nreturn {PET_BOT_CONFIG,PET_BOT_DIFFICULTIES};')(),
   attendancePetRecords,attendancePetSelected,attendancePetView,petWeightLabel:g=>g/1000+' kg',petPowerLabel:value=>String(value),petBattleBudget,petBattleStats,petBattlePower,petBattleRps,petBattleSimulation,petBattlePlayback,petBattleTime:v=>Number(v)||0,petBattleChangeWeight,petBattleFighter,petBattleClaimAmount,petBattleSettleXp,petBattleCompletePet,makePetBattleBot,petBattleCommitment,
   runTransaction:async(_,callback)=>{const pending=[];const tx={get:async ref=>{reads++;const data=(ref.collection==='users'?profiles:battles).get(ref.id);return {exists:()=>!!data,data:()=>structuredClone(data)};},set:(ref,data)=>pending.push({ref,data,merge:false}),update:(ref,data)=>pending.push({ref,data,merge:true})};const result=await callback(tx);for(const p of pending){const store=p.ref.collection==='users'?profiles:battles;store.set(p.ref.id,p.merge?{...store.get(p.ref.id),...structuredClone(p.data)}:structuredClone(p.data));writes++;}return result;}
  };
@@ -2271,7 +2272,8 @@ test('cloud pets migrate once and the server settles both profiles once without 
   ATTENDANCE_PET_BRANCHES,attendancePetActivityTime,attendancePetRecords,attendancePetView,buildPetComparison,petBattleBudget,petBattlePower,
   transitionPetHousehold,petBattleFighter,petBattleChangeWeight,petBattleSimulation,petBattleSettleXp,
   petBattleCompletePet,petBattleHistoryFighters,petBattleRecordResult,makePetBattleBot,petBattleTime:value=>Number(value)||0,PET_BATTLE_STEP_MS:1800,
-  week:7*86400000,pageSize:20,petBotBattleUsage,petBotSpendTurn,rankingCache:undefined};
+  week:7*86400000,pageSize:20,petBotBattleUsage,petBotSpendTurn,rankingCache:undefined,
+  PET_BOT_DIFFICULTIES:new Function(helperSource+'\nreturn PET_BOT_DIFFICULTIES;')()};
  vm.createContext(context);
  vm.runInContext(source.slice(source.indexOf('function requireId'),source.indexOf('export const workpicPets'))+
   '\nglobalThis.cloud={openProfile,care,battle,settle,deadline,ranking,botBattle,teamBattle};',context);
@@ -2396,6 +2398,9 @@ test('cloud pets migrate once and the server settles both profiles once without 
  assert.equal(refreshed.patch.petBotDailyBattles.hard,10,'the recovered turn is immediately spent in the same transaction');
  await botBattle('a',{...botStart,difficulty:'easy'});
  assert.equal(documents.get('petProfiles/a').petBotDailyBattles.easy,1,'the limit applies independently per difficulty');
+ const specialBot=await botBattle('a',{...botStart,difficulty:'special'});
+ assert.equal(specialBot.match.players[1].statBudget,220);
+ assert.equal(specialBot.patch.petBotDailyBattles.special,1);
  const afterBotClaim=commits.length;
  await botBattle('a',{action:'claim',id:botId});
  assert.equal(commits.length,afterBotClaim,'a duplicate Bot claim cannot settle twice');
