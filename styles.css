@@ -15467,6 +15467,28 @@ body[data-topbar-theme='noel'] .noel-room-decor { display: block; }
     padding:0; border:0; background:transparent; cursor:grab; pointer-events:auto; touch-action:none;
 }
 .noel-tree-scene:active { cursor:grabbing; }
+.noel-tree-scene { transform-origin:50% 100%; }
+.noel-tree-scene.is-held { transform:translateY(-42px) rotate(-30deg); z-index:2; }
+body:has(.noel-tree-scene.is-held), body:has(.noel-tree-scene.is-held) * {
+    cursor:url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20width%3D'40'%20height%3D'40'%20viewBox%3D'0%200%2032%2032'%3E%3Cpath%20d%3D'M10%2027v-5l-4-5c-1.5-2-.4-4.5%202-4.5l2%20.8V9c0-2.2%203.7-3.2%204.7-.8-.1-2.8%204.2-3.8%205-.7%201.2-2%204.6-1.1%204.6%201.2%201.6-.7%203.5.4%203.5%202.4v7.3c0%202.5-2%204.7-3.8%206.2V27z'%20fill%3D'white'%20stroke%3D'%232b3346'%20stroke-width%3D'1.8'%20stroke-linejoin%3D'round'%2F%3E%3Cpath%20d%3D'M10%2023h14v5H10zM10%2013l4.6%202.3c2%201-.1%204-2%203l-3-1.2m5.1-9v4m5-4.6v4.3m4.6-3v3.2'%20fill%3D'white'%20stroke%3D'%232b3346'%20stroke-width%3D'1.4'%20stroke-linecap%3D'round'%20stroke-linejoin%3D'round'%2F%3E%3C%2Fsvg%3E") 22 18, grabbing !important;
+}
+.noel-deer-stars,.noel-deer-dizzy-face { visibility:hidden; }
+.noel-room-decor > .noel-golden-deer.is-stunned,
+.noel-golden-deer.is-stunned :is(.deer-facing,.deer-step,.deer-bob) { animation-play-state:paused; }
+.noel-golden-deer.is-stunned :is(.noel-deer-stars,.noel-deer-dizzy-face) { visibility:visible; }
+.noel-golden-deer.is-stunned .noel-deer-happy-face { visibility:hidden; }
+.noel-golden-deer.is-stunned .noel-deer-head-motion {
+    transform-origin:60px 77px;
+    animation:noel-deer-dizzy .48s ease-in-out infinite;
+}
+@keyframes noel-deer-dizzy {
+    0%,100% { transform:rotate(0); }
+    25% { transform:rotate(-8deg); }
+    75% { transform:rotate(7deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+    .noel-golden-deer.is-stunned .noel-deer-head-motion { animation:none; }
+}
 .noel-tree-scene > canvas { position:absolute; inset:0; display:block; width:100%; height:100%; pointer-events:none; }
 .noel-tree-lights { animation:noel-tree-twinkle 2.6s ease-in-out infinite alternate; }
 .noel-tree-scene.is-lit .noel-tree-lights {
@@ -15484,6 +15506,7 @@ body.fx-fullscreen-on[data-topbar-theme='noel'] .noel-global-lights { display: f
  .noel-fairy-lights > svg { flex-basis: 150px; height: 66px; }
 }
 @media (prefers-reduced-motion: reduce) { .noel-pendant,.noel-tree-scene .noel-tree-lights { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .noel-tree-scene.is-held { transform:translateY(-18px) rotate(-15deg); } }
 body.fx-paused :is(.noel-fairy-lights,.noel-room-decor) * { animation-play-state: paused; }
 
 .shared-note-sender { display: inline-flex; align-items: center; gap: 8px; min-width: 0; flex-wrap: wrap; }

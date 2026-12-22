@@ -5050,7 +5050,9 @@ function drawNoelTree() {
     let growth = 0;
     let drag = null;
     let suppressClick = false;
-    let deerReaction;
+    let swing;
+    let toss;
+    let stunTimer;
     const moveTree = x => scene.style.setProperty('--tree-x', `${Math.max(0, x)}px`);
     scene.addEventListener('click', event => {
         if (event.detail && suppressClick) return;
@@ -5058,35 +5060,86 @@ function drawNoelTree() {
         scene.classList.add('is-lit');
     });
     scene.addEventListener('pointerdown', event => {
-        if (event.button !== 0 || drag) return;
+        if (event.button !== 0 || drag || toss) return;
         suppressClick = false;
-        drag = { id: event.pointerId, x: event.clientX, left: scene.offsetLeft };
+        drag = { id: event.pointerId, x: event.clientX, left: scene.offsetLeft,
+            samples: [{ x: event.clientX, time: event.timeStamp }] };
+        swing?.cancel();
+        scene.classList.add('is-held');
         scene.setPointerCapture(event.pointerId);
     });
     scene.addEventListener('pointermove', event => {
         if (event.pointerId !== drag?.id) return;
         const offset = event.clientX - drag.x;
+        drag.samples.push({ x: event.clientX, time: event.timeStamp });
+        while (drag.samples.length > 1 && event.timeStamp - drag.samples[0].time > 110) drag.samples.shift();
         if (Math.abs(offset) > 5) suppressClick = true;
         if (suppressClick) moveTree(drag.left + offset);
     });
     scene.addEventListener('pointerup', event => {
         if (event.pointerId !== drag?.id) return;
+        const sample = drag.samples.find(item => event.timeStamp - item.time <= 110);
+        const velocity = sample ? (event.clientX - sample.x) / Math.max(16, event.timeStamp - sample.time) : 0;
         drag = null;
+        scene.classList.remove('is-held');
         if (!suppressClick) return;
-        const treeBounds = tree.getBoundingClientRect(), head = deerHead.getBoundingClientRect();
-        if (treeBounds.right - treeBounds.width * .14 < head.left
-            || treeBounds.left + treeBounds.width * .14 > head.right || treeBounds.top > head.bottom) return;
-        deerReaction?.cancel();
-        if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
-            deerReaction = deer.animate([
-                { transform:'translateY(0) rotate(0)' },
-                { transform:'translateY(-18px) rotate(-7deg)', offset:.4 },
-                { transform:'translateY(0) rotate(0)' }
-            ], { duration:410, easing:'ease-out' });
+        const floor = scene.parentElement.getBoundingClientRect();
+        const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+        if (Math.abs(velocity) >= .65) {
+            const start = scene.offsetLeft;
+            const limit = Math.max(0, document.documentElement.clientWidth - floor.left * 2 - scene.offsetWidth);
+            const landing = Math.max(0, Math.min(limit, start + Math.max(-420, Math.min(420, velocity * 180))));
+            const distance = landing - start;
+            if (reducedMotion) {
+                moveTree(landing);
+                return;
+            }
+            toss = scene.animate([
+                { transform:'translateY(-42px) rotate(-30deg)' },
+                { transform:`translate(${distance * .48}px,-105px) rotate(${Math.sign(velocity) * 64}deg)`, offset:.43 },
+                { transform:`translateX(${distance}px)`, offset:.84 },
+                { transform:`translate(${distance}px,-7px)`, offset:.92 },
+                { transform:`translateX(${distance}px)` }
+            ], { duration:510, fill:'forwards' });
+            toss.onfinish = () => {
+                moveTree(landing);
+                toss.cancel();
+                toss = null;
+            };
+            return;
         }
+        const head = deerHead.getBoundingClientRect();
+        const dx = (head.left + head.right) / 2 - (floor.left + scene.offsetLeft + scene.offsetWidth / 2);
+        const dy = floor.bottom - 18 - (head.top + head.bottom) / 2;
+        if (Math.hypot(dx, dy) > scene.offsetHeight * .92) return;
+        const stunDeer = () => {
+            deer.classList.add('is-stunned');
+            clearTimeout(stunTimer);
+            stunTimer = setTimeout(() => deer.classList.remove('is-stunned'), 3000);
+        };
+        if (reducedMotion) {
+            stunDeer();
+            return;
+        }
+        const angle = Math.atan2(dx, dy) * 180 / Math.PI;
+        swing = scene.animate([
+            { transform:'translateY(-42px) rotate(-30deg)' },
+            { transform:`translateY(-18px) rotate(${angle}deg)` }
+        ], { duration:145, easing:'ease-in', fill:'forwards' });
+        swing.onfinish = () => {
+            stunDeer();
+            swing.cancel();
+            swing = scene.animate([
+                { transform:`translateY(-18px) rotate(${angle}deg)` },
+                { transform:'none' }
+            ], { duration:210, easing:'ease-out' });
+        };
     });
     for (const eventName of ['pointercancel', 'lostpointercapture']) {
-        scene.addEventListener(eventName, () => { drag = null; });
+        scene.addEventListener(eventName, () => {
+            drag = null;
+            scene.classList.remove('is-held');
+        });
     }
     scene.addEventListener('keydown', event => {
         if (!['ArrowLeft', 'ArrowRight'].includes(event.key)) return;
