@@ -889,14 +889,14 @@ const PET_TEAM_ASSIST={
     kitsune:'+10 điểm phần trăm né cho lần tiếp theo đồng đội bị tấn công.',
     pixiu:'Tạo cho đồng đội khiên bằng 4% HP tối đa.',
     griffin:'Đồng đội bỏ qua 15% phòng thủ dương của mục tiêu trong lượt đánh kế tiếp.',
-    cerberus:'Lượt đánh kế tiếp của đồng đội nếu trúng sẽ giảm hồi máu mục tiêu 20% trong 2 lượt, giữ hiệu ứng mạnh hơn nếu đã có.',
+    cerberus:'Hiệu ứng giảm hồi máu do chính Cerberus áp dụng khi đánh trúng.',
     centaur:'Đồng đội giảm 15% sát thương của đòn trúng kế tiếp.',
     qilin:'Khi tung tuyệt chiêu, trao Phản đòn hỗ trợ cho đồng đội. Đồng đội phản lại 10% HP thực mất từ đòn gây sát thương kế tiếp rồi hết hiệu ứng.',
     stardeer:'Hồi cho đồng đội tối đa 4% HP tối đa.',
     baize:'Đòn trúng kế tiếp của đồng đội lên mục tiêu gây thêm 18% sát thương nếu lùi được tuyệt chiêu, hoặc 12% nếu chỉ làm yếu mục tiêu.',
     ironcrane:'Đòn trúng kế tiếp của đồng đội tăng 12% sát thương và bỏ qua 35% kháng của loại sát thương chính.',
     bifang:'Đồng đội có thể kích sớm một Hỏa Vũ bằng đòn trúng, gây 1% HP tối đa mục tiêu.',
-    shadowwolf:'Khi đối thủ né trọn đòn của đồng đội, Ảnh Lang còn sống tự truy kích một lần bằng 50% sát thương đòn thường của mình.',
+    shadowwolf:'Khi đối thủ né trọn đòn của đồng đội, Ảnh Lang còn sống lập tức truy kích đối thủ đó với 50% sát thương đòn thường, có tính giảm sát thương và khiên. Truy kích diễn ra ngoài lượt và không cộng lượt tích tuyệt chiêu.',
     butterfly:'Đồng đội trì hoãn 15% sát thương từ đòn trúng kế tiếp trong hai lượt đánh.',
     kuiniu:'Tăng 10% sát thương phép trong lượt đánh kế tiếp của đồng đội.',
     cloudwhale:'Tạo cho đồng đội khiên bằng 4% HP tối đa.'
@@ -1133,8 +1133,9 @@ function petTeamEndgameProgress(level){
 function petTeamBalanceMultiplier(element,level){
     return 1+((PET_TEAM_ENDGAME_BALANCE[element]??1)-1)*petTeamEndgameProgress(level);
 }
+const PET_TEAM_GUARD_REACTIONS=new Set(['wood','water','kitsune','pixiu']);
 function petTeamGuardReaction(element,stats,level){
-    if(!PET_TEAM_DEFENSIVE_SPIRITS.has(element)||!Object.hasOwn(stats||{},'magic'))return 0;
+    if(!PET_TEAM_GUARD_REACTIONS.has(element)||!Object.hasOwn(stats||{},'magic'))return 0;
     const defense=stats.defense+stats.magicReduction+stats.physicalReduction+stats.dodge+stats.health-5;
     const invested=defense+stats.attack+stats.magic+stats.luck-3;
     return invested>0?petTeamSkillValue(element,level)*Math.min(1,Math.max(0,(defense/invested-.55)/.40)):0;
@@ -1190,8 +1191,8 @@ function petBurnDamage(effect,hp,maxHp){
 function petWaterHighLevelBonus(level){
     return Math.min(1,Math.max(0,(level-30)/20));
 }
-function petWaterReduction(level){return (.06+.03*petWaterHighLevelBonus(level))*petGuardianLevelScale(level);}
-function petWaterShieldRate(level){return .10+.04*petWaterHighLevelBonus(level);}
+function petWaterReduction(level){return (.07+.03*petWaterHighLevelBonus(level))*petGuardianLevelScale(level);}
+function petWaterShieldRate(level){return .11+.04*petWaterHighLevelBonus(level);}
 const PET_WATER_CARRY_RATE=.033;
 function petQilinHealRate(scale){return .015*scale;}
 function petQilinReflection(scale,ultimate=0,teamTraits,skill=1){
@@ -1223,11 +1224,11 @@ function petUltimateDetail(element,level,teams=false){
     const skill=teams?petTeamSkillValue(element,level):1;
     const fmt=value=>Number(value.toFixed(2)).toLocaleString('vi-VN');
     return ({
-        wood:()=>`Giải Thiêu Đốt khi kích hoạt. Hồi ${fmt(100*PET_WOOD_HEAL_NOW*factor)}% HP tối đa ngay, rồi ${fmt(100*PET_WOOD_HEAL_OVER_TIME*factor)}% mỗi lượt.`,
+        wood:()=>`Hồi ${fmt(100*PET_WOOD_HEAL_NOW*factor)}% HP tối đa ngay, rồi hồi ${fmt(100*PET_WOOD_HEAL_OVER_TIME*factor)}% HP tối đa trong mỗi lượt đánh của bản thân ở hai lượt kế tiếp.`,
         fire:()=>`Gây Thiêu Đốt ${fmt(100*PET_FIRE_ULTIMATE_RATE*petGuardianLevelScale(level)*skill)}% HP hiện tại cùng đòn đặc biệt, cộng với Thiêu Đốt nội tại.`,
-        water:()=>`Chặn tối đa ${fmt(100*(petWaterShieldRate(level)+(traits?.waterShield||0))*factor)}% HP tối đa.${bonus>=2?` Giữ một phần khiên còn lại, tối đa ${fmt(100*PET_WATER_CARRY_RATE)}% HP tối đa, cho lượt kế tiếp.`:''}`,
-        metal:()=>`Hai đòn trúng kế tiếp chắc chắn chí mạng với hệ số ×${fmt(petMetalCriticalMultiplier(factor,traits,skill))}.`,
-        kitsune:()=>`Tăng ${fmt(20*factor)} điểm phần trăm né và hồi ${fmt(100*petFoxDodgeHealRate(level)*factor)}% HP tối đa mỗi lần né.`,
+        water:()=>`Trong hai lượt đối thủ tấn công, chặn đòn gây sát thương đầu tiên, tối đa ${fmt(100*(petWaterShieldRate(level)+(traits?.waterShield||0))*factor)}% HP tối đa bản thân.${bonus>=2?` Giữ phần khiên còn lại, tối đa ${fmt(100*PET_WATER_CARRY_RATE)}% HP tối đa, đến hết thời hạn khiên.`:''}`,
+        metal:()=>`${bonus===1?'Trong hai lượt đánh kế tiếp, đòn trúng':'Hai đòn trúng kế tiếp'} chắc chắn chí mạng với hệ số ×${fmt(petMetalCriticalMultiplier(factor,traits,skill))}.`,
+        kitsune:()=>`Trong hai lượt đối thủ tấn công, tăng ${fmt(20*factor)} điểm phần trăm né và hồi ${fmt(100*petFoxDodgeHealRate(level)*factor)}% HP tối đa mỗi lần né.`,
         pixiu:()=>`Chuyển lượng tích trữ thành khiên, tối đa ${fmt(24*petGuardianLevelScale(level))}% HP tối đa. Khi khiên tuyệt chiêu vỡ và Tỳ Hưu còn sống, hồi 1% HP tối đa và đánh trả thú phá khiên bằng ${fmt(PET_PIXIU_SHIELD_COUNTER*100)}% lượng đã dùng để tạo khiên.`,
         griffin:()=>`Giảm ${fmt(100*(traits?.griffinArmorBreak??.75)*factor*skill)}% Phòng thủ hoặc ít nhất ${fmt((traits?14:18)*factor*skill)} điểm. Phòng thủ thấp nhất là −65.`,
         cerberus:()=>`Cắn hai lần, mỗi cú gây ${fmt(100*(traits?.cerberusBite??1.12)*PET_CERBERUS_BITE_SCALE*factor*skill)}% sát thương đòn thường và tính né, chí mạng riêng.`,
@@ -1235,7 +1236,7 @@ function petUltimateDetail(element,level,teams=false){
         qilin:()=>traits
             ?`Phản ${fmt(100*petQilinReflection(petGuardianLevelScale(level),factor,traits,skill))}% sát thương thực nhận trong ${traits.qilinReflectTurns} lượt địch tấn công. Khi nhận đòn chí mạng, hồi ${fmt(100*traits.qilinCriticalHeal)}% HP tối đa.${
                 petQilinChargeDamage(skill)>0?` Nếu đã phản đòn, lần dùng tuyệt chiêu trúng tiếp theo giải phóng Lân Ấn, gây thêm ${fmt(100*petQilinChargeDamage(skill))}% HP tối đa của mục tiêu.`:''}`
-            :`Phản ${fmt(100*petQilinReflection(bonus,factor))}% sát thương thực nhận. Chỉ khi chí mạng, hồi ${fmt(100*petQilinHealRate(bonus))}% HP tối đa trong thời gian phản chấn.`,
+            :`Trong hai lượt đối thủ tấn công, phản ${fmt(100*petQilinReflection(petGuardianLevelScale(level),factor))}% sát thương thực nhận. Khi nhận đòn chí mạng trong thời gian này, hồi ${fmt(100*petQilinHealRate(petGuardianLevelScale(level)))}% HP tối đa.`,
         stardeer:()=>`Khi đánh trúng, tiêu các ấn để gây thêm ${fmt(100*(teams?skill:.02))}% HP tối đa mục tiêu mỗi ấn. Gỡ một hiệu ứng xấu trên bản thân. Mỗi Tinh Ấn tiêu hồi 1% HP tối đa của bản thân, tối đa 2%.`,
         cloudwhale:()=>`Tạo khiên bằng 6% HP tối đa bản thân. Khi vỡ, đánh trả thú phá khiên một lần, gây ${fmt(100*(teams?petCloudwhaleShieldCounterRate(skill,level):.02))}% HP tối đa của thú đó. Sau hai lượt đối thủ tấn công, khiên còn lại hết hạn và hồi HP bằng nửa giá trị còn lại, tối đa 2% HP tối đa.`
     })[element]?.()||'';
@@ -1251,7 +1252,7 @@ function petGuardianPassiveDetail(element,level,teams=false,stats){
         wood:`+${pct(4)}% HP tối đa.`,
         water:`Giảm ${percent(petWaterReduction(level)+(traits?.waterReduction||0))}% sát thương nhận.`,
         metal:`Tăng ${pct(100*(traits?.metalCritical??.12)*skill)} điểm phần trăm chí mạng.`,
-        kitsune:`Có ${pct(8)}% né đòn. Mỗi lần bị trúng tăng ${pct(2.5)} điểm phần trăm né, tối đa cộng thêm ${pct(30)}%.`,
+        kitsune:`Có thêm ${pct(8)} điểm phần trăm né. Mỗi đòn trúng nhận vào cộng thêm ${pct(2.5)} điểm phần trăm né, tối đa cộng dồn ${pct(30)} điểm. Khi né thành công, xóa phần cộng dồn.`,
         pixiu:`Tích trữ ${pct(100*(traits?.pixiuStorage??.22))}% sát thương gây ra, tối đa bằng ${pct(13)}% HP tối đa; dùng để tạo khiên.`,
         griffin:`Tăng ${pct(100*(traits?.griffinDamage??.15)*skill)}% sát thương gây ra.`,
         cerberus:`Đòn trúng giảm ${pct(100*(traits?.cerberusHealBlock??.25))}% hiệu quả hồi máu của đối thủ trong suốt trận.`,
@@ -1260,15 +1261,14 @@ function petGuardianPassiveDetail(element,level,teams=false,stats){
         fire:`Đòn trúng gây Thiêu Đốt ${pct(100*PET_FIRE_PASSIVE_RATE*skill)}% HP tối đa mục tiêu ngay lập tức. Mỗi đòn trúng áp dụng một lần.`,
         cloudwhale:`Sau hai lượt bị đánh trúng, đòn trúng kế tiếp gây thêm ${percent(teams?skill:.02)}% HP tối đa mục tiêu và hồi 2% HP tối đa bản thân.`
     })[element]||passive;
-    if(!teams||!PET_TEAM_DEFENSIVE_SPIRITS.has(element)||element==='butterfly')return base;
+    if(!teams||!PET_TEAM_GUARD_REACTIONS.has(element))return base;
     const effect=petTeamGuardReaction(element,stats,level);
     if(!effect)return base+' Dồn thêm điểm thủ để kích hoạt kỹ năng phòng ngự.';
     if(element==='pixiu')return base+' Sau mỗi hai lượt bị đánh trúng, tạo khiên bằng 3% HP tối đa của bản thân.';
+    if(element==='water')return `${base} Sau mỗi hai lượt bị đánh trúng, đánh trả sát thương bằng ${percent(effect)}% HP tối đa của kẻ đánh trúng.`;
     const trigger={
         wood:'Sau mỗi hai lượt đánh trúng',
-        water:'Sau mỗi hai lượt bị đánh trúng, đánh trả',
-        kitsune:'Mỗi lần né toàn bộ đòn đánh, đánh trả',
-        centaur:'Sau mỗi hai lượt bị đánh trúng hoặc khi khiên vỡ, đánh trả'
+        kitsune:'Mỗi lần né toàn bộ đòn đánh, đánh trả'
     }[element];
     return `${base} ${trigger}, gây thêm ${percent(effect)}% HP tối đa của mục tiêu.`;
 }
@@ -1581,9 +1581,9 @@ function petBattleSimulation(players,firstUid,matchId='',sharedGuardianTuning=pl
             guardianCounterTarget=attacker;
             guardianCounter=petGuardianEffectDamage(hp,maxHp,attacker,reaction);
         }
-        if(reaction>0&&contactLanded&&['water','centaur','pixiu'].includes(rival)){
+        if(reaction>0&&contactLanded&&(rival==='water'||rival==='pixiu')){
             target.guardHits=(target.guardHits||0)+1;
-            if(target.guardHits===2||rival==='centaur'&&shieldBroken){
+            if(target.guardHits===2){
                 if(rival==='pixiu')target.shieldHp=Math.max(target.shieldHp,petBattleNumber(maxHp[defender]*.03));
                 else guardianCounter=petGuardianEffectDamage(hp,maxHp,damageSource,reaction);
                 target.guardHits=0;
@@ -1659,7 +1659,7 @@ function petBattleSimulation(players,firstUid,matchId='',sharedGuardianTuning=pl
                 guardianDamage=petBattleNumber(guardianDamage+petGuardianEffectDamage(hp,maxHp,defender,.01));
             }
             if(element==='shadowwolf'&&(special||self.shadowFollowupPending)){
-                const rate=(.12+.08*(self.shadowSeals||0))*(special?1:.5);
+                const rate=(.12+.08*(self.shadowSeals||0))*(self.shadowFollowupPending?.5:1);
                 const followup=petBattleNumber(damageTaken*rate);
                 const extra=Math.min(hp[defender],followup);
                 hp[defender]=petBattleNumber(hp[defender]-extra);
@@ -16688,7 +16688,7 @@ const PetBattleGame=(()=>{
         if(hit&&turn.deferred)notes.push('TRÌ HOÃN '+petBattleAmount(turn.deferred)+' HP');
         if(attacking&&turn?.deferredPaid)notes.push('TRẢ NỢ −'+petBattleAmount(turn.deferredPaid)+' HP');
         if(attacking&&turn?.forgiven)notes.push('XOÁ NỢ '+petBattleAmount(turn.forgiven)+' HP');
-        if(hit&&turn.shadowAssistUid)notes.push(`ẢNH LANG TRUY KÍCH −${petBattleAmount(turn.shadowAssistDamage)} HP`);
+        if(hit&&turn.shadowAssistUid)notes.push(`ẢNH LANG TRUY KÍCH NGOÀI LƯỢT −${petBattleAmount(turn.shadowAssistDamage)} HP`);
         if(hit&&turn.guardianDamage)notes.push('HỘ MỆNH −'+petBattleAmount(turn.guardianDamage)+' HP');
         if(countered&&turn?.guardianCounter)notes.push((turn.guardianCounterElement==='cloudwhale'
             ?'KHIÊN VÂN KÌNH VỠ':'ĐÁNH TRẢ')+' −'+petBattleAmount(turn.guardianCounter)+' HP');
@@ -16755,7 +16755,7 @@ const PetBattleGame=(()=>{
                     entry.deferredPaid?'Trả nợ −'+petBattleAmount(entry.deferredPaid)+' HP':'',
                     entry.forgiven?'Xóa nợ '+petBattleAmount(entry.forgiven)+' HP':'',(entry.burnApplied||entry.burnDamage)?`Thiêu đốt −${petBattleAmount(entry.burnApplied||entry.burnDamage)} HP`:'',
                     entry.reflectedDamage?`${entry.reflectionAssist?'Phản đòn hỗ trợ':'Phản đòn'} −${petBattleAmount(entry.reflectedDamage)} HP`:'',
-                    entry.shadowAssistUid?`Ảnh Lang truy kích −${petBattleAmount(entry.shadowAssistDamage)} HP`:'',
+                    entry.shadowAssistUid?`Ảnh Lang truy kích ngoài lượt −${petBattleAmount(entry.shadowAssistDamage)} HP`:'',
                     entry.guardianDamage?`Hộ mệnh −${petBattleAmount(entry.guardianDamage)} HP`:'',
                     entry.guardianCounter?`${counterSource?.petName||'Hộ mệnh'} · ${entry.guardianCounterElement==='cloudwhale'?'Khiên Vân Kình vỡ':'Đánh trả'} −${petBattleAmount(entry.guardianCounter)} HP`:'',ally?`Hỗ trợ ${ally.petName}`:''].filter(Boolean);
                 return `<li><strong>Lượt ${entry.index}</strong> · ${escapeHtml(attacker.petName)} → ${escapeHtml(target.petName)} · ${entry.dodged?'Né đòn':petBattleAmount(entry.damage)+' sát thương'}${effects.length?' · '+escapeHtml(effects.join(' · ')):''}</li>`;

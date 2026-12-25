@@ -195,6 +195,15 @@ service cloud.firestore {
     }
 
     match /petBattles/{battleId} {
+      function isTeamBattle(data) {
+        return data.get('version', 0) == 2 && data.get('mode', '') == 'teams';
+      }
+
+      allow read, delete: if signedIn() && isTeamBattle(resource.data);
+      allow create: if signedIn() && isTeamBattle(request.resource.data);
+      allow update: if signedIn()
+        && isTeamBattle(resource.data) && isTeamBattle(request.resource.data);
+
       allow get: if signedIn()
         && (
           !exists(/databases/$(database)/documents/petBattles/$(battleId))
@@ -611,30 +620,56 @@ service cloud.firestore {
       function validHostInvite(before, after) {
         let added = after.participantUids.removeAll(before.participantUids);
         let member = added.size() == 1 ? added[0] : '';
-        return request.auth.uid == before.challengerUid
-          && request.time.toMillis() < before.phaseDeadline
-          && before.slots.hasAny([null])
-          && validTeamInvites(after.participantUids)
-          && member is string && member.size() > 0
-          && after.participantUids == before.participantUids.concat([member])
+        let oldInvites = before.get('inviteExpires', {});
+        let invites = after.get('inviteExpires', {});
+        let changed = invites.diff(oldInvites).affectedKeys();
+        let namesChanged = after.get('names', {}).diff(before.get('names', {})).affectedKeys();
+        let deadlines = invites.values().removeAll(oldInvites.values());
+        return validTeamInvites(after.participantUids)
           && after.diff(before).affectedKeys().hasOnly(['participantUids', 'names', 'inviteExpires'])
-          && after.names.diff(before.names).affectedKeys().hasOnly([member])
-          && after.names[member] is string
-          && after.inviteExpires.diff(before.get('inviteExpires', {})).affectedKeys().hasOnly([member])
-          && after.inviteExpires[member] is int
-          && after.inviteExpires[member] > request.time.toMillis()
-          && after.inviteExpires[member] <= request.time.toMillis() + 75000;
+          && changed.size() == 1 && !changed.hasAny([request.auth.uid])
+          && changed.hasAll(namesChanged)
+          && after.participantUids.hasAll(changed)
+          && (after.participantUids == before.participantUids
+            ? (before.slots.hasAny([null]) || before.joined.keys().hasAll(changed))
+              && invites.keys().hasAll(changed)
+              && deadlines.size() == 1 && validTeamInviteDeadline(deadlines[0])
+            : member is string && member.size() > 0 && before.slots.hasAny([null])
+              && after.participantUids == before.participantUids.concat([member])
+              && after.get('names', {}).get(member, null) is string
+              && changed.hasOnly([member]) && validTeamInviteDeadline(invites.get(member, 0)));
       }
 
-      function validPublicTeamJoin(before, after) {
+      function validTeamInviteDeadline(deadline) {
+        return deadline is int && deadline > request.time.toMillis()
+          && deadline <= request.time.toMillis() + 75000;
+      }
+
+      function validTeamInviteResponse(before, after) {
         let uid = request.auth.uid;
-        return before.get('public', false) == true
-          && request.time.toMillis() < before.phaseDeadline
-          && !(uid in before.participantUids)
-          && validTeamInvites(after.participantUids)
-          && after.participantUids == before.participantUids.concat([uid])
+        let oldInvites = before.get('inviteExpires', {});
+        let invites = after.get('inviteExpires', {});
+        let deadline = oldInvites.get(uid, before.phaseDeadline);
+        return uid in before.participantUids
+          && deadline is int && request.time.toMillis() < deadline
+          && invites.diff(oldInvites).affectedKeys().hasOnly([uid])
+          && invites.get(uid, null) == -oldInvites.get(uid, 0);
+      }
+
+      function validTeamJoin(before, after) {
+        let uid = request.auth.uid;
+        return !isJoinedTeamSeat(before.joined, uid)
+          && (uid in before.participantUids
+            ? after.participantUids == before.participantUids
+              && (after.get('inviteExpires', {}) == before.get('inviteExpires', {})
+                ? before.get('inviteExpires', {}).get(uid, 0) <= 0
+                : validTeamInviteResponse(before, after))
+            : before.get('public', false) == true
+              && validTeamInvites(after.participantUids)
+              && after.participantUids == before.participantUids.concat([uid])
+              && after.get('inviteExpires', {}) == before.get('inviteExpires', {}))
           && after.diff(before).affectedKeys().hasOnly([
-            'participantUids', 'slots', 'openSeats', 'joined', 'captains', 'ready'
+            'participantUids', 'slots', 'openSeats', 'joined', 'captains', 'ready', 'inviteExpires'
           ])
           && after.joined.get(uid, false) == true
           && after.joined.diff(before.joined).affectedKeys().hasOnly([uid])
@@ -646,7 +681,8 @@ service cloud.firestore {
           && after.captains.size() == 2
           && validPublicJoinCaptain(before, after, 0)
           && validPublicJoinCaptain(before, after, 1)
-          && after.ready == before.ready;
+          && (after.ready == before.ready
+            || (after.ready == {} && teamStakeGrams(after) != teamStakeGrams(before)));
       }
 
       function validPublicJoinCaptain(before, after, side) {
@@ -660,6 +696,19 @@ service cloud.firestore {
             && !isJoinedTeamSeat(after.joined, front));
       }
 
+      allow update: if signedIn()
+        && resource.data.version == 2 && resource.data.mode == 'teams'
+        && resource.data.status == 'lobby' && request.resource.data.status == 'lobby'
+        && request.time.toMillis() < resource.data.phaseDeadline
+        && ((request.auth.uid == resource.data.challengerUid
+            && validHostInvite(resource.data, request.resource.data))
+          || validTeamJoin(resource.data, request.resource.data)
+          || (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['inviteExpires', 'captains'])
+            && validTeamInviteResponse(resource.data, request.resource.data)
+            && request.resource.data.captains.size() == 2
+            && validPublicJoinCaptain(resource.data, request.resource.data, 0)
+            && validPublicJoinCaptain(resource.data, request.resource.data, 1)));
+
       allow update: if battleParticipant(resource.data)
         && validTeamSettlement(resource.data, request.resource.data);
 
@@ -671,12 +720,6 @@ service cloud.firestore {
 
       allow update: if battleParticipant(resource.data)
         && validTeamReady(resource.data, request.resource.data);
-
-      allow update: if signedIn()
-        && resource.data.version == 2 && resource.data.mode == 'teams'
-        && resource.data.status == 'lobby' && request.resource.data.status == 'lobby'
-        && (validHostInvite(resource.data, request.resource.data)
-          || validPublicTeamJoin(resource.data, request.resource.data));
 
       allow update: if battleParticipant(resource.data)
         && resource.data.version == 2 && resource.data.mode == 'teams'

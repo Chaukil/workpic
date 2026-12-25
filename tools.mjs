@@ -1806,6 +1806,11 @@ test('new and rebalanced guardians preserve useful solo turns and distinct team 
  assert.ok(casts('bifang').some(turn=>turn.guardianDamage>0));
  assert.ok(casts('stardeer').some(turn=>turn.healed>0));
  assert.ok(solo('cloudwhale',null,{attack:65,magic:1}).turns.some(turn=>turn.shieldExpiredHeal>0));
+ const centaurTeam=[fighter('horse','centaur'),fighter('whale','cloudwhale'),
+  fighter('enemy',null,{attack:120}),fighter('ally',null)];
+ const centaurTurns=petBattleSimulation(centaurTeam,'enemy','centaur-whale').turns;
+ assert.ok(centaurTurns.filter(turn=>turn.defender==='horse'&&!turn.dodged).length>=2);
+ assert.ok(centaurTurns.every(turn=>turn.guardianCounterSource!=='horse'));
  const pixiuTurns=solo('cloudwhale','pixiu').turns.filter(turn=>turn.defender==='b');
  assert.ok(pixiuTurns.some(turn=>turn.statuses[1].guarded));
  const firstPixiuCast=solo('cloudwhale','pixiu').turns.find(turn=>turn.special==='pixiu');
@@ -1824,6 +1829,7 @@ test('new and rebalanced guardians preserve useful solo turns and distinct team 
  assert.equal(assisted.shadowAssistDamage,normalWolfHit*.50);
  assert.equal(assisted.reflectedUid,'wolf');
  assert.equal(assisted.hp[0],wolfAssist.maxHp[0]);
+ assert.deepEqual(wolfAssist.turns.slice(0,4).map(turn=>turn.attacker),['a','enemy','wolf','ally']);
  assert.ok(!solo('shadowwolf').turns.some(turn=>turn.shadowAssistUid));
  const pacified=solo('baize').turns;
  const baizeCast=pacified.findIndex(turn=>turn.special==='baize');
@@ -3386,7 +3392,7 @@ try {
     check(document.getElementById('petBattleSpiritName').textContent==='Bạch Hổ'
       &&document.getElementById('petBattleSpiritPassive').textContent===petGuardianPassiveDetail('metal',selectedBattleLevel,true)
       &&document.getElementById('petBattleSpiritUltimate').textContent.includes(petUltimateDetail('metal',selectedBattleLevel,true))
-      &&document.getElementById('petBattleSpiritUltimate').textContent.includes('Hai đòn trúng')
+      &&document.getElementById('petBattleSpiritUltimate').textContent.includes('chắc chắn chí mạng')
       &&document.getElementById('petBattleSpiritIcon').textContent===PET_BATTLE_ELEMENTS.get('metal').icon,'choosing a guardian displays level-scaled passive, ultimate and skill icon');
     for(const [key,name] of [['stardeer','Tinh Lộc'],['cloudwhale','Vân Kình']]){
       const choice=document.querySelector('[data-battle-element="'+key+'"]');
